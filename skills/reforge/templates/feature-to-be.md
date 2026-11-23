@@ -2,6 +2,7 @@
 feature: <name>
 state: to-be
 status: draft
+from: [<old feature>, <old feature>]   # [] for a new feature
 deployment: <monolith module | microservice | ...>
 date: <YYYY-MM-DD>
 ---
@@ -25,9 +26,18 @@ flowchart LR
 
 - [ADR 0001](../../adr/0001-<slug>.md): <one line>
 
+## Origin
+
+<!-- Which old features, or which of their entry points, this feature takes over.
+     Must match the feature map in architecture.md. -->
+
+| From | Entry points or behaviour taken over |
+|---|---|
+| [<old>](../<old>/as-is.md) | |
+
 ## Changes from the current state
 
-<!-- What changes and why. Link to as-is.md instead of restating it. -->
+<!-- What changes and why, citing drivers and ADRs. Link to as-is.md instead of restating it. -->
 
 | Area | Current | Target | Reason |
 |---|---|---|---|
@@ -43,6 +53,12 @@ flowchart LR
 
 ## Parity requirements
 
-<!-- Behaviour that must stay identical, and how it will be verified. -->
+<!-- Behaviour that must stay identical, and how it will be verified. Every item
+     under "Implicit behaviour and risks" in the source as-is.md files appears
+     here or under "Changes from the current state". -->
+
+| Behaviour | Source | Verified by |
+|---|---|---|
+| | [<old>](../<old>/as-is.md) | characterization test / contract test / manual check |
 
 ## Open questions

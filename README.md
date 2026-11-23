@@ -7,8 +7,8 @@ Reforge moves a project through fixed phases. Each phase produces written
 documentation, stops at a human approval gate, and hands off to the next phase
 through files, never through conversation history.
 
-> Status: in progress. Setup and the Map phase are written; the other phases
-> are being implemented one by one.
+> Status: in progress. Setup, Map and Architecture are written; the other
+> phases are being implemented one by one.
 
 ## Install
 
@@ -42,13 +42,16 @@ saves the answers in `.reforge.yml` at the project root:
 
 1. **The old system is the spec.** Behaviour parity is verified with
    characterization tests, not assumed.
-2. **Documentation is the product of every phase.** Nothing moves forward
+2. **Behaviour is kept, structure is not.** The target structure follows from
+   the requirements and the chosen stack; the feature map traces every old
+   entry point to its new home or to a recorded decision to drop it.
+3. **Documentation is the product of every phase.** Nothing moves forward
    without a reviewed document.
-3. **Handoffs are files.** Each phase starts with a clean context and reads only
+4. **Handoffs are files.** Each phase starts with a clean context and reads only
    the previous phase's handoff and the documents it points to.
-4. **Decisions are recorded.** Every significant choice becomes an ADR,
+5. **Decisions are recorded.** Every significant choice becomes an ADR,
    including answers the user gives during interactive phases.
-5. **Gates are enforced by hooks.** Approval is a file with a commit hash, and a
+6. **Gates are enforced by hooks.** Approval is a file with a commit hash, and a
    hook blocks the next phase without it.
 
 ## Phases
@@ -72,6 +75,8 @@ user.
 new/                        the rewritten system (new_code_dir)
 docs/reforge/               (docs_dir)
   STATUS.md                 current phase and approvals
+  drivers.md                requirements the design answers to (Architecture)
+  architecture.md           target system and old-to-new feature map (Architecture)
   adr/
     README.md               index of all ADRs
     0001-<slug>.md

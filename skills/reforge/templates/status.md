@@ -15,6 +15,10 @@
 
 ## Features
 
+<!-- Map adds the old features. Architecture adds the target features; the
+     feature map in architecture.md says how they relate. A cell is "-" when the
+     document does not apply (an old feature has no to-be under its own name). -->
+
 | Feature | as-is | to-be | plan |
 |---|---|---|---|
-| <name> | approved | draft | |
+| <name> | approved | - | - |

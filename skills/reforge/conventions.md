@@ -57,8 +57,21 @@ documentation lint checks the ones marked **(lint)**.
   is marked `superseded-by-<id>`. **(lint)**
 - `adr/README.md` lists every ADR and matches the files on disk. **(lint)**
 - Every `to-be.md` links to at least one ADR. **(lint)**
+- Every ADR cites the drivers (`D1`, ...) it serves.
 - Accepted ADRs are binding for build and review agents. Code that contradicts an
   accepted ADR is a review finding.
+
+## Feature map
+
+- The feature map in `architecture.md` is the one place that says how old
+  features become target features.
+- Every old feature appears in "Old to new". **(lint)**
+- Every `from` entry in a `to-be.md` names an existing `as-is.md`, and matches
+  the feature map. **(lint)**
+- Every entry point in every `as-is.md` belongs to exactly one target feature
+  or is listed under "Dropped". The architecture reviewer checks this.
+- Dropping behaviour and changing feature boundaries are user decisions and
+  each one is an ADR.
 
 ## Diagrams
 
