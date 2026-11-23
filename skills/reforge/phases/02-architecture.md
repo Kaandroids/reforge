@@ -175,7 +175,7 @@ Write `phases/02-architecture/README.md` from `templates/phase-review.md`:
 
 Set the documents to `status: in-review`, the phase to `in review` in
 `STATUS.md`, and add the target features to the features table. Run the lint
-if it exists. Tell the user what to read and how to approve.
+and fix every error before submitting the page. Tell the user what to read and how to approve.
 
 ## Approval
 

@@ -3,6 +3,8 @@
 Runs on `/reforge approve` when the current phase is `in review`. The phase
 file says what its handoff contains.
 
+0. **Lint.** Run the lint. If it reports errors, list them, do not approve,
+   and offer to fix them; the phase stays in review.
 1. **Collect answers.** If the review page has questions the user has not
    answered in this conversation, ask them now, one question per item, with
    the recommendation from the review page as the first option. Log each

@@ -1,0 +1,5 @@
+version: 1
+project_name: fixture
+new_code_dir: new
+docs_dir: docs/reforge
+doc_language: en

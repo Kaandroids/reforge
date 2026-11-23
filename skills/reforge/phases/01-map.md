@@ -99,8 +99,8 @@ Write `phases/01-map/README.md` from `templates/phase-review.md`:
 Set every `as-is.md` and the review page to `status: in-review`. Set Map to
 `in review` in `STATUS.md`.
 
-If a `lint` script exists in this skill's `scripts/` directory, run it on
-`docs_dir` and fix what it reports.
+Run the lint (see "Lint" in `SKILL.md`) and fix every error before
+submitting the page.
 
 Tell the user in a few lines what was found, link the review page, and say
 that `/reforge approve` approves the phase and any other reply is taken as a

@@ -99,6 +99,13 @@ docs/reforge/               (docs_dir)
     03-plan/
 ```
 
+## Development
+
+```sh
+python3 -m unittest discover -s tests      # lint tests
+python3 skills/reforge/scripts/lint.py <project>
+```
+
 ## This repository
 
 ```
@@ -107,6 +114,8 @@ skills/reforge/
   SKILL.md                      /reforge entry point: reads state, runs a phase
   conventions.md                rules every Reforge document follows
   phases/                       instructions per phase (00-setup, 01-map, ...)
+  scripts/lint.py               documentation lint (Python 3, standard library)
   templates/                    document templates
 agents/                         subagents used by the phases (reforge-*)
+tests/                          lint tests and fixture project
 ```

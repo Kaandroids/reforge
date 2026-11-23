@@ -74,6 +74,20 @@ Phase files:
 If the phase file does not exist, this version of Reforge has not implemented
 that phase yet. Say so plainly, leave the state unchanged and stop.
 
+## Lint
+
+`python3 <this skill's base directory>/scripts/lint.py <target>` checks the
+rules marked **(lint)** in `conventions.md`. It prints one finding per line,
+`error` or `warning`, with the file, line and rule, and exits with 1 when
+there are errors.
+
+- Errors block: a phase is not submitted for review and not approved while
+  the lint reports any.
+- Warnings do not block. Fix them when they are real; otherwise mention them
+  under "Not verified" on the review page.
+- Never edit a document only to silence the lint. If a rule is wrong for a
+  case, tell the user.
+
 ## Rules for every phase
 
 - Write documents in the language set by `doc_language` in `.reforge.yml`.

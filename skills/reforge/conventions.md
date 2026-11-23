@@ -1,7 +1,7 @@
 # Documentation conventions
 
 Rules for every document Reforge produces. Agents follow them when writing; the
-documentation lint checks the ones marked **(lint)**.
+documentation lint (`scripts/lint.py`) checks the ones marked **(lint)**.
 
 ## General
 

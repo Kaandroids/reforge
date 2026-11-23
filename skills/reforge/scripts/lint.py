@@ -1,0 +1,930 @@
+#!/usr/bin/env python3
+"""Reforge documentation lint.
+
+Checks the rules marked (lint) in conventions.md on a target project's Reforge
+documents. Standard library only.
+
+    python3 lint.py <target>          target = project root containing .reforge.yml
+
+Exit status: 0 no errors, 1 errors found, 2 usage or setup problem.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+SKILL_DIR = Path(__file__).resolve().parent.parent
+TEMPLATES = SKILL_DIR / "templates"
+
+GENERIC_STATUS = {"draft", "in-review", "approved"}
+KINDS = {"intended", "defect", "incomplete", "risk", "unclear"}
+NEEDS_DECISION = {"defect", "incomplete", "risk"}
+IMPROVEMENT_KINDS = {"fix", "complete", "harden", "enhance", "modernize"}
+DECISIONS = {"adopt", "keep", "later", "reject"}
+MAX_NODES = 12
+HTML_TAGS = {"br", "b", "i", "em", "strong", "sub", "sup", "details", "summary",
+             "code", "kbd", "p", "div", "span", "a", "img", "hr", "u", "s"}
+LOG_FIELDS = ["Found", "Proposed", "User said", "Decided", "Recorded in", "Supersedes"]
+
+BEHAVIOUR_REF = re.compile(r"\b([a-z0-9]+(?:-[a-z0-9]+)*)#B(\d+)\b")
+LOG_REF = re.compile(r"\bL(\d{3,})\b")
+CODE_REF = re.compile(r"^([\w./@+-]+):(\d+)(?:-(\d+))?$")
+LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)")
+PLACEHOLDER = re.compile(r"<([A-Za-z][^<>\n]{0,60})>")
+
+
+# --------------------------------------------------------------------------- #
+# Results
+
+@dataclass
+class Finding:
+    level: str  # error | warning
+    path: str
+    line: int
+    rule: str
+    message: str
+
+
+@dataclass
+class Report:
+    root: Path
+    findings: list[Finding] = field(default_factory=list)
+
+    def add(self, level: str, path: Path | str, line: int, rule: str, message: str) -> None:
+        rel = str(path.relative_to(self.root)) if isinstance(path, Path) else path
+        self.findings.append(Finding(level, rel, line, rule, message))
+
+    def error(self, *args) -> None:
+        self.add("error", *args)
+
+    def warn(self, *args) -> None:
+        self.add("warning", *args)
+
+
+# --------------------------------------------------------------------------- #
+# Markdown parsing
+
+@dataclass
+class Heading:
+    level: int
+    text: str
+    line: int
+
+
+@dataclass
+class Doc:
+    path: Path
+    text: str
+    lines: list[str]
+    frontmatter: dict[str, str]
+    fm_lines: dict[str, int]
+    body_start: int                # index into lines where the body starts
+    code_mask: list[bool]          # True for lines inside ``` fences (and the fences)
+    headings: list[Heading]
+
+    def visible_lines(self):
+        """(line number, text) for body lines outside code fences, HTML comments removed."""
+        in_comment = False
+        for i in range(self.body_start, len(self.lines)):
+            if self.code_mask[i]:
+                continue
+            line = self.lines[i]
+            out = ""
+            pos = 0
+            while pos < len(line):
+                if in_comment:
+                    end = line.find("-->", pos)
+                    if end == -1:
+                        pos = len(line)
+                    else:
+                        in_comment = False
+                        pos = end + 3
+                else:
+                    start = line.find("<!--", pos)
+                    if start == -1:
+                        out += line[pos:]
+                        pos = len(line)
+                    else:
+                        out += line[pos:start]
+                        in_comment = True
+                        pos = start + 4
+            yield i + 1, out
+
+
+def strip_inline_code(text: str) -> tuple[str, list[str]]:
+    spans = re.findall(r"`([^`]+)`", text)
+    return re.sub(r"`[^`]+`", "``", text), spans
+
+
+def parse_doc(path: Path) -> Doc:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    lines = text.splitlines()
+    fm: dict[str, str] = {}
+    fm_lines: dict[str, int] = {}
+    body_start = 0
+    if lines and lines[0].strip() == "---":
+        for j in range(1, len(lines)):
+            if lines[j].strip() == "---":
+                body_start = j + 1
+                break
+            m = re.match(r"^([A-Za-z_][\w-]*):\s*(.*)$", lines[j])
+            if m:
+                value = re.sub(r"\s+#.*$", "", m.group(2)).strip()
+                fm[m.group(1)] = value
+                fm_lines[m.group(1)] = j + 1
+        else:
+            body_start = 0
+            fm = {}
+    mask = [False] * len(lines)
+    fence = None
+    for i, line in enumerate(lines):
+        s = line.strip()
+        if fence is None and i >= body_start and s.startswith("```"):
+            fence = i
+            mask[i] = True
+        elif fence is not None:
+            mask[i] = True
+            if s.startswith("```"):
+                fence = None
+    headings = []
+    for i in range(body_start, len(lines)):
+        if mask[i]:
+            continue
+        m = re.match(r"^(#{1,6})\s+(.*?)\s*#*\s*$", lines[i])
+        if m:
+            headings.append(Heading(len(m.group(1)), m.group(2).strip(), i + 1))
+    return Doc(path, text, lines, fm, fm_lines, body_start, mask, headings)
+
+
+def mermaid_blocks(doc: Doc) -> list[tuple[int, list[str]]]:
+    blocks = []
+    i = doc.body_start
+    while i < len(doc.lines):
+        if doc.lines[i].strip().startswith("```mermaid"):
+            start = i
+            body = []
+            i += 1
+            while i < len(doc.lines) and not doc.lines[i].strip().startswith("```"):
+                body.append(doc.lines[i])
+                i += 1
+            blocks.append((start + 1, body))
+        i += 1
+    return blocks
+
+
+def section(doc: Doc, title: str) -> tuple[int, int] | None:
+    """Line index range [start, end) of a section's content, including subsections."""
+    for k, h in enumerate(doc.headings):
+        if h.text == title:
+            end = len(doc.lines)
+            for later in doc.headings[k + 1:]:
+                if later.level <= h.level:
+                    end = later.line - 1
+                    break
+            return h.line, end
+    return None
+
+
+def tables_in(doc: Doc, start: int, end: int) -> list[tuple[list[str], list[tuple[int, list[str]]]]]:
+    """Tables in lines[start:end]: (header cells, [(line number, cells)])."""
+    tables = []
+    i = start
+    while i < end:
+        if doc.code_mask[i] or not doc.lines[i].lstrip().startswith("|"):
+            i += 1
+            continue
+        block = []
+        while i < end and doc.lines[i].lstrip().startswith("|") and not doc.code_mask[i]:
+            block.append((i + 1, doc.lines[i]))
+            i += 1
+        if len(block) >= 2 and re.match(r"^\s*\|[\s:|-]+\|\s*$", block[1][1]):
+            header = split_row(block[0][1])
+            rows = [(n, split_row(t)) for n, t in block[2:]]
+            tables.append((header, rows))
+    return tables
+
+
+def split_row(line: str) -> list[str]:
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if s.endswith("|"):
+        s = s[:-1]
+    cells, cur, in_code = [], "", False
+    for ch in s:
+        if ch == "`":
+            in_code = not in_code
+        if ch == "|" and not in_code:
+            cells.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    cells.append(cur.strip())
+    return cells
+
+
+def column(header: list[str], name: str) -> int | None:
+    for i, h in enumerate(header):
+        if h.strip().lower() == name.lower():
+            return i
+    return None
+
+
+def cell(row: list[str], idx: int | None) -> str:
+    if idx is None or idx >= len(row):
+        return ""
+    return row[idx].strip()
+
+
+def plain(text: str) -> str:
+    return re.sub(r"[`*_]", "", text).strip()
+
+
+# --------------------------------------------------------------------------- #
+# Templates
+
+def template_for(rel: Path) -> str | None:
+    parts = rel.parts
+    name = rel.name
+    if len(parts) == 1:
+        return {
+            "STATUS.md": "status.md",
+            "log.md": "log.md",
+            "drivers.md": "drivers.md",
+            "architecture.md": "architecture.md",
+            "improvements.md": "improvements.md",
+        }.get(name)
+    if parts[0] == "adr":
+        if len(parts) == 2 and name == "README.md":
+            return "adr-index.md"
+        if len(parts) == 2 and re.match(r"^\d{4}-.*\.md$", name):
+            return "adr.md"
+    if parts[0] == "features" and len(parts) == 3:
+        return {"as-is.md": "feature-as-is.md", "to-be.md": "feature-to-be.md"}.get(name)
+    if parts[0] == "phases" and len(parts) == 3:
+        return {"README.md": "phase-review.md", "APPROVAL.md": "approval.md",
+                "HANDOFF.md": "handoff.md"}.get(name)
+    return None
+
+
+_template_cache: dict[str, Doc] = {}
+
+
+def load_template(name: str) -> Doc:
+    if name not in _template_cache:
+        _template_cache[name] = parse_doc(TEMPLATES / name)
+    return _template_cache[name]
+
+
+def required_headings(tpl: Doc) -> list[str]:
+    return [h.text for h in tpl.headings if h.level in (2, 3) and "<" not in h.text]
+
+
+def allowed_status(tpl_name: str) -> set[str] | None:
+    if tpl_name == "adr.md":
+        return None  # checked separately
+    if tpl_name == "log.md":
+        return {"log"}
+    if tpl_name == "approval.md":
+        return {"approved", "changes-requested"}
+    return GENERIC_STATUS
+
+
+# --------------------------------------------------------------------------- #
+# Checks: every document
+
+def check_structure(r: Report, doc: Doc, tpl_name: str) -> None:
+    tpl = load_template(tpl_name)
+    if tpl.frontmatter:
+        if not doc.frontmatter:
+            r.error(doc.path, 1, "frontmatter", "frontmatter is missing")
+        else:
+            status = doc.frontmatter.get("status", "")
+            line = doc.fm_lines.get("status", 1)
+            allowed = allowed_status(tpl_name)
+            if not status:
+                r.error(doc.path, 1, "frontmatter", "frontmatter has no status")
+            elif tpl_name == "adr.md":
+                if not re.match(r"^(proposed|accepted|superseded-by-\d{4})$", status):
+                    r.error(doc.path, line, "frontmatter",
+                            f"ADR status '{status}' is not proposed, accepted or superseded-by-NNNN")
+            elif allowed and status not in allowed:
+                r.error(doc.path, line, "frontmatter",
+                        f"status '{status}' is not one of {', '.join(sorted(allowed))}")
+            for key in tpl.frontmatter:
+                if key not in doc.frontmatter:
+                    r.error(doc.path, 1, "frontmatter", f"frontmatter field '{key}' is missing")
+            for key, value in doc.frontmatter.items():
+                if PLACEHOLDER.search(value):
+                    r.error(doc.path, doc.fm_lines[key], "placeholder",
+                            f"frontmatter '{key}' still holds a template placeholder: {value}")
+
+    # Sections present and in template order.
+    wanted = required_headings(tpl)
+    have = [h.text for h in doc.headings]
+    pos = 0
+    for title in wanted:
+        try:
+            pos = have.index(title, pos) + 1
+        except ValueError:
+            if title in have:
+                r.error(doc.path, 1, "sections", f"section '{title}' is out of template order")
+            else:
+                r.error(doc.path, 1, "sections", f"section '{title}' is missing")
+
+    # Empty sections must say None.
+    for k, h in enumerate(doc.headings):
+        if h.text not in wanted:
+            continue
+        nxt = doc.headings[k + 1] if k + 1 < len(doc.headings) else None
+        if nxt and nxt.level > h.level:
+            continue  # has subsections
+        end = nxt.line - 1 if nxt else len(doc.lines)
+        if section_is_empty(doc, h.line, end):
+            r.error(doc.path, h.line, "empty-section",
+                    f"section '{h.text}' is empty; write 'None.' if there is nothing to say")
+
+
+def section_is_empty(doc: Doc, start: int, end: int) -> bool:
+    content = []
+    for n, text in doc.visible_lines():
+        if start < n <= end and text.strip():
+            content.append((n, text))
+    for i in range(start, end):
+        if doc.code_mask[i] and doc.lines[i].strip().startswith("```mermaid"):
+            return False
+    if not content:
+        return True
+    if any(not text.strip().startswith("|") for _, text in content):
+        return False
+    # Only tables: empty if every data row has only empty cells.
+    tables = tables_in(doc, start, end)
+    if not tables:
+        return False
+    return all(all(not any(c for c in row) for _, row in rows) for _, rows in tables)
+
+
+def check_placeholders(r: Report, doc: Doc) -> None:
+    for n, text in doc.visible_lines():
+        stripped, _ = strip_inline_code(text)
+        for m in PLACEHOLDER.finditer(stripped):
+            tag = m.group(1).split()[0].strip("/").lower()
+            if tag in HTML_TAGS:
+                continue
+            r.warn(doc.path, n, "placeholder", f"template placeholder left: <{m.group(1)}>")
+
+
+def check_links(r: Report, doc: Doc) -> None:
+    for n, text in doc.visible_lines():
+        stripped, _ = strip_inline_code(text)
+        for m in LINK.finditer(stripped):
+            target = m.group(2)
+            if re.match(r"^[a-z][a-z0-9+.-]*:", target) or target.startswith("#"):
+                continue
+            if "<" in target:
+                continue  # reported as a placeholder
+            path = target.split("#", 1)[0]
+            if not path:
+                continue
+            if not (doc.path.parent / path).exists():
+                r.error(doc.path, n, "links", f"link target does not exist: {target}")
+
+
+def check_code_refs(r: Report, doc: Doc, project_root: Path) -> None:
+    cache: dict[Path, int | None] = {}
+    for n, text in doc.visible_lines():
+        _, spans = strip_inline_code(text)
+        for span in spans:
+            m = CODE_REF.match(span.strip())
+            if not m:
+                continue
+            if "<" in span or span.startswith("path/"):
+                continue
+            name = m.group(1)
+            file = project_root / name
+            looks_like_path = "/" in name or re.search(r"\.[A-Za-z0-9]+$", name)
+            if not looks_like_path and not file.is_file():
+                continue  # host:port, time stamps and the like
+            if file not in cache:
+                try:
+                    with open(file, "rb") as fh:
+                        cache[file] = sum(1 for _ in fh)
+                except OSError:
+                    cache[file] = None
+            count = cache[file]
+            if count is None:
+                r.error(doc.path, n, "code-refs",
+                        f"`{span}` is not a path:line reference to an existing file")
+                continue
+            last = int(m.group(3) or m.group(2))
+            first = int(m.group(2))
+            if first < 1 or last > count:
+                r.error(doc.path, n, "code-refs",
+                        f"{span} points past the end of the file ({count} lines)")
+
+
+# --------------------------------------------------------------------------- #
+# Diagrams
+
+EDGE = re.compile(r"<?(?:-{2,}|={2,}|-\.+-?)(?:>|o|x)?|&")
+
+
+def count_nodes(body: list[str]) -> tuple[str, int]:
+    lines = [l.split("%%", 1)[0].strip() for l in body]
+    lines = [l for l in lines if l]
+    if not lines:
+        return "", 0
+    kind = lines[0].split()[0]
+    if kind == "sequenceDiagram":
+        names = set()
+        for l in lines[1:]:
+            m = re.match(r"^(?:participant|actor)\s+(\S+)", l)
+            if m:
+                names.add(m.group(1))
+                continue
+            m = re.match(r"^([^\s:+-][^:]*?)\s*-[-)x>]*[>)x]\+?-?\s*([^:]+?)\s*:", l)
+            if m:
+                names.update({m.group(1).strip(), m.group(2).strip().lstrip("+-")})
+        return kind, len(names)
+    if kind not in ("flowchart", "graph"):
+        return kind, -1
+    ids = set()
+    for l in lines[1:]:
+        if re.match(r"^(subgraph|end\b|classDef|class\s|style\s|linkStyle|click\s|direction\s)", l):
+            continue
+        l = re.sub(r"\|[^|]*\|", " ", l)                       # edge labels |text|
+        l = re.sub(r"--\s+[^->]+?\s+-->", "-->", l)              # -- text -->
+        l = re.sub(r"-\.\s+[^.]+?\s+\.->", "-.->", l)           # -. text .->
+        l = re.sub(r"==\s+[^=>]+?\s+==>", "==>", l)              # == text ==>
+        l = re.sub(r'"[^"]*"', "", l)                            # quoted labels
+        prev = None
+        while prev != l:                                         # shape contents
+            prev = l
+            l = re.sub(r"(\(\[|\[\(|\[\[|\(\(|\{\{|\[/|\[\\|\[|\(|\{)[^\[\]\(\)\{\}]*(\]\)|\)\]|\]\]|\)\)|\}\}|/\]|\\\]|\]|\)|\})", "", l)
+        l = re.sub(r":::\w+", "", l)
+        for part in EDGE.split(l):
+            token = part.strip()
+            if re.match(r"^[A-Za-z_][\w-]*$", token):
+                ids.add(token)
+    return kind, len(ids)
+
+
+def check_diagrams(r: Report, doc: Doc, require_one: bool, strict_size: bool) -> None:
+    blocks = mermaid_blocks(doc)
+    if require_one and len(blocks) != 1:
+        r.error(doc.path, 1, "diagram", f"expected exactly one Mermaid diagram, found {len(blocks)}")
+    for line, body in blocks:
+        kind, n = count_nodes(body)
+        if n == 0:
+            r.error(doc.path, line, "diagram", "diagram is empty")
+        elif n < 0:
+            r.warn(doc.path, line, "diagram", f"diagram type '{kind}' is not checked; use flowchart or sequenceDiagram")
+        elif n > MAX_NODES:
+            msg = f"diagram has {n} nodes; at most {MAX_NODES}"
+            (r.error if strict_size else r.warn)(doc.path, line, "diagram", msg)
+
+
+# --------------------------------------------------------------------------- #
+# Feature documents
+
+def behaviour_rows(doc: Doc):
+    """[(line, id, kind)] from the 'Implicit behaviour and risks' table."""
+    sec = section(doc, "Implicit behaviour and risks")
+    if not sec:
+        return None
+    out = []
+    for header, rows in tables_in(doc, sec[0], sec[1]):
+        id_col, kind_col = column(header, "ID"), column(header, "Kind")
+        if id_col is None or kind_col is None:
+            return None
+        for n, row in rows:
+            if not any(row):
+                continue
+            out.append((n, plain(cell(row, id_col)), plain(cell(row, kind_col)).lower()))
+    return out
+
+
+def check_as_is(r: Report, doc: Doc) -> list[tuple[str, str, int]]:
+    """Returns [(behaviour id, kind, line)]."""
+    rows = behaviour_rows(doc)
+    sec = section(doc, "Implicit behaviour and risks")
+    if rows is None:
+        if sec and not section_is_empty(doc, sec[0], sec[1]) and \
+                "None." not in "\n".join(doc.lines[sec[0]:sec[1]]):
+            r.error(doc.path, sec[0], "behaviour",
+                    "'Implicit behaviour and risks' needs a table with ID and Kind columns")
+        return []
+    seen = set()
+    result = []
+    for n, bid, kind in rows:
+        if not re.match(r"^B\d+$", bid):
+            r.error(doc.path, n, "behaviour", f"behaviour id '{bid}' is not B<number>")
+            continue
+        if bid in seen:
+            r.error(doc.path, n, "behaviour", f"behaviour id {bid} is used twice")
+        seen.add(bid)
+        if kind not in KINDS:
+            r.error(doc.path, n, "behaviour",
+                    f"{bid}: kind '{kind}' is not one of {', '.join(sorted(KINDS))}")
+        result.append((bid, kind, n))
+    return result
+
+
+def parse_list(value: str) -> list[str]:
+    value = value.strip()
+    if value.startswith("[") and value.endswith("]"):
+        value = value[1:-1]
+    return [v.strip().strip("'\"") for v in value.split(",") if v.strip()]
+
+
+# --------------------------------------------------------------------------- #
+# ADRs
+
+def check_adrs(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> dict[str, Doc]:
+    adr_dir = docs_dir / "adr"
+    adrs: dict[str, Doc] = {}
+    for path, doc in docs.items():
+        if path.parent == adr_dir and path.name != "README.md":
+            m = re.match(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$", path.name)
+            if not m:
+                r.error(path, 1, "adr", "ADR file name must be NNNN-kebab-case-slug.md")
+                continue
+            adrs[m.group(1)] = doc
+            fid = doc.frontmatter.get("id", "")
+            if fid and fid != m.group(1):
+                r.error(path, doc.fm_lines.get("id", 1), "adr",
+                        f"frontmatter id {fid} does not match the file name")
+    for num, doc in adrs.items():
+        status = doc.frontmatter.get("status", "")
+        m = re.match(r"^superseded-by-(\d{4})$", status)
+        if m:
+            other = adrs.get(m.group(1))
+            if not other:
+                r.error(doc.path, doc.fm_lines["status"], "adr",
+                        f"superseded by ADR {m.group(1)}, which does not exist")
+            elif other.frontmatter.get("supersedes") != num:
+                r.warn(other.path, other.fm_lines.get("supersedes", 1), "adr",
+                       f"ADR {num} says it is superseded by this one, but 'supersedes' is not {num}")
+
+    index = docs_dir / "adr" / "README.md"
+    if adrs and not index.exists():
+        r.error(index, 1, "adr-index", "adr/README.md is missing")
+    elif index.exists():
+        idx = docs[index]
+        listed = {}
+        for header, rows in tables_in(idx, idx.body_start, len(idx.lines)):
+            status_col = column(header, "Status")
+            for n, row in rows:
+                for m in LINK.finditer(" ".join(row)):
+                    fm = re.match(r"^(\d{4})-", m.group(2))
+                    if fm:
+                        listed[fm.group(1)] = (n, cell(row, status_col))
+        for num in sorted(set(adrs) - set(listed)):
+            r.error(index, 1, "adr-index", f"ADR {num} is not listed in the index")
+        for num in sorted(set(listed) - set(adrs)):
+            r.error(index, listed[num][0], "adr-index", f"index lists ADR {num}, but its file does not exist")
+        for num in sorted(set(adrs) & set(listed)):
+            want = adrs[num].frontmatter.get("status", "")
+            got = plain(listed[num][1])
+            if got and want and got != want:
+                r.error(index, listed[num][0], "adr-index",
+                        f"index says ADR {num} is '{got}', the file says '{want}'")
+    return adrs
+
+
+# --------------------------------------------------------------------------- #
+# Architecture: feature map and improvements
+
+def link_targets(text: str) -> list[str]:
+    return [m.group(2) for m in LINK.finditer(text)]
+
+
+def feature_from_link(target: str, filename: str) -> str | None:
+    m = re.search(r"(?:^|/)features/([^/]+)/" + re.escape(filename) + r"$", target)
+    return m.group(1) if m else None
+
+
+def check_feature_map(r: Report, docs_dir: Path, docs: dict[Path, Doc],
+                      old: set[str], to_be: dict[str, Doc]) -> None:
+    arch_path = docs_dir / "architecture.md"
+    arch = docs.get(arch_path)
+    if not arch:
+        if to_be:
+            r.error(arch_path, 1, "feature-map", "to-be documents exist but architecture.md does not")
+        return
+
+    sec = section(arch, "Old to new")
+    mapped_old = set()
+    if sec:
+        for _, rows in tables_in(arch, sec[0], sec[1]):
+            for n, row in rows:
+                for t in link_targets(" ".join(row[:1])):
+                    f = feature_from_link(t, "as-is.md")
+                    if f:
+                        mapped_old.add(f)
+    for f in sorted(old - mapped_old):
+        r.error(arch_path, sec[0] if sec else 1, "feature-map",
+                f"old feature '{f}' is missing from 'Old to new'")
+
+    sec = section(arch, "Target features")
+    targets: dict[str, tuple[int, set[str]]] = {}
+    if sec:
+        for header, rows in tables_in(arch, sec[0], sec[1]):
+            from_col = column(header, "From")
+            for n, row in rows:
+                name = None
+                for t in link_targets(row[0] if row else ""):
+                    name = feature_from_link(t, "to-be.md")
+                if not name:
+                    if any(row) and "<" not in row[0]:
+                        r.error(arch_path, n, "feature-map",
+                                "target feature row must link features/<name>/to-be.md")
+                    continue
+                src = {s for s in re.split(r"[,\s]+", plain(cell(row, from_col))) if s and s != "new"}
+                targets[name] = (n, src)
+    for name, (n, src) in targets.items():
+        if name not in to_be:
+            r.error(arch_path, n, "feature-map", f"target feature '{name}' has no to-be.md")
+        for s in src - old:
+            r.error(arch_path, n, "feature-map", f"'{name}' comes from '{s}', which has no as-is.md")
+    for name, doc in to_be.items():
+        line = doc.fm_lines.get("from", 1)
+        declared = set(parse_list(doc.frontmatter.get("from", "")))
+        for s in sorted(declared - old):
+            r.error(doc.path, line, "feature-map", f"from: '{s}' has no as-is.md")
+        if name not in targets:
+            r.error(doc.path, 1, "feature-map", f"'{name}' is not in the feature map in architecture.md")
+        elif declared != targets[name][1]:
+            r.error(doc.path, line, "feature-map",
+                    f"from: {sorted(declared)} does not match the feature map {sorted(targets[name][1])}")
+
+
+def check_improvements(r: Report, docs_dir: Path, docs: dict[Path, Doc],
+                       behaviours: dict[str, list[tuple[str, str, int]]],
+                       to_be: dict[str, Doc]) -> None:
+    imp_path = docs_dir / "improvements.md"
+    imp = docs.get(imp_path)
+    all_refs = {f"{f}#{b}" for f, rows in behaviours.items() for b, _, _ in rows}
+
+    if imp:
+        final = imp.frontmatter.get("status") in ("in-review", "approved")
+        cited = set()
+        sec = section(imp, "Decisions")
+        ids = set()
+        if sec:
+            for header, rows in tables_in(imp, sec[0], sec[1]):
+                cols = {k: column(header, k) for k in ("ID", "Kind", "Source", "Decision", "Log")}
+                for n, row in rows:
+                    if not any(row):
+                        continue
+                    iid = plain(cell(row, cols["ID"]))
+                    if not re.match(r"^I\d+$", iid):
+                        r.error(imp_path, n, "improvements", f"improvement id '{iid}' is not I<number>")
+                    elif iid in ids:
+                        r.error(imp_path, n, "improvements", f"improvement id {iid} is used twice")
+                    ids.add(iid)
+                    kind = plain(cell(row, cols["Kind"])).lower()
+                    if kind not in IMPROVEMENT_KINDS:
+                        r.error(imp_path, n, "improvements",
+                                f"{iid}: kind '{kind}' is not one of {', '.join(sorted(IMPROVEMENT_KINDS))}")
+                    decision = plain(cell(row, cols["Decision"])).lower()
+                    if not decision:
+                        (r.error if final else r.warn)(imp_path, n, "improvements", f"{iid} has no decision yet")
+                    elif decision not in DECISIONS:
+                        r.error(imp_path, n, "improvements",
+                                f"{iid}: decision '{decision}' is not one of {', '.join(sorted(DECISIONS))}")
+                    elif not plain(cell(row, cols["Log"])):
+                        r.warn(imp_path, n, "improvements", f"{iid} is decided but links no log entry")
+                    for m in BEHAVIOUR_REF.finditer(cell(row, cols["Source"])):
+                        ref = f"{m.group(1)}#B{m.group(2)}"
+                        cited.add(ref)
+                        if ref not in all_refs:
+                            r.error(imp_path, n, "improvements", f"{ref} does not exist")
+        for f, rows in behaviours.items():
+            for bid, kind, line in rows:
+                if kind in NEEDS_DECISION and f"{f}#{bid}" not in cited:
+                    r.error(docs_dir / "features" / f / "as-is.md", line, "improvements",
+                            f"{f}#{bid} is a {kind} with no row in improvements.md")
+
+    # Every behaviour row ends up in a to-be.md or under Dropped.
+    if to_be:
+        covered = set()
+        for doc in to_be.values():
+            covered.update(f"{m.group(1)}#B{m.group(2)}" for m in BEHAVIOUR_REF.finditer(doc.text))
+        arch = docs.get(docs_dir / "architecture.md")
+        if arch:
+            sec = section(arch, "Dropped")
+            if sec:
+                text = "\n".join(arch.lines[sec[0]:sec[1]])
+                covered.update(f"{m.group(1)}#B{m.group(2)}" for m in BEHAVIOUR_REF.finditer(text))
+        for f, rows in behaviours.items():
+            for bid, _, line in rows:
+                if f"{f}#{bid}" not in covered:
+                    r.error(docs_dir / "features" / f / "as-is.md", line, "behaviour-coverage",
+                            f"{f}#{bid} is not cited in any to-be.md nor under Dropped in architecture.md")
+
+
+# --------------------------------------------------------------------------- #
+# Decision log
+
+def git(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
+
+
+def check_log(r: Report, docs_dir: Path, docs: dict[Path, Doc], git_root: Path | None) -> None:
+    log_path = docs_dir / "log.md"
+    log = docs.get(log_path)
+    if not log:
+        r.warn(log_path, 1, "log", "log.md is missing")
+        return
+    entries = []
+    for h in log.headings:
+        m = re.match(r"^L(\d+)\b", h.text)
+        if h.level == 3 and m:
+            entries.append((int(m.group(1)), h))
+    for k, (num, h) in enumerate(entries):
+        if num != k + 1:
+            r.error(log_path, h.line, "log", f"entry L{num:03d} is out of sequence; expected L{k + 1:03d}")
+        end = entries[k + 1][1].line - 1 if k + 1 < len(entries) else len(log.lines)
+        body = "\n".join(log.lines[h.line:end])
+        for name in LOG_FIELDS:
+            if not re.search(r"^\s*-\s+\*\*" + re.escape(name) + r":\*\*", body, re.M):
+                r.error(log_path, h.line, "log", f"entry L{num:03d} has no '{name}' field")
+    existing = {num for num, _ in entries}
+
+    # Append-only against the last commit.
+    if git_root:
+        rel = log_path.resolve().relative_to(git_root)
+        old = git(git_root, "show", f"HEAD:{rel.as_posix()}")
+        if old.returncode == 0:
+            committed = old.stdout.rstrip()
+            if not log.text.rstrip().startswith(committed):
+                r.error(log_path, 1, "log", "committed entries were changed; the log is append-only")
+
+    for path, doc in docs.items():
+        if path == log_path:
+            continue
+        for n, text in doc.visible_lines():
+            for m in LOG_REF.finditer(text):
+                if int(m.group(1)) not in existing:
+                    r.error(path, n, "log", f"L{m.group(1)} does not exist in log.md")
+        ref = doc.frontmatter.get("log")
+        if ref:
+            m = re.match(r"^L(\d+)$", ref)
+            if m and int(m.group(1)) not in existing:
+                r.error(path, doc.fm_lines["log"], "log", f"{ref} does not exist in log.md")
+
+
+# --------------------------------------------------------------------------- #
+# Approvals
+
+PHASE_DOCS = {
+    "01-map": ["features/*/as-is.md", "phases/01-map/README.md"],
+    "02-architecture": ["drivers.md", "improvements.md", "architecture.md",
+                        "features/*/to-be.md", "phases/02-architecture/README.md"],
+    "03-plan": ["features/*/plan.md", "phases/03-plan/README.md"],
+}
+
+
+def normalise(text: str, is_adr: bool) -> str:
+    if is_adr:
+        text = re.sub(r"^status:.*$", "status:", text, count=1, flags=re.M)
+    return text.rstrip()
+
+
+def check_approvals(r: Report, docs_dir: Path, docs: dict[Path, Doc],
+                    adrs: dict[str, Doc], git_root: Path | None) -> None:
+    approved_phases = set()
+    for path, doc in docs.items():
+        if path.name != "APPROVAL.md" or path.parent.parent != docs_dir / "phases":
+            continue
+        phase = path.parent.name
+        if doc.frontmatter.get("status") != "approved":
+            continue
+        approved_phases.add(phase)
+        commit = None
+        for _, rows in tables_in(doc, doc.body_start, len(doc.lines)):
+            for n, row in rows:
+                if row and plain(row[0]).lower() == "commit":
+                    commit = (n, plain(cell(row, 1)))
+        if not commit or not re.match(r"^[0-9a-f]{7,40}$", commit[1]):
+            r.error(path, commit[0] if commit else 1, "approval", "approval has no commit hash")
+            continue
+        if not git_root:
+            r.warn(path, commit[0], "approval", "not a git repository; cannot check the approval")
+            continue
+        if git(git_root, "cat-file", "-e", f"{commit[1]}^{{commit}}").returncode != 0:
+            r.error(path, commit[0], "approval", f"commit {commit[1]} does not exist")
+            continue
+        files = set()
+        for pattern in PHASE_DOCS.get(phase, []):
+            files.update(docs_dir.glob(pattern))
+        files.update(d.path for d in adrs.values() if d.frontmatter.get("phase") == phase)
+        for f in sorted(files):
+            rel = f.resolve().relative_to(git_root).as_posix()
+            old = git(git_root, "show", f"{commit[1]}:{rel}")
+            is_adr = f.parent == docs_dir / "adr"
+            if old.returncode != 0:
+                r.error(f, 1, "approval",
+                        f"added after phase {phase} was approved at {commit[1][:10]}; the approval is void")
+            elif normalise(old.stdout, is_adr) != normalise(f.read_text(encoding="utf-8"), is_adr):
+                r.error(f, 1, "approval",
+                        f"changed after phase {phase} was approved at {commit[1][:10]}; the approval is void")
+
+    for num, doc in adrs.items():
+        phase = doc.frontmatter.get("phase", "")
+        if doc.frontmatter.get("status") == "accepted" and phase not in approved_phases:
+            r.error(doc.path, doc.fm_lines.get("status", 1), "adr",
+                    f"ADR {num} is accepted but phase '{phase}' has no approval")
+
+
+# --------------------------------------------------------------------------- #
+# Main
+
+def read_config(target: Path) -> dict[str, str]:
+    cfg = {}
+    for line in (target / ".reforge.yml").read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^([A-Za-z_][\w-]*):\s*(.*?)\s*(?:#.*)?$", line)
+        if m:
+            cfg[m.group(1)] = m.group(2).strip("'\"")
+    return cfg
+
+
+def lint(target: Path) -> Report:
+    cfg = read_config(target)
+    docs_dir = (target / cfg.get("docs_dir", "docs/reforge")).resolve()
+    r = Report(target)
+    if not docs_dir.is_dir():
+        r.error(".reforge.yml", 1, "setup", f"docs_dir {cfg.get('docs_dir')} does not exist")
+        return r
+
+    top = git(target, "rev-parse", "--show-toplevel")
+    git_root = Path(top.stdout.strip()).resolve() if top.returncode == 0 else None
+
+    docs: dict[Path, Doc] = {}
+    for path in sorted(docs_dir.rglob("*.md")):
+        docs[path] = parse_doc(path)
+
+    old: set[str] = set()
+    behaviours: dict[str, list[tuple[str, str, int]]] = {}
+    to_be: dict[str, Doc] = {}
+
+    for path, doc in docs.items():
+        rel = path.relative_to(docs_dir)
+        tpl = template_for(rel)
+        if tpl is None:
+            if not (rel.parts[0] == "features" and rel.name == "plan.md"):
+                r.warn(path, 1, "template", "no template matches this file")
+        else:
+            check_structure(r, doc, tpl)
+        check_placeholders(r, doc)
+        check_links(r, doc)
+        check_code_refs(r, doc, target)
+        if tpl == "feature-as-is.md":
+            check_diagrams(r, doc, require_one=True, strict_size=True)
+            old.add(rel.parts[1])
+            behaviours[rel.parts[1]] = check_as_is(r, doc)
+        elif tpl == "feature-to-be.md":
+            check_diagrams(r, doc, require_one=True, strict_size=True)
+            to_be[rel.parts[1]] = doc
+            if not re.search(r"(?:^|/)adr/\d{4}-[^)\s]+\.md", doc.text):
+                r.error(path, 1, "adr", "to-be.md links no ADR")
+        elif tpl == "architecture.md":
+            check_diagrams(r, doc, require_one=False, strict_size=True)
+        else:
+            check_diagrams(r, doc, require_one=False, strict_size=False)
+        if rel.parts[0] == "features" and not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", rel.parts[1]):
+            r.warn(path, 1, "naming", f"feature name '{rel.parts[1]}' is not kebab-case")
+
+    adrs = check_adrs(r, docs_dir, docs)
+    check_feature_map(r, docs_dir, docs, old, to_be)
+    check_improvements(r, docs_dir, docs, behaviours, to_be)
+    check_log(r, docs_dir, docs, git_root)
+    check_approvals(r, docs_dir, docs, adrs, git_root)
+    return r
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2 or argv[1] in ("-h", "--help"):
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    target = Path(argv[1]).resolve()
+    if not (target / ".reforge.yml").exists():
+        print(f"error: {target}/.reforge.yml not found; run /reforge there first", file=sys.stderr)
+        return 2
+    report = lint(target)
+    order = {"error": 0, "warning": 1}
+    for f in sorted(report.findings, key=lambda f: (order[f.level], f.path, f.line)):
+        print(f"{f.level:7}  {f.path}:{f.line}  [{f.rule}] {f.message}")
+    errors = sum(f.level == "error" for f in report.findings)
+    warnings = len(report.findings) - errors
+    print(f"\n{errors} error(s), {warnings} warning(s)")
+    return 1 if errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
