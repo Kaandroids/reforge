@@ -1,116 +1,118 @@
 # Reforge
 
-An agentic workflow for rewriting production systems on a new tech stack and
-infrastructure. Built on Claude Code skills, subagents and hooks.
+A Claude Code plugin that rewrites an existing system as a new, standalone
+project: on a new stack, improved where you choose, with every decision
+recorded and every phase approved by you.
 
-Reforge moves a project through fixed phases. Each phase produces written
-documentation, stops at a human approval gate, and hands off to the next phase
-through files, never through conversation history.
+Reforge moves the work through fixed phases. Each phase produces written
+documentation, stops at your approval, and hands off to the next phase through
+files, never through conversation history. Hooks enforce the order: a phase
+cannot start until the previous one is approved.
 
-> Status: every phase is written and covered by tests of the lint, gate and
-> scripts. The phase instructions have not yet run end to end on a real
-> project.
+> Status: every phase is written, and the lint, gate and scripts are covered by
+> tests. The phase instructions have not yet run end to end on a real project.
 
-## Install
+## Quick start
 
-Reforge is a Claude Code plugin. In Claude Code:
+1. **Install** the plugin, in Claude Code:
+
+   ```
+   /plugin marketplace add Kaandroids/reforge
+   /plugin install reforge@reforge-marketplace
+   ```
+
+   or from a shell: `claude plugin marketplace add Kaandroids/reforge`, then
+   `claude plugin install reforge@reforge-marketplace`.
+
+2. **Start** in an empty folder, which becomes the Reforge workspace:
+
+   ```sh
+   mkdir my-project-reforge && cd my-project-reforge
+   claude
+   ```
+
+   and type `/reforge`.
+
+3. **Answer the setup questions.** Each comes with a recommended option you can
+   change:
+   - **Sources:** the old system's repositories or folders, for example a
+     backend and a frontend. Local paths or git URLs. They are only read.
+   - **Workspace:** where the Reforge documents live. Recommended: the folder
+     you started in.
+   - **New project:** where the new system is built. Recommended: a new
+     repository next to the workspace, standalone from the start.
+   - **Branches** in the repositories Reforge commits to.
+   - **Language, names and the model of each subagent.**
+
+The answers are saved in `.reforge.yml` in the workspace. From then on, run
+`/reforge` again from the workspace, a source or the new project, and it
+continues where it stopped.
+
+**Requirements:** Claude Code, `git`, `python3` (standard library only). The
+GitHub CLI (`gh`) when sources or the new project live on GitHub. Later phases
+check and help set up whatever else your decisions need.
+
+## Commands
 
 ```
-/plugin marketplace add Kaandroids/reforge
-/plugin install reforge@reforge-marketplace
-```
-
-or from a shell:
-
-```sh
-claude plugin marketplace add Kaandroids/reforge
-claude plugin install reforge@reforge-marketplace
-```
-
-The plugin brings the `/reforge` command (`/reforge:reforge` if another
-command is already called `reforge`), its subagents
-(`reforge:mapper`, `reforge:implementer`, ...) and two hooks: the phase gate
-and the approval recorder. Both hooks do nothing outside Reforge projects.
-Reforge needs `python3` (standard library only) and `git`.
-
-Update:
-
-```sh
-claude plugin marketplace update reforge-marketplace
-claude plugin update reforge@reforge-marketplace
-```
-
-then `/reload-plugins` in a running session.
-
-**Coming from the earlier `install.sh` setup:** run `./install.sh --uninstall`
-in that clone first. Otherwise the skill and agents load twice and the hooks
-run twice.
-
-## Usage
-
-```
-/reforge [path]      set up the project, or continue where it stopped
-/reforge status      show the current phase
+/reforge [path]      set up, or continue where it stopped
+/reforge status      show where the project stands, with a link to the HTML overview
 /reforge approve     approve the phase that is in review
 ```
 
-On first run Reforge asks, each time with a recommended option you can
-change:
+If another command is already called `reforge`, use `/reforge:reforge`.
 
-1. **Sources:** where the old system is. One or more repositories or
-   folders, for example a backend and a frontend. They are only read.
-2. **Workspace:** where the Reforge documents live. Recommended: a new
-   folder next to the sources, `<project>-reforge`.
-3. **New project:** where the new system is built. Recommended: a new
-   repository next to it, `<project>-next`, standalone from the start.
-4. **Branches** in the repositories Reforge commits to.
-5. **Language, names and the model of each subagent.**
+## Phases
 
-The answers are saved in `<workspace>/.reforge.yml`. Run `/reforge` again
-from the workspace, a source or the new project.
+| # | Phase | What happens | You approve |
+|---|---|---|---|
+| 1 | Map | Subagents read the old system's code, documentation and history, never run it, and describe each feature: what it was meant to do, how it does it, what looks wrong. | the map |
+| 2 | Architecture | You set the goals and constraints; Reforge proposes options for the stack, the structure and every improvement, and you decide. Each feature gets a target design. | the architecture |
+| 3 | Plan | A roadmap and, per feature, issues with acceptance criteria, agreed one feature at a time. Then milestones and issues are created in your tracker. | the plan |
+| 4 | Connect | Reforge works out which tools, logins, permissions and MCP servers the rest needs, checks them, and helps you set up what is missing. | the connections |
+| 5 | Platform | Infrastructure architecture, delivery workflow (merge policy, reviews), CI/CD, environments, infrastructure as code, observability; then the project skeleton. | the platform, with green CI |
+| 6 | Build | Milestone by milestone: a technical design, then each issue in its own worktree and pull request, reviewed by code and security reviewer subagents. | each milestone |
+| 7 | Review | Proof that every kept behaviour and chosen improvement is tested, a security review of the whole, and a cutover and rollback plan. | the release |
+
+Every phase records its progress, so `/reforge` resumes an interrupted phase
+without redoing work or asking answered questions again. Every review comes
+with an HTML page that renders the documents and diagrams.
 
 ## Principles
 
 1. **The old system's intent is the spec.** It is read from the code, the
-   documentation and the history, never from running the old system: whether
-   it works does not matter, what it was meant to do does.
+   documentation and the history. Whether the old system works does not
+   matter; what it was meant to do does.
 2. **Improve, don't port.** The rewrite keeps what works, fixes defects,
    finishes what was half-built and uses the new stack to do better. Every
-   change of behaviour is a recorded decision; everything else is parity.
-   The target structure follows from the requirements and the stack, and the
-   feature map traces every old entry point to its new home.
+   change of behaviour is a recorded decision; everything else must stay the
+   same, and is tested.
 3. **Documentation is the product of every phase.** Nothing moves forward
    without a reviewed document.
-4. **Handoffs are files.** Each phase starts with a clean context and reads only
-   the previous phase's handoff and the documents it points to.
-5. **Two decision records that never mix.** The history records every
-   exchange between the agent and the user: what was found, what was
-   proposed, what the user said, what was decided. Project ADRs record the
-   decisions about the new system and belong to the new project.
-6. **The new project stands alone.** The new code and its ADRs never refer to
-   the Reforge workspace, so the project can be exported without it.
-7. **Gates are enforced by hooks.** Approval is a file with a commit hash,
-   written only after the user types `/reforge approve`; a hook blocks the
-   next phase without it.
-8. **No secrets leave the sources.** Documents name where a secret comes
-   from, never its value; a hook blocks any write that would contain one.
+4. **Handoffs are files.** Each phase starts with a clean context and reads
+   only the previous phase's handoff and the documents it points to.
+5. **Two decision records that never mix.** The history records every exchange
+   between the agent and you: what was found, what was proposed, what you
+   said, what was decided. Project ADRs record the decisions about the new
+   system and belong to the new project.
+6. **The new project stands alone.** Its code, ADRs and documents never refer
+   to the Reforge workspace; you can hand it over without Reforge.
 
-## Phases
+## What Reforge never does without you
 
-| # | Phase | Runs as | Output | Gate |
-|---|---|---|---|---|
-| 1 | Map | subagents (mapper, map verifier) | `as-is.md` per feature: intent and behaviour, read from code and docs | user approves the map |
-| 2 | Architecture | interactive skill, designer and reviewer subagents | drivers, improvements, `to-be.md` per feature, project ADRs | user approves the architecture |
-| 3 | Plan | interactive skill, planner subagents | roadmap, `plan.md` per feature agreed one by one, project ADRs; then milestones and issues in the tracker | user approves the plan |
-| 4 | Connect | interactive skill | `connections.md`: tools, logins, permissions and MCP servers, checked by `doctor.py` | every required connection passes |
-| 5 | Platform | interactive skill, devops subagent | infrastructure architecture, delivery workflow, skeleton, CI/CD, environments, IaC, observability | pipeline is green, user approves |
-| 6 | Build | per milestone: technical design, then one worktree and pull request per issue, reviewer subagents | code, tests, design docs | each pull request reviewed and green; user approves each milestone |
-| 7 | Review | parity and security reviewer subagents | parity report, cutover and rollback plan | user approves the release |
-
-Interactive phases run in the main session because subagents cannot talk to the
-user. Every phase records its progress, so `/reforge` resumes an interrupted
-phase where it stopped. Every review comes with an HTML page that renders the
-documents and diagrams; `/reforge` gives its link.
+- **Approve a phase.** Only your own `/reforge approve` does; a hook refuses
+  approvals the agent writes by itself or a subagent writes, and approvals
+  while the documentation checks fail.
+- **Change the old system.** Sources are read-only; a hook blocks writes.
+- **Handle credentials.** Logins are yours; Reforge gives you the command.
+- **Write secrets.** Documents name where a secret comes from, never its
+  value; a hook blocks any write that would contain one, and issue texts are
+  checked before they are published.
+- **Spend money or change shared settings.** Installing tools, creating
+  repositories, changing repository rules, creating cloud resources and
+  deploying happen only after your explicit yes. Production is deployed by CI,
+  never from your machine. The cutover is your team's.
+- **Merge code** unless you chose automatic merging in the Platform phase.
 
 ## Layout
 
@@ -119,86 +121,90 @@ The recommended layout, for an old system with two repositories:
 ```
 Old-Backend/                source "backend" (read-only)
 Old-Frontend/               source "frontend" (read-only)
-project-reforge/            the workspace, its own repository
-  .reforge.yml              sources, locations, branches, models
-  docs/reforge/             (docs_dir)
-    STATUS.md               current phase and approvals
-    history/                every exchange with the user, one file each
-      0001-<slug>.md
-    drivers.md              requirements the design answers to (Architecture)
+my-project-reforge/         the workspace, its own repository
+  .reforge.yml              sources, locations, branches, models, build settings
+  docs/reforge/
+    STATUS.md               where the project stands
+    history/                every exchange with you, one file each
+    drivers.md              goals and constraints (Architecture)
     improvements.md         what is fixed, improved or kept on purpose (Architecture)
     architecture.md         target system and old-to-new feature map (Architecture)
     roadmap.md              order of work and milestones (Plan)
-    features/
-      <feature>/
-        as-is.md            intent and behaviour, written in Map
-        to-be.md            target state, written in Architecture
-        plan.md             issues with acceptance criteria, written in Plan
-    phases/
-      01-map/
-        README.md           review page: the one file the user reads to approve
-        progress.md         where the phase stands, for resuming
-        HANDOFF.md          what the next phase reads
-        APPROVAL.md         approval record
-      02-architecture/
-      03-plan/
-        issues.md           milestones and issues created in the tracker
-      06-build/
-        M1.md               milestone report: pull requests, which test proves which behaviour
-      07-review/
-        parity.md           proof per kept behaviour and improvement
+    connections.md          tools, logins and services the work needs (Connect)
+    features/<feature>/
+      as-is.md              intent and behaviour of the old system (Map)
+      to-be.md              target design (Architecture)
+      plan.md               issues with acceptance criteria (Plan)
+    phases/<phase>/
+      README.md             review page: the one document to read before approving
+      progress.md           where the phase stands, for resuming
+      HANDOFF.md            what the next phase reads
+      APPROVAL.md           the approval, with commit hashes
+    phases/06-build/M1.md   milestone report: pull requests, which test proves which behaviour
+    phases/07-review/parity.md  proof per kept behaviour and improvement
     .review/                rendered HTML review pages (ignored by git)
   .worktrees/               checkouts of the new project, one per issue (ignored by git)
-project-next/               the new project (new_project), its own repository
-  docs/adr/                 project ADRs (adr_dir), from Architecture on
-  docs/design/              technical design per milestone (Build)
+my-project-next/            the new project, its own repository
+  docs/adr/                 project ADRs, with their index README.md
   docs/architecture/        infrastructure (Platform)
+  docs/design/              technical design per milestone (Build)
   docs/release/cutover.md   cutover and rollback plan (Review)
-    README.md               index of the project's ADRs
-    0001-<slug>.md
 ```
 
 The workspace can also live inside a single source repository, and the new
 project inside the workspace; setup offers both.
 
+## Updating
+
+```sh
+claude plugin marketplace update reforge-marketplace
+claude plugin update reforge@reforge-marketplace
+```
+
+then `/reload-plugins` in a running session.
+
 ## Development
 
-Load the plugin from a working copy for one session, and check it:
+Load the plugin from a working copy for one session, and validate it:
 
 ```sh
 claude --plugin-dir /path/to/reforge
 claude plugin validate /path/to/reforge
 ```
 
-After editing, `/reload-plugins` picks up the changes. Bump `version` in
-`.claude-plugin/plugin.json` for every release: installed copies update only
+After editing, `/reload-plugins` picks up the changes. Uninstall the
+marketplace copy while testing a working copy: a `--plugin-dir` plugin replaces
+an installed one of the same name. Bump `version` in
+`.claude-plugin/plugin.json` for every release; installed copies update only
 when it changes.
 
 ```sh
-python3 -m unittest discover -s tests      # lint, gate, render and layout tests
-python3 skills/reforge/scripts/lint.py <project>
-python3 skills/reforge/scripts/render.py <project> [phase]
+python3 -m unittest discover -s tests                    # all tests
+python3 skills/reforge/scripts/lint.py <workspace>       # check a workspace's documents
+python3 skills/reforge/scripts/render.py <workspace> [phase]
+python3 skills/reforge/scripts/doctor.py <workspace>     # check its connections
 ```
 
 ## This repository
 
 ```
 .claude-plugin/
-  plugin.json                   the plugin manifest
-  marketplace.json              this repository as a marketplace with one plugin
-hooks/hooks.json                the phase gate and the approval recorder
+  plugin.json               the plugin manifest
+  marketplace.json          this repository as a marketplace with one plugin
+hooks/hooks.json            the phase gate and the approval recorder
 skills/reforge/
-  SKILL.md                      /reforge entry point: reads state, runs a phase
-  conventions.md                rules every Reforge document follows
-  phases/                       instructions per phase (00-setup, 01-map, ...)
-  scripts/lint.py               documentation lint (Python 3, standard library)
-  scripts/gate.py               phase gate, a PreToolUse hook
-  scripts/render.py             renders the documents to an HTML review page
-  scripts/register.py           registers a workspace so the gate finds its sources and new project
-  scripts/intent.py             records the user's /reforge approve, a UserPromptSubmit hook
-  scripts/leaks.py              secret detection for the lint, the gate and issue bodies
-  scripts/doctor.py             checks tools, logins, permissions and MCP servers
-  templates/                    document templates
-agents/                         subagents used by the phases (reforge:<name>)
-tests/                          lint and gate tests, fixture project
+  SKILL.md                  /reforge: finds the workspace, runs the current phase
+  conventions.md            rules every Reforge document follows
+  phases/                   instructions per phase: 00-setup, 01-map ... 07-review, approval
+  templates/                document templates
+  scripts/
+    lint.py                 documentation checks
+    gate.py                 phase gate (PreToolUse hook)
+    intent.py               records your /reforge approve (UserPromptSubmit hook)
+    leaks.py                secret detection
+    doctor.py               checks tools, logins, permissions and MCP servers
+    register.py             lets the gate find a workspace's sources and new project
+    render.py               renders the documents to an HTML page
+agents/                     the subagents, available as reforge:<name>
+tests/                      tests for the scripts, with fixture projects
 ```
