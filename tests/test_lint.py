@@ -469,5 +469,124 @@ class PlanPhase(LintTest):
         self.assertRule("approval", text="changed after phase 03-plan")
 
 
+DESIGN = """---
+milestone: M1
+status: accepted
+date: 2026-11-23
+---
+# Foundation: technical design
+
+## Scope
+
+The notify module.
+
+## Modules and responsibilities
+
+notify.
+
+## Diagram
+
+```mermaid
+flowchart LR
+  api([POST /notify]) --> svc[NotifyService]
+```
+
+## Interfaces
+
+POST /notify.
+
+## Data
+
+None.
+
+## Error handling and edge cases
+
+None.
+
+## Testing approach
+
+Unit tests.
+
+## Decisions
+
+None.
+
+## Open questions
+
+None.
+"""
+
+MILESTONE = """---
+milestone: M1
+status: in-review
+date: 2026-11-23
+---
+# M1: Foundation
+
+## Summary
+
+Notify works.
+
+## Technical design
+
+Accepted.
+
+## Issues
+
+| Plan ID | Tracker | Pull request | Status | Review rounds |
+|---|---|---|---|---|
+{rows}
+
+## Parity covered
+
+| Behaviour | Test | Status |
+|---|---|---|
+| mail#B1 | `src/test/NotifyTest.java` | passing |
+
+## Deviations from the plan
+
+None.
+
+## Open items
+
+None.
+"""
+
+
+class BuildPhase(LintTest):
+    def setUp(self):
+        super().setUp()
+        self.p.add_plan()
+        (self.p.root / "new" / "docs" / "design").mkdir(parents=True)
+
+    def design(self, text=DESIGN):
+        (self.p.root / "new" / "docs" / "design" / "M1-foundation.md").write_text(text)
+
+    def report(self, rows):
+        d = self.p.path("phases/06-build")
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "M1.md").write_text(MILESTONE.format(rows=rows))
+
+    def test_design_is_clean(self):
+        self.design()
+        self.assertClean()
+
+    def test_design_must_stand_alone(self):
+        self.design(DESIGN.replace("The notify module.", "The notify module, see notify-1 and mail#B1."))
+        self.assertRule("adr-standalone", text="mail#B1")
+
+    def test_milestone_report_complete(self):
+        self.report("| notify-1 | #1 | #10 | merged | 1 |\n| notify-2 | #2 | #11 | merged | 0 |")
+        self.assertClean()
+
+    def test_milestone_report_missing_issue(self):
+        self.report("| notify-1 | #1 | #10 | merged | 1 |")
+        self.assertRule("milestone", text="notify-2 is planned for M1")
+
+    def test_milestone_with_open_issue(self):
+        self.report("| notify-1 | #1 | #10 | merged | 1 |\n| notify-2 | #2 | #11 | open | 0 |")
+        self.assertRule("milestone", text="'open'")
+
+
 if __name__ == "__main__":
     unittest.main()

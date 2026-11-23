@@ -7,8 +7,7 @@ Reforge moves a project through fixed phases. Each phase produces written
 documentation, stops at a human approval gate, and hands off to the next phase
 through files, never through conversation history.
 
-> Status: in progress. Setup, Map, Architecture, Plan, Connect and Platform
-> are written; Build and Review are next.
+> Status: in progress. Every phase but Review is written; Review is next.
 
 ## Install
 
@@ -122,9 +121,14 @@ project-reforge/            the workspace, its own repository
       02-architecture/
       03-plan/
         issues.md           milestones and issues created in the tracker
+      06-build/
+        M1.md               milestone report: pull requests, which test proves which behaviour
     .review/                rendered HTML review pages (ignored by git)
+  .worktrees/               checkouts of the new project, one per issue (ignored by git)
 project-next/               the new project (new_project), its own repository
   docs/adr/                 project ADRs (adr_dir), from Architecture on
+  docs/design/              technical design per milestone (Build)
+  docs/architecture/        infrastructure (Platform)
     README.md               index of the project's ADRs
     0001-<slug>.md
 ```

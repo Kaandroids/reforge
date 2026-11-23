@@ -266,6 +266,8 @@ def template_for(rel: Path) -> str | None:
         return {"as-is.md": "feature-as-is.md", "to-be.md": "feature-to-be.md",
                 "plan.md": "plan.md"}.get(name)
     if parts[0] == "phases" and len(parts) == 3:
+        if parts[1] == "06-build" and re.match(r"^M\d+\.md$", name):
+            return "milestone.md"
         return {"README.md": "phase-review.md", "APPROVAL.md": "approval.md",
                 "HANDOFF.md": "handoff.md", "progress.md": "progress.md",
                 "issues.md": "issues.md"}.get(name)
@@ -292,6 +294,8 @@ def allowed_status(tpl_name: str) -> set[str] | None:
         return {"recorded"}
     if tpl_name == "approval.md":
         return {"approved", "changes-requested"}
+    if tpl_name == "design.md":
+        return {"proposed", "accepted"}
     if tpl_name == "progress.md":
         return {"in-progress", "done"}
     return GENERIC_STATUS
@@ -1053,6 +1057,7 @@ class Paths:
     adr_dir: Path
     sources: dict[str, Path] = field(default_factory=dict)
     worktrees: Path | None = None     # checkouts of the new project, one per issue
+    design_dir: Path | None = None    # the new project's technical designs
 
 
 def resolve_from(base: Path, value: str) -> Path:
@@ -1068,7 +1073,8 @@ def paths_of(target: Path) -> Paths:
             sources[src["name"]] = resolve_from(target, src["path"])
     return Paths(target, resolve_from(target, cfg.get("docs_dir") or "docs/reforge"), new_code,
                  (new_code / (cfg.get("adr_dir") or "docs/adr")).resolve(), sources,
-                 (target / ".worktrees").resolve())
+                 (target / ".worktrees").resolve(),
+                 (new_code / (cfg.get("design_dir") or "docs/design")).resolve())
 
 
 def resolve_ref(p: Paths, name: str) -> Path:
@@ -1129,9 +1135,10 @@ def load_docs(p: Paths) -> dict[Path, Doc]:
     for path in sorted(p.docs_dir.rglob("*.md")):
         if not any(part.startswith(".") for part in path.relative_to(p.docs_dir).parts):
             docs[path] = parse_doc(path)
-    if p.adr_dir.is_dir():
-        for path in sorted(p.adr_dir.glob("*.md")):
-            docs[path] = parse_doc(path)
+    for d in (p.adr_dir, p.design_dir):
+        if d and d.is_dir():
+            for path in sorted(d.glob("*.md")):
+                docs[path] = parse_doc(path)
     return docs
 
 
@@ -1197,6 +1204,41 @@ def check_connections(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
                 r.error(path, n, "connections", "Required must be yes or no")
 
 
+def check_milestones(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
+    """A milestone report in review lists every issue the plans give that milestone."""
+    planned: dict[str, set[str]] = {}
+    for path, doc in docs.items():
+        if path.name != "plan.md" or path.parent.parent != docs_dir / "features":
+            continue
+        sec = section(doc, "Issues")
+        if not sec:
+            continue
+        for header, rows in tables_in(doc, sec[0], sec[1]):
+            for _, row in rows:
+                iid, ms = plain(cell(row, column(header, "ID"))), plain(cell(row, column(header, "Milestone")))
+                if iid and ms:
+                    planned.setdefault(ms, set()).add(iid)
+    for path, doc in docs.items():
+        if path.parent != docs_dir / "phases" / "06-build" or not re.match(r"^M\d+\.md$", path.name):
+            continue
+        if doc.frontmatter.get("status") not in ("in-review", "approved"):
+            continue
+        listed: dict[str, str] = {}
+        sec = section(doc, "Issues")
+        if sec:
+            for header, rows in tables_in(doc, sec[0], sec[1]):
+                for _, row in rows:
+                    iid = plain(cell(row, column(header, "Plan ID")))
+                    if iid:
+                        listed[iid] = plain(cell(row, column(header, "Status"))).lower()
+        ms = path.stem
+        for iid in sorted(planned.get(ms, set()) - set(listed)):
+            r.error(path, sec[0] if sec else 1, "milestone", f"{iid} is planned for {ms} but not in the report")
+        for iid, status in sorted(listed.items()):
+            if status not in ("merged", "dropped"):
+                r.error(path, 1, "milestone", f"{iid} is '{status}'; a milestone closes with every issue merged or dropped")
+
+
 def lint(target: Path) -> Report:
     p = paths_of(target)
     docs_dir = p.docs_dir
@@ -1220,6 +1262,9 @@ def lint(target: Path) -> Report:
         if docs_dir in path.parents:
             rel = path.relative_to(docs_dir)
             tpl = template_for(rel)
+        elif p.design_dir and path.parent == p.design_dir:
+            rel = None
+            tpl = "design.md"
         else:
             rel = None
             tpl = adr_template_for(path, p.adr_dir)
@@ -1232,7 +1277,7 @@ def lint(target: Path) -> Report:
         check_placeholders(r, doc)
         check_links(r, doc)
         check_code_refs(r, doc, p)
-        if tpl in ("adr.md", "adr-index.md"):
+        if tpl in ("adr.md", "adr-index.md", "design.md"):
             check_adr_standalone(r, p, doc)
         if tpl == "feature-as-is.md":
             check_diagrams(r, doc, require_one=True, strict_size=True)
@@ -1255,6 +1300,7 @@ def lint(target: Path) -> Report:
     check_improvements(r, p, docs, behaviours, to_be)
     check_plans(r, p, docs, to_be)
     check_connections(r, docs_dir, docs)
+    check_milestones(r, docs_dir, docs)
     check_history(r, docs_dir, docs, git_root)
     check_secrets(r, p, docs)
     check_approvals(r, p, docs, adrs, git_root)
