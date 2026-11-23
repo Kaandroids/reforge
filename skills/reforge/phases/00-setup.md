@@ -84,9 +84,12 @@ Ask once, showing the defaults, whether to keep them or change them:
 
 Then ask which models the subagents use:
 
-1. **Balanced** (recommended): the writers (`reforge-mapper`,
-   `reforge-designer`, `reforge-planner`) on `sonnet`; the checkers
-   (`reforge-map-verifier`, `reforge-architecture-reviewer`) on `opus`.
+1. **Balanced** (recommended): agents that write (`reforge-mapper`,
+   `reforge-designer`, `reforge-planner`, `reforge-devops`,
+   `reforge-implementer`) on `sonnet`; agents that check or design
+   (`reforge-map-verifier`, `reforge-architecture-reviewer`,
+   `reforge-tech-designer`, `reforge-code-reviewer`,
+   `reforge-security-reviewer`, `reforge-parity-reviewer`) on `opus`.
 2. **Same as this session** for all of them (`inherit`).
 3. **Economical:** all on `sonnet`.
 4. **Custom:** ask per agent.
@@ -120,8 +123,9 @@ models) and ask for a final yes. Then:
    .gitignore              one line: .review/  (rendered HTML pages)
    ```
 
-   If sources were cloned into the workspace, add their folders to the
-   workspace's `.gitignore`.
+   In the workspace's `.gitignore`, add `.worktrees/` (checkouts of the new
+   project used from Platform on) and the folders of sources cloned into
+   the workspace.
 4. In `STATUS.md`, set the current phase to Map, set Map to `in progress`
    and leave the features table empty.
 5. Register the workspace, so the phase gate recognises files in the new

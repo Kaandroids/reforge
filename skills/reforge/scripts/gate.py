@@ -121,8 +121,11 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
             approved = lint.valid_approvals(target)
         return phase in approved
 
+    # A worktree under <workspace>/.worktrees is a checkout of the new project.
+    in_worktree = p.worktrees is not None and p.worktrees in path.parents
+
     # Secrets first: nothing Reforge writes may hold one.
-    if (docs_dir in path.parents or path == new_code or new_code in path.parents) and content:
+    if (docs_dir in path.parents or path == new_code or new_code in path.parents or in_worktree) and content:
         found = [h for h in leaks.scan(content, leaks.known_hashes(target, p.sources)) if h.level == "error"]
         if found:
             lines = "\n".join(f"  line {h.line}: {leaks.message(h)}" for h in found[:10])
@@ -149,7 +152,7 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
         return
 
     in_docs = docs_dir in path.parents
-    in_new = path == new_code or new_code in path.parents
+    in_new = path == new_code or new_code in path.parents or in_worktree
     own = path.parent == target and path.name in (".reforge.yml", ".gitignore")
     if not in_docs and not in_new and not own:
         for src_name, src in p.sources.items():

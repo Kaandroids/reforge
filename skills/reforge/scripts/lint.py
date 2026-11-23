@@ -1052,6 +1052,7 @@ class Paths:
     new_code: Path                    # the new project
     adr_dir: Path
     sources: dict[str, Path] = field(default_factory=dict)
+    worktrees: Path | None = None     # checkouts of the new project, one per issue
 
 
 def resolve_from(base: Path, value: str) -> Path:
@@ -1066,7 +1067,8 @@ def paths_of(target: Path) -> Paths:
         if isinstance(src, dict) and src.get("name") and src.get("path"):
             sources[src["name"]] = resolve_from(target, src["path"])
     return Paths(target, resolve_from(target, cfg.get("docs_dir") or "docs/reforge"), new_code,
-                 (new_code / (cfg.get("adr_dir") or "docs/adr")).resolve(), sources)
+                 (new_code / (cfg.get("adr_dir") or "docs/adr")).resolve(), sources,
+                 (target / ".worktrees").resolve())
 
 
 def resolve_ref(p: Paths, name: str) -> Path:

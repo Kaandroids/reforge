@@ -38,6 +38,19 @@ models:
   reforge-designer: sonnet
   reforge-architecture-reviewer: opus
   reforge-planner: sonnet
+  reforge-devops: sonnet
+  reforge-tech-designer: opus
+  reforge-implementer: sonnet
+  reforge-code-reviewer: opus
+  reforge-security-reviewer: opus
+  reforge-parity-reviewer: opus
+
+# How Build works. Set in the Platform phase.
+# build:
+#   merge: pr-user          # pr-user | pr-auto | develop
+#   parallel: 2             # issues built at the same time, one worktree each
+#   design_approval: always # always | ask | never
+#   main_branch: main
 
 # Where milestones and issues are created. Set in the Plan phase.
 # tracker: github | none

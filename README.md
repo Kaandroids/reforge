@@ -7,8 +7,8 @@ Reforge moves a project through fixed phases. Each phase produces written
 documentation, stops at a human approval gate, and hands off to the next phase
 through files, never through conversation history.
 
-> Status: in progress. Setup, Map, Architecture, Plan and Connect are written;
-> Platform, Build and Review are next.
+> Status: in progress. Setup, Map, Architecture, Plan, Connect and Platform
+> are written; Build and Review are next.
 
 ## Install
 

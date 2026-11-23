@@ -93,6 +93,10 @@ class MapInProgress(GateTest):
     def test_new_code_waits_for_connect(self):
         self.assertBlocked(self.write(str(self.p.root / "new" / "App.java")), "Connect phase is not approved")
 
+    def test_worktrees_count_as_the_new_project(self):
+        self.assertBlocked(self.write(str(self.p.root / ".worktrees" / "issue-1" / "App.java")),
+                           "Connect phase is not approved")
+
     def test_status_and_handoff_are_free(self):
         self.assertAllowed(self.write("STATUS.md", "# Reforge status\n"))
         self.assertAllowed(self.write("phases/01-map/HANDOFF.md"))
@@ -173,6 +177,10 @@ class Secrets(GateTest):
     def test_reference_to_the_variable_is_fine(self):
         self.assertAllowed(self.edit("features/orders/as-is.md", "Handles orders.",
                                      "Reads `${SMTP_PASSWORD}` at `src/OrderController.java:3`."))
+
+    def test_worktree_code_is_checked(self):
+        self.assertBlocked(self.write(str(self.p.root / ".worktrees" / "issue-1" / "key.pem"),
+                                      "-----BEGIN PRIVATE KEY-----\n"), "secret")
 
     def test_new_project_code_is_checked(self):
         self.assertBlocked(self.write(str(self.p.root / "new" / "docs" / "adr" / "0001-x.md"),
