@@ -4,6 +4,7 @@
 """
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -13,21 +14,37 @@ from pathlib import Path
 
 from test_lint import ADR1, APPROVAL, ARCH_FIXTURE, Project
 
-GATE = Path(__file__).resolve().parent.parent / "skills" / "reforge" / "scripts" / "gate.py"
+SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "reforge" / "scripts"
+GATE = SCRIPTS / "gate.py"
+INTENT = SCRIPTS / "intent.py"
+
+
+def say(prompt):
+    """The user submits a prompt; the UserPromptSubmit hook sees it."""
+    subprocess.run([sys.executable, str(INTENT)], input=json.dumps({"prompt": prompt}),
+                   capture_output=True, text=True, check=True)
+
+
+def forget_intent():
+    path = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "reforge" / "approve-intent.json"
+    path.unlink(missing_ok=True)
 
 
 class GateTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.p = Project(Path(self._tmp.name))
+        forget_intent()
 
     def tearDown(self):
         self._tmp.cleanup()
 
-    def call(self, tool, rel, **inp):
+    def call(self, tool, rel, agent_id=None, **inp):
         path = rel if rel.startswith("/") else str(self.p.docs / rel)
         payload = {"tool_name": tool, "cwd": str(self.p.root),
                    "tool_input": {"file_path": path, **inp}}
+        if agent_id:
+            payload["agent_id"] = agent_id
         res = subprocess.run([sys.executable, str(GATE)], input=json.dumps(payload),
                              capture_output=True, text=True)
         return res.returncode, res.stderr
@@ -95,19 +112,71 @@ class History(GateTest):
 
 
 class Approval(GateTest):
-    def test_approval_blocked_by_lint_errors(self):
-        (self.p.docs / "features" / "orders" / "as-is.md").write_text("broken\n")
-        self.assertBlocked(self.write("phases/01-map/APPROVAL.md", APPROVAL.format(commit="0" * 40)),
-                           "lint reports")
+    def approval(self, commit="0" * 40):
+        return APPROVAL.format(commit=commit)
 
-    def test_approval_allowed_when_clean(self):
+    def test_approval_needs_the_users_command(self):
         commit = self.p.commit("clean")
-        self.assertAllowed(self.write("phases/01-map/APPROVAL.md", APPROVAL.format(commit=commit)))
+        self.assertBlocked(self.write("phases/01-map/APPROVAL.md", self.approval(commit)),
+                           "/reforge approve")
 
-    def test_changes_requested_is_not_linted(self):
+    def test_other_prompts_do_not_count(self):
+        commit = self.p.commit("clean")
+        for prompt in ("approve it", "onaylıyorum", "/reforge status", "please /reforge approve"):
+            say(prompt)
+        self.assertBlocked(self.write("phases/01-map/APPROVAL.md", self.approval(commit)),
+                           "/reforge approve")
+
+    def test_approval_allowed_after_the_command(self):
+        commit = self.p.commit("clean")
+        say("/reforge approve")
+        self.assertAllowed(self.write("phases/01-map/APPROVAL.md", self.approval(commit)))
+
+    def test_intent_expires(self):
+        commit = self.p.commit("clean")
+        say("/reforge approve")
+        path = Path(os.environ["CLAUDE_CONFIG_DIR"]) / "reforge" / "approve-intent.json"
+        data = json.loads(path.read_text())
+        data["time"] -= 31 * 60
+        path.write_text(json.dumps(data))
+        self.assertBlocked(self.write("phases/01-map/APPROVAL.md", self.approval(commit)),
+                           "/reforge approve")
+
+    def test_subagent_cannot_approve(self):
+        commit = self.p.commit("clean")
+        say("/reforge approve")
+        res = self.call("Write", "phases/01-map/APPROVAL.md", agent_id="agent-1",
+                        content=self.approval(commit))
+        self.assertBlocked(res, "subagent cannot record an approval")
+
+    def test_approval_blocked_by_lint_errors(self):
+        say("/reforge approve")
         (self.p.docs / "features" / "orders" / "as-is.md").write_text("broken\n")
-        text = APPROVAL.format(commit="0" * 40).replace("status: approved", "status: changes-requested")
+        self.assertBlocked(self.write("phases/01-map/APPROVAL.md", self.approval()), "lint reports")
+
+    def test_changes_requested_needs_no_command(self):
+        (self.p.docs / "features" / "orders" / "as-is.md").write_text("broken\n")
+        text = self.approval().replace("status: approved", "status: changes-requested")
         self.assertAllowed(self.write("phases/01-map/APPROVAL.md", text))
+
+
+class Secrets(GateTest):
+    def test_known_format_is_blocked(self):
+        key = "AIza" + "Sy" + "B" * 33
+        self.assertBlocked(self.write("features/orders/as-is.md", f"Key: {key}\n"), "secret")
+
+    def test_value_from_the_sources_is_blocked(self):
+        (self.p.root / "src" / "application.yml").write_text("mail:\n  password: Tr0ub4dor-77\n")
+        self.assertBlocked(self.write("features/orders/as-is.md", "SMTP uses Tr0ub4dor-77.\n"),
+                           "sources' configuration")
+
+    def test_reference_to_the_variable_is_fine(self):
+        self.assertAllowed(self.edit("features/orders/as-is.md", "Handles orders.",
+                                     "Reads `${SMTP_PASSWORD}` at `src/OrderController.java:3`."))
+
+    def test_new_project_code_is_checked(self):
+        self.assertBlocked(self.write(str(self.p.root / "new" / "docs" / "adr" / "0001-x.md"),
+                                      "-----BEGIN PRIVATE KEY-----\n"), "secret")
 
 
 class MapApproved(GateTest):

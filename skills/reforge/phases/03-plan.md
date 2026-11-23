@@ -144,7 +144,11 @@ Skip this when the tracker is `none`.
    issues it depends on by number. Before creating one, search the
    repository for an open issue with the `reforge` label and the same title;
    reuse it if found. The body holds the issue's details from `plan.md`, its
-   acceptance criteria, and the paths of the documents it comes from. Record
+   acceptance criteria, and the paths of the documents it comes from.
+   Write the body to a temporary file and check it first:
+   `python3 <this skill's base directory>/scripts/leaks.py <workspace> <file>`.
+   If it reports a secret, do not create the issue: fix the plan and tell
+   the user. Record
    each link in `issues.md` immediately.
 6. Write a history entry with the result and commit `issues.md`. Give the user the link to the
    repository's milestones.

@@ -152,7 +152,10 @@ commands. It blocks:
 - any change to a document of an approved phase, including the project ADRs
   its review page lists, except an accepted ADR's status line;
 - changes to a committed history entry;
-- an `APPROVAL.md` with `status: approved` while the lint reports errors.
+- an `APPROVAL.md` with `status: approved` unless the user typed
+  `/reforge approve` in the last 30 minutes, when a subagent writes it, or
+  while the lint reports errors;
+- content with a secret in it, in the workspace or the new project.
 
 If `.reforge.yml` exists but the gate never blocks anything, it may not be
 installed; tell the user to run `./install.sh` in the Reforge repository.
@@ -190,4 +193,7 @@ Only when the user explicitly asks to change an approved phase:
     links to it, no Reforge ids, the context stated in words.
 - The new project never depends on Reforge. Nothing in it refers to the
   workspace, its ids or its phases.
-- Never mark a phase approved yourself. Only `/reforge approve` does that.
+- Never mark a phase approved yourself. Only the user's own `/reforge
+  approve` does that; the gate enforces it. If the user approves in other
+  words ("looks good, approve it"), ask them to type `/reforge approve`.
+- Never write a secret anywhere: name the variable and where it is read.

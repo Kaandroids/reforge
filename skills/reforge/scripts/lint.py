@@ -1159,6 +1159,14 @@ def check_sources(r: Report, p: Paths) -> None:
                        "it was mapped; the map may be out of date")
 
 
+def check_secrets(r: Report, p: Paths, docs: dict[Path, Doc]) -> None:
+    import leaks
+    hashes = leaks.known_hashes(p.target, p.sources)
+    for path, doc in docs.items():
+        for hit in leaks.scan(doc.text, hashes):
+            (r.error if hit.level == "error" else r.warn)(path, hit.line, "secrets", leaks.message(hit))
+
+
 def lint(target: Path) -> Report:
     p = paths_of(target)
     docs_dir = p.docs_dir
@@ -1217,6 +1225,7 @@ def lint(target: Path) -> Report:
     check_improvements(r, p, docs, behaviours, to_be)
     check_plans(r, p, docs, to_be)
     check_history(r, docs_dir, docs, git_root)
+    check_secrets(r, p, docs)
     check_approvals(r, p, docs, adrs, git_root)
     return r
 

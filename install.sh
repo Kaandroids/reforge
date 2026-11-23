@@ -15,38 +15,46 @@ for agent in "$repo"/agents/*.md; do
   [ -e "$agent" ] && links+=("agents/$(basename "$agent")")
 done
 
-# The phase gate is a PreToolUse hook in the user's settings.json. It finds the
-# Reforge project from the edited file's path, so it works in every project and
-# does nothing outside Reforge projects.
+# Two hooks in the user's settings.json: the phase gate (PreToolUse), and the
+# approval intent recorder (UserPromptSubmit). Both find Reforge workspaces on
+# their own and do nothing elsewhere.
 gate_hook() {  # gate_hook add|remove
-  python3 - "$1" "$claude_dir/settings.json" "$claude_dir/skills/reforge/scripts/gate.py" <<'PY'
+  python3 - "$1" "$claude_dir/settings.json" "$claude_dir/skills/reforge/scripts" <<'PY'
 import json, shutil, sys
 from pathlib import Path
-action, settings, gate = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
-marker = "reforge/scripts/gate.py"
+action, settings, scripts = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
+hooks = [("PreToolUse", "Write|Edit|MultiEdit", "gate.py"),
+         ("UserPromptSubmit", None, "intent.py")]
 data = {}
 if settings.exists():
     try:
         data = json.loads(settings.read_text() or "{}")
     except json.JSONDecodeError as e:
         sys.exit(f"error: {settings} is not valid JSON ({e}); fix it and run again")
-pre = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
-kept = [m for m in pre if not any(marker in h.get("command", "") for h in m.get("hooks", []))]
-if action == "add":
-    kept.append({"matcher": "Write|Edit|MultiEdit",
-                 "hooks": [{"type": "command", "command": f'python3 "{gate}"'}]})
-if kept == pre:
+before = json.dumps(data, sort_keys=True)
+all_hooks = data.setdefault("hooks", {})
+for event, matcher, script in hooks:
+    marker = f"reforge/scripts/{script}"
+    entries = [m for m in all_hooks.get(event, [])
+               if not any(marker in h.get("command", "") for h in m.get("hooks", []))]
+    if action == "add":
+        entry = {"hooks": [{"type": "command", "command": f'python3 "{scripts}/{script}"'}]}
+        if matcher:
+            entry = {"matcher": matcher, **entry}
+        entries.append(entry)
+    if entries:
+        all_hooks[event] = entries
+    else:
+        all_hooks.pop(event, None)
+if not all_hooks:
+    data.pop("hooks", None)
+if json.dumps(data, sort_keys=True) == before:
     sys.exit(0)
 if settings.exists():
     shutil.copy(settings, settings.with_name(settings.name + ".reforge-backup"))
-data["hooks"]["PreToolUse"] = kept
-if not kept:
-    del data["hooks"]["PreToolUse"]
-if not data["hooks"]:
-    del data["hooks"]
 settings.parent.mkdir(parents=True, exist_ok=True)
 settings.write_text(json.dumps(data, indent=2) + "\n")
-print(("added    " if action == "add" else "removed  ") + f"phase gate hook in {settings}")
+print(("added    " if action == "add" else "removed  ") + f"Reforge hooks in {settings}")
 PY
 }
 

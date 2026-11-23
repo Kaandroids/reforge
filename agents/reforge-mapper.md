@@ -43,6 +43,10 @@ template first.
   missing checks, security and data integrity risks. Give each row of the
   "Implicit behaviour and risks" table an id (`B1`, `B2`, ...) and a kind. Describe them; do not propose fixes.
   Whether to keep or improve each one is decided in the Architecture phase.
+- Never copy a secret: passwords, keys, tokens, private keys, credentials in
+  URLs, values of secret settings. Name the variable or setting and cite
+  where it is read. A hard-coded secret is a `risk` row, without its value.
+  Writing a document with a secret in it is blocked.
 - Follow the template exactly. Keep every section; a section with nothing in
   it contains `None.`. Exactly one Mermaid diagram, at most 12 nodes, with the
   shapes from the conventions.

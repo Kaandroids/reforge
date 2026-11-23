@@ -19,8 +19,9 @@ cd reforge
 ./install.sh
 ```
 
-`install.sh` links the skill and agents into `~/.claude` and adds the phase
-gate hook to `~/.claude/settings.json` (a backup is kept next to it). The gate
+`install.sh` links the skill and agents into `~/.claude` and adds two hooks
+to `~/.claude/settings.json` (a backup is kept next to it): the phase gate
+and the approval recorder. The gate
 does nothing outside Reforge projects. Restart Claude Code, open any project
 and run `/reforge`. Update with `git pull`; remove with
 `./install.sh --uninstall`.
@@ -68,8 +69,11 @@ from the workspace, a source or the new project.
    decisions about the new system and belong to the new project.
 6. **The new project stands alone.** The new code and its ADRs never refer to
    the Reforge workspace, so the project can be exported without it.
-7. **Gates are enforced by hooks.** Approval is a file with a commit hash, and a
-   hook blocks the next phase without it.
+7. **Gates are enforced by hooks.** Approval is a file with a commit hash,
+   written only after the user types `/reforge approve`; a hook blocks the
+   next phase without it.
+8. **No secrets leave the sources.** Documents name where a secret comes
+   from, never its value; a hook blocks any write that would contain one.
 
 ## Phases
 
@@ -148,6 +152,8 @@ skills/reforge/
   scripts/gate.py               phase gate, a PreToolUse hook
   scripts/render.py             renders the documents to an HTML review page
   scripts/register.py           registers a workspace so the gate finds its sources and new project
+  scripts/intent.py             records the user's /reforge approve, a UserPromptSubmit hook
+  scripts/leaks.py              secret detection for the lint, the gate and issue bodies
   templates/                    document templates
 agents/                         subagents used by the phases (reforge-*)
 tests/                          lint and gate tests, fixture project

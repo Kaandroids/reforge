@@ -38,6 +38,20 @@ documentation lint (`scripts/lint.py`) checks the ones marked **(lint)**.
 - Uncertainty is never hidden in prose. It goes in the "Not verified" section of
   the review page and the "Open questions" section of the feature document.
 
+## Secrets
+
+- No document, history entry, ADR, issue or file of the new project holds a
+  secret: passwords, keys, tokens, private keys, credentials in URLs, or the
+  values of secret settings in the sources. **(lint, gate)**
+- Write where a secret comes from instead: the variable or setting name and
+  the `<source>/<path>:<line>` that reads it, for example "the SMTP password,
+  from `SMTP_PASSWORD`, read at `backend/src/main/resources/application.yml:14`".
+- A secret hard-coded in the old system is a `risk` behaviour row, described
+  without its value.
+- The lint knows the sources' own secret values by their SHA-256 hashes only,
+  cached in the Claude config directory, and reports any document that
+  contains one.
+
 ## Review pages
 
 - The review page (`phases/<phase>/README.md`) is the only document the user must

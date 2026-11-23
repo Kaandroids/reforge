@@ -6,6 +6,8 @@ Each test copies the fixture project into a temporary git repository, breaks
 one rule and checks that the lint reports it under the expected rule id.
 """
 
+import atexit
+import os
 import re
 import shutil
 import subprocess
@@ -15,6 +17,11 @@ import unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+# Keep the tests away from the real Claude config: registry, caches, intent.
+_CONFIG = tempfile.TemporaryDirectory()
+atexit.register(_CONFIG.cleanup)
+os.environ["CLAUDE_CONFIG_DIR"] = _CONFIG.name
 LINT = HERE.parent / "skills" / "reforge" / "scripts" / "lint.py"
 MAP_FIXTURE = HERE / "fixture"
 ARCH_FIXTURE = HERE / "fixture-architecture"
@@ -223,6 +230,56 @@ class MapPhase(LintTest):
     def test_placeholder_in_frontmatter_is_an_error(self):
         self.p.edit("features/orders/as-is.md", "date: 2026-11-23", "date: <YYYY-MM-DD>")
         self.assertRule("placeholder")
+
+
+class Secrets(LintTest):
+    SECRET = "Tr0ub4dor-77"
+
+    def setUp(self):
+        super().setUp()
+        (self.p.root / "src" / "application.yml").write_text(
+            f"spring:\n  mail:\n    password: {self.SECRET}\n  ai:\n    key: ${{GEMINI_KEY:AIza{'C' * 35}}}\n")
+
+    def test_value_from_the_sources(self):
+        self.p.edit("features/orders/as-is.md", "Handles orders.", f"Mails with `{self.SECRET}`.")
+        self.assertRule("secrets", text="sources' configuration")
+
+    def test_spring_default_value(self):
+        self.p.edit("features/orders/as-is.md", "Handles orders.", f"Key AIza{'C' * 35} is used.")
+        self.assertRule("secrets")
+
+    def test_secret_inside_a_code_block(self):
+        self.p.edit("features/orders/as-is.md", "Handles orders.",
+                    f"Handles orders.\n\n```yaml\npassword: {self.SECRET}\n```")
+        self.assertRule("secrets")
+
+    def test_credentials_in_a_url(self):
+        self.p.edit("features/orders/as-is.md", "Handles orders.", "Uses postgres://app:Xy9pQ2r@db/x.")
+        self.assertRule("secrets", text="credentials in a URL")
+
+    def test_placeholders_are_fine(self):
+        self.p.edit("features/orders/as-is.md", "Handles orders.",
+                    "Uses postgres://app:${DB_PASSWORD}@db/x and `spring.mail.password` from `SMTP_PASSWORD`.")
+        self.assertClean()
+
+    def test_generic_assignment_is_a_warning(self):
+        self.p.edit("features/orders/as-is.md", "Handles orders.", "Example: api_key = abc123def456.")
+        self.assertRule("secrets", level="warning")
+
+    def test_cache_holds_hashes_only(self):
+        self.p.lint()
+        caches = list((Path(os.environ["CLAUDE_CONFIG_DIR"]) / "reforge" / "cache").glob("*.json"))
+        self.assertTrue(caches)
+        for c in caches:
+            self.assertNotIn(self.SECRET, c.read_text())
+
+    def test_issue_body_check(self):
+        body = self.p.root / "issue.md"
+        body.write_text(f"Configure the mailer with {self.SECRET}.\n")
+        res = subprocess.run([sys.executable, str(LINT.parent / "leaks.py"), str(self.p.root), str(body)],
+                             capture_output=True, text=True)
+        self.assertEqual(res.returncode, 1, res.stdout)
+        self.assertNotIn(self.SECRET, res.stdout)
 
 
 class ArchitecturePhase(LintTest):

@@ -13,7 +13,10 @@ files. It blocks:
   - changes to documents of an approved phase, including the project ADRs its
     review page lists (an accepted ADR may only change its status line);
   - changes to a committed history entry;
-  - an APPROVAL.md that says "approved" while the lint reports errors.
+  - content with a secret in it, anywhere in the workspace or the new project;
+  - an APPROVAL.md that says "approved" unless the user typed `/reforge approve`
+    in the last 30 minutes (see intent.py), when a subagent writes it, or while
+    the lint reports errors.
 
 Exit 0 allows the call; exit 2 blocks it and tells Claude why on stderr.
 Internal failures exit 1, which shows a warning and does not block.
@@ -28,6 +31,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import intent  # noqa: E402
+import leaks  # noqa: E402
 import lint  # noqa: E402
 import register  # noqa: E402
 
@@ -100,7 +105,7 @@ FREEZE_HINT = ("If the user wants to change it, ask them to confirm reopening {n
                "again.")
 
 
-def check(target: Path, path: Path, content: str | None) -> None:
+def check(target: Path, path: Path, content: str | None, agent_id: str | None = None) -> None:
     p = lint.paths_of(target)
     docs_dir, new_code, adr_dir = p.docs_dir, p.new_code, p.adr_dir
     approved = None  # computed lazily: it runs git
@@ -110,6 +115,14 @@ def check(target: Path, path: Path, content: str | None) -> None:
         if approved is None:
             approved = lint.valid_approvals(target)
         return phase in approved
+
+    # Secrets first: nothing Reforge writes may hold one.
+    if (docs_dir in path.parents or path == new_code or new_code in path.parents) and content:
+        found = [h for h in leaks.scan(content, leaks.known_hashes(target, p.sources)) if h.level == "error"]
+        if found:
+            lines = "\n".join(f"  line {h.line}: {leaks.message(h)}" for h in found[:10])
+            raise Blocked(f"{path.name} would contain {len(found)} secret(s). Remove the values; "
+                          f"name the variable and where it is read instead.\n{lines}")
 
     # Project ADRs live in the new project but are written from Architecture on.
     if path.parent == adr_dir:
@@ -163,6 +176,13 @@ def check(target: Path, path: Path, content: str | None) -> None:
     m = re.match(r"^phases/([^/]+)/APPROVAL\.md$", rel)
     if m:
         if content is not None and frontmatter_status(content) == "approved":
+            if agent_id:
+                raise Blocked("A subagent cannot record an approval. Only the main session does, "
+                              "after the user runs /reforge approve.")
+            if not intent.fresh():
+                raise Blocked("An approval is recorded only after the user types /reforge approve "
+                              "(valid for 30 minutes). Do not approve on your own: ask the user to "
+                              "review the phase and run /reforge approve themselves.")
             try:
                 report = lint.lint(target)
             except Exception as e:  # an approval is never recorded unchecked
@@ -208,7 +228,7 @@ def main() -> int:
         target = find_project(path)
         if not target:
             return 0
-        check(target, path, new_content(tool, inp, path))
+        check(target, path, new_content(tool, inp, path), data.get("agent_id"))
         return 0
     except Blocked as b:
         print(f"Reforge gate: {b}", file=sys.stderr)

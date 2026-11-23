@@ -26,10 +26,12 @@ and scope, and the path of the document. References are
 4. **Lost behaviour.** Look in the scope for side effects, transactions,
    configuration-driven branches and error handling the document does not
    mention.
-5. **Intent.** The "Intent" section is backed by the cited documentation,
+5. **Secrets.** The document holds no secret value; report any as a
+   finding, quoting only its location, never the value.
+6. **Intent.** The "Intent" section is backed by the cited documentation,
    comments or history, and every place where the code departs from it has
    a `defect` or `incomplete` row.
-6. **Form.** All template sections present, one diagram, at most 12 nodes,
+7. **Form.** All template sections present, one diagram, at most 12 nodes,
    shapes per the conventions.
 
 Use Bash only to read and search. Never run the system, its tests or its
