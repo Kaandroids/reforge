@@ -118,7 +118,7 @@ later") describes. Run the doctor until everything required passes.
    `git -C <new_project> worktree add <workspace>/.worktrees/platform -b platform/skeleton`
    (add `.worktrees/` to the workspace's `.gitignore`). If the new project
    has no commit yet, make an empty initial commit on the main branch first.
-2. Spawn `reforge-devops` with the worktree path, `infrastructure.md`, the
+2. Spawn `reforge:devops` with the worktree path, `infrastructure.md`, the
    ADRs of this phase, `architecture.md` and `CONTRIBUTING.md`. It builds the
    skeleton for the chosen stack (build files, layout, a health endpoint,
    test setup), the CI workflows, the IaC code for every environment, the

@@ -1,5 +1,5 @@
 ---
-name: reforge-implementer
+name: implementer
 description: Implements one issue of the new project in its own worktree for the Reforge Build phase - code and tests that meet the acceptance criteria and the design - and commits on the issue branch. Never pushes or merges.
 tools: Read, Grep, Glob, Bash, Write, Edit
 ---

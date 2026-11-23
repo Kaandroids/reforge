@@ -13,25 +13,44 @@ through files, never through conversation history.
 
 ## Install
 
-```sh
-git clone <this repository> reforge
-cd reforge
-./install.sh
+Reforge is a Claude Code plugin. In Claude Code:
+
+```
+/plugin marketplace add Kaandroids/reforge
+/plugin install reforge@reforge-marketplace
 ```
 
-`install.sh` links the skill and agents into `~/.claude` and adds two hooks
-to `~/.claude/settings.json` (a backup is kept next to it): the phase gate
-and the approval recorder. The gate
-does nothing outside Reforge projects. Restart Claude Code, open any project
-and run `/reforge`. Update with `git pull`; remove with
-`./install.sh --uninstall`.
+or from a shell:
+
+```sh
+claude plugin marketplace add Kaandroids/reforge
+claude plugin install reforge@reforge-marketplace
+```
+
+The plugin brings the `/reforge:reforge` command, its subagents
+(`reforge:mapper`, `reforge:implementer`, ...) and two hooks: the phase gate
+and the approval recorder. Both hooks do nothing outside Reforge projects.
+Reforge needs `python3` (standard library only) and `git`.
+
+Update:
+
+```sh
+claude plugin marketplace update reforge-marketplace
+claude plugin update reforge@reforge-marketplace
+```
+
+then `/reload-plugins` in a running session.
+
+**Coming from the earlier `install.sh` setup:** run `./install.sh --uninstall`
+in that clone first. Otherwise the skill and agents load twice and the hooks
+run twice.
 
 ## Usage
 
 ```
-/reforge [path]      set up the project, or continue where it stopped
-/reforge status      show the current phase
-/reforge approve     approve the phase that is in review
+/reforge:reforge [path]      set up the project, or continue where it stopped
+/reforge:reforge status      show the current phase
+/reforge:reforge approve     approve the phase that is in review
 ```
 
 On first run Reforge asks, each time with a recommended option you can
@@ -46,7 +65,7 @@ change:
 4. **Branches** in the repositories Reforge commits to.
 5. **Language, names and the model of each subagent.**
 
-The answers are saved in `<workspace>/.reforge.yml`. Run `/reforge` again
+The answers are saved in `<workspace>/.reforge.yml`. Run `/reforge:reforge` again
 from the workspace, a source or the new project.
 
 ## Principles
@@ -70,7 +89,7 @@ from the workspace, a source or the new project.
 6. **The new project stands alone.** The new code and its ADRs never refer to
    the Reforge workspace, so the project can be exported without it.
 7. **Gates are enforced by hooks.** Approval is a file with a commit hash,
-   written only after the user types `/reforge approve`; a hook blocks the
+   written only after the user types `/reforge:reforge approve`; a hook blocks the
    next phase without it.
 8. **No secrets leave the sources.** Documents name where a secret comes
    from, never its value; a hook blocks any write that would contain one.
@@ -88,9 +107,9 @@ from the workspace, a source or the new project.
 | 7 | Review | parity and security reviewer subagents | parity report, cutover and rollback plan | user approves the release |
 
 Interactive phases run in the main session because subagents cannot talk to the
-user. Every phase records its progress, so `/reforge` resumes an interrupted
+user. Every phase records its progress, so `/reforge:reforge` resumes an interrupted
 phase where it stopped. Every review comes with an HTML page that renders the
-documents and diagrams; `/reforge` gives its link.
+documents and diagrams; `/reforge:reforge` gives its link.
 
 ## Layout
 
@@ -143,6 +162,17 @@ project inside the workspace; setup offers both.
 
 ## Development
 
+Load the plugin from a working copy for one session, and check it:
+
+```sh
+claude --plugin-dir /path/to/reforge
+claude plugin validate /path/to/reforge
+```
+
+After editing, `/reload-plugins` picks up the changes. Bump `version` in
+`.claude-plugin/plugin.json` for every release: installed copies update only
+when it changes.
+
 ```sh
 python3 -m unittest discover -s tests      # lint, gate, render and layout tests
 python3 skills/reforge/scripts/lint.py <project>
@@ -152,19 +182,22 @@ python3 skills/reforge/scripts/render.py <project> [phase]
 ## This repository
 
 ```
-install.sh                      links the skill and agents into ~/.claude, adds the gate hook
+.claude-plugin/
+  plugin.json                   the plugin manifest
+  marketplace.json              this repository as a marketplace with one plugin
+hooks/hooks.json                the phase gate and the approval recorder
 skills/reforge/
-  SKILL.md                      /reforge entry point: reads state, runs a phase
+  SKILL.md                      /reforge:reforge entry point: reads state, runs a phase
   conventions.md                rules every Reforge document follows
   phases/                       instructions per phase (00-setup, 01-map, ...)
   scripts/lint.py               documentation lint (Python 3, standard library)
   scripts/gate.py               phase gate, a PreToolUse hook
   scripts/render.py             renders the documents to an HTML review page
   scripts/register.py           registers a workspace so the gate finds its sources and new project
-  scripts/intent.py             records the user's /reforge approve, a UserPromptSubmit hook
+  scripts/intent.py             records the user's /reforge:reforge approve, a UserPromptSubmit hook
   scripts/leaks.py              secret detection for the lint, the gate and issue bodies
   scripts/doctor.py             checks tools, logins, permissions and MCP servers
   templates/                    document templates
-agents/                         subagents used by the phases (reforge-*)
+agents/                         subagents used by the phases (reforge:<name>)
 tests/                          lint and gate tests, fixture project
 ```

@@ -1,5 +1,5 @@
 ---
-name: reforge-tech-designer
+name: tech-designer
 description: Writes the technical design of one Build milestone in a worktree of the new project - modules, interfaces, data changes, testing approach - before any code is written. Leaves undecided choices to the user.
 tools: Read, Grep, Glob, Bash, Write
 ---

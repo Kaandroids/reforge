@@ -1,0 +1,14 @@
+{
+  "name": "reforge-marketplace",
+  "owner": {
+    "name": "Kaandroids"
+  },
+  "description": "Reforge: rewrite an existing system as a new project, with gated phases, decision records and subagents.",
+  "plugins": [
+    {
+      "name": "reforge",
+      "source": "./",
+      "description": "Rewrite an existing system as a new, standalone project through gated phases."
+    }
+  ]
+}

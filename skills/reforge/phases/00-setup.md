@@ -1,6 +1,6 @@
 # Setup
 
-Runs once, the first time `/reforge` meets a project. It settles three places
+Runs once, the first time `/reforge:reforge` meets a project. It settles three places
 and how Reforge works in them, then creates the workspace:
 
 - **Sources:** the old system, one or more repositories or folders. Read-only.
@@ -15,7 +15,7 @@ any other answer. Write nothing until step 6.
 
 ## 1. Sources
 
-Start from the path `/reforge` was given, or the current directory, and look
+Start from the path `/reforge:reforge` was given, or the current directory, and look
 at what it is:
 
 - **An empty or new folder** (no code, no git history of its own): the user
@@ -40,7 +40,7 @@ the lint can warn when it moves after mapping. Never change a source.
 
 Ask where the workspace goes. Options:
 
-1. **The folder `/reforge` was started in**, when it is empty (recommended
+1. **The folder `/reforge:reforge` was started in**, when it is empty (recommended
    then): it becomes the workspace and its own git repository.
 2. **A new folder next to the sources** (recommended otherwise):
    `<parent of the first source>/<project>-reforge`, its own git repository.
@@ -93,12 +93,12 @@ Ask once, showing the defaults, whether to keep them or change them:
 
 Then ask which models the subagents use:
 
-1. **Balanced** (recommended): agents that write (`reforge-mapper`,
-   `reforge-designer`, `reforge-planner`, `reforge-devops`,
-   `reforge-implementer`) on `sonnet`; agents that check or design
-   (`reforge-map-verifier`, `reforge-architecture-reviewer`,
-   `reforge-tech-designer`, `reforge-code-reviewer`,
-   `reforge-security-reviewer`, `reforge-parity-reviewer`) on `opus`.
+1. **Balanced** (recommended): agents that write (`reforge:mapper`,
+   `reforge:designer`, `reforge:planner`, `reforge:devops`,
+   `reforge:implementer`) on `sonnet`; agents that check or design
+   (`reforge:map-verifier`, `reforge:architecture-reviewer`,
+   `reforge:tech-designer`, `reforge:code-reviewer`,
+   `reforge:security-reviewer`, `reforge:parity-reviewer`) on `opus`.
 2. **Same as this session** for all of them (`inherit`).
 3. **Economical:** all on `sonnet`.
 4. **Custom:** ask per agent.
@@ -139,7 +139,7 @@ models) and ask for a final yes. Then:
    and leave the features table empty.
 5. Register the workspace, so the phase gate recognises files in the new
    project and the sources:
-   `python3 <this skill's base directory>/scripts/register.py <workspace>`.
+   `python3 <skill dir>/scripts/register.py <workspace>`.
 6. Run the lint; fix any setup error it reports.
 7. Ask whether to commit the setup in the workspace. Approvals refer to
    commits, so a clean start helps. Commit only if the user agrees.
@@ -150,5 +150,5 @@ ADR directory; the Platform phase adds the rest.
 ## Finish
 
 Tell the user where everything is, in a few lines, and that the next
-`/reforge` can be run from the workspace, a source or the new project.
+`/reforge:reforge` can be run from the workspace, a source or the new project.
 Continue with the Map phase.

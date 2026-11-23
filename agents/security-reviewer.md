@@ -1,5 +1,5 @@
 ---
-name: reforge-security-reviewer
+name: security-reviewer
 description: Reviews a branch, or the whole new project, for security problems - injection, authentication and authorization, secrets, input handling, dependencies, data exposure. Read-only. Used by the Reforge Build and Review phases.
 tools: Read, Grep, Glob, Bash
 ---

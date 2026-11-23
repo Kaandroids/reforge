@@ -42,7 +42,7 @@ in the workspace:
 ### 1. Technical design
 
 1. Create a worktree on `design/<M>`.
-2. Spawn `reforge-tech-designer` with the worktree, the milestone's issues
+2. Spawn `reforge:tech-designer` with the worktree, the milestone's issues
    (from the feature plans), the `to-be.md` files they implement,
    `architecture.md`, `infrastructure.md`, `CONTRIBUTING.md`, the accepted
    ADRs and the current code on the main branch. It writes
@@ -66,13 +66,13 @@ Repeat until every issue of the milestone is merged:
 1. **Pick** the issues whose dependencies are merged, at most `parallel` at
    a time, in plan order.
 2. **Implement:** for each, create a worktree on
-   `issue/<tracker number or plan id>-<slug>` and spawn `reforge-implementer`
+   `issue/<tracker number or plan id>-<slug>` and spawn `reforge:implementer`
    with the worktree, the issue (its details and acceptance criteria from
    the plan, the tracker number), the design, the parity requirements of
    the behaviour it covers (from `to-be.md`, in words), the ADRs and
    `CONTRIBUTING.md`. It writes the code and tests, runs the build, tests
    and linters, and commits.
-3. **Review:** spawn `reforge-code-reviewer` and `reforge-security-reviewer`
+3. **Review:** spawn `reforge:code-reviewer` and `reforge:security-reviewer`
    in parallel on the branch. Send blocking findings back to an implementer
    on the same worktree. At most two rounds; then bring what is left to the
    user.

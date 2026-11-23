@@ -1,5 +1,5 @@
 ---
-name: reforge-devops
+name: devops
 description: Builds the platform of the new project in a worktree for the Reforge Platform phase - skeleton, CI/CD, IaC, observability, repository files - following the decided ADRs. Never applies infrastructure or deploys.
 tools: Read, Grep, Glob, Bash, Write, Edit
 ---

@@ -1,6 +1,6 @@
 ---
 name: reforge
-description: Rewrite an existing project on a new tech stack through gated phases (Map, Architecture, Plan, Platform, Build, Review). Use only when the user runs /reforge.
+description: Rewrite an existing project on a new tech stack through gated phases (Map, Architecture, Plan, Platform, Build, Review). Use only when the user runs /reforge:reforge.
 argument-hint: "[path | status | approve]"
 disable-model-invocation: true
 ---
@@ -11,7 +11,8 @@ You run the Reforge workflow, which rewrites an existing system as a new
 project. Reforge moves the work through fixed phases; each phase writes documentation, stops for the user's
 approval, and hands off to the next phase through files.
 
-Files in this skill, relative to this skill's base directory:
+This skill's directory is `${CLAUDE_SKILL_DIR}`. The phase files call it
+`<skill dir>`: wherever they write `<skill dir>`, use that path. Files in it:
 
 - `conventions.md`: rules every document follows. Read it before writing any
   document.
@@ -30,7 +31,7 @@ Arguments: `$ARGUMENTS`
 | `status` | start from the current working directory; show status only, change nothing |
 | `approve` | start from the current working directory; approve the phase in review |
 
-If the arguments are none of these, say what `/reforge` accepts and stop.
+If the arguments are none of these, say what `/reforge:reforge` accepts and stop.
 
 ## 2. Find the project state
 
@@ -40,7 +41,7 @@ Find the **workspace**: the folder holding `.reforge.yml`.
 2. Look for `.reforge.yml` in it and its parents.
 3. If there is none, the starting directory may be a source or the new
    project of a workspace elsewhere: run
-   `python3 <this skill's base directory>/scripts/register.py --list` and
+   `python3 ${CLAUDE_SKILL_DIR}/scripts/register.py --list` and
    use the workspace whose sources or new project contain it.
 4. Still none: the project is not set up. For `status`, say so and stop.
    Otherwise follow `phases/00-setup.md`, starting from this directory, then
@@ -62,7 +63,7 @@ Take the current phase and its status from `STATUS.md`.
 | `approve` | anything else | Say there is nothing to approve and what the current state is. Stop. |
 | empty or path | not started | Run the phase file from the start. |
 | empty or path | in progress | Resume the phase (see "Resuming"). |
-| empty or path | in review | Link the review page, ask the user to read it and either run `/reforge approve` or say what to change. On change requests, revise the documents and the "Changes since last review" section. |
+| empty or path | in review | Link the review page, ask the user to read it and either run `/reforge:reforge approve` or say what to change. On change requests, revise the documents and the "Changes since last review" section. |
 | empty or path | approved | Start the next phase: set it to `in progress` in `STATUS.md`, then run its phase file. |
 | any | `done` (after Review) | Say the project is complete, where the new project is, and render the overview. Change nothing. |
 
@@ -82,7 +83,7 @@ If the phase file does not exist, this version of Reforge has not implemented
 that phase yet. Say so plainly, leave the state unchanged and stop.
 
 From Platform on, before acting on a phase, run
-`python3 <this skill's base directory>/scripts/doctor.py <workspace>`. If a
+`python3 ${CLAUDE_SKILL_DIR}/scripts/doctor.py <workspace>`. If a
 required connection fails, stop and help the user restore it (see
 `phases/04-connect.md`).
 
@@ -114,10 +115,10 @@ Never ask the user a question the history already answers.
 
 ## Review pages for the user
 
-After writing or revising a review page, and on `/reforge status`, render
+After writing or revising a review page, and on `/reforge:reforge status`, render
 the documents to HTML:
 
-`python3 <this skill's base directory>/scripts/render.py <workspace> <phase>`
+`python3 ${CLAUDE_SKILL_DIR}/scripts/render.py <workspace> <phase>`
 
 It writes `<docs_dir>/.review/<phase>.html` (ignored by git) and prints a
 `file://` link. Give the user that link: the page shows the review page
@@ -127,13 +128,14 @@ the source of truth; never edit the HTML.
 
 ## Subagents and models
 
-When you spawn a Reforge subagent, pass the model `.reforge.yml` sets for it
-under `models` as the Agent tool's `model`. Pass nothing when the value is
-`inherit` or the agent is not listed.
+Reforge's subagents come with this plugin and are named `reforge:<name>`,
+for example `reforge:mapper`; pass that as the Agent tool's `subagent_type`.
+Pass the model `.reforge.yml` sets under `models.<name>` as the Agent tool's
+`model`, and nothing when the value is `inherit` or the agent is not listed.
 
 ## Lint
 
-`python3 <this skill's base directory>/scripts/lint.py <workspace>` checks the
+`python3 ${CLAUDE_SKILL_DIR}/scripts/lint.py <workspace>` checks the
 rules marked **(lint)** in `conventions.md`. It prints one finding per line,
 `error` or `warning`, with the file, line and rule, and exits with 1 when
 there are errors.
@@ -161,12 +163,13 @@ commands. It blocks:
   its review page lists, except an accepted ADR's status line;
 - changes to a committed history entry;
 - an `APPROVAL.md` with `status: approved` unless the user typed
-  `/reforge approve` in the last 30 minutes, when a subagent writes it, or
+  `/reforge:reforge approve` in the last 30 minutes, when a subagent writes it, or
   while the lint reports errors;
 - content with a secret in it, in the workspace or the new project.
 
 If `.reforge.yml` exists but the gate never blocks anything, it may not be
-installed; tell the user to run `./install.sh` in the Reforge repository.
+active; tell the user to install or enable the Reforge plugin
+(`/plugin install reforge@reforge-marketplace`) and run `/reload-plugins`.
 
 ### Reopening an approved phase
 
@@ -178,7 +181,7 @@ Only when the user explicitly asks to change an approved phase:
    History line with the reason.
 3. Write a history entry. Set the phase to `in review` in `STATUS.md`.
 4. Make the changes, update "Changes since last review" on the review page,
-   and approve again with `/reforge approve`.
+   and approve again with `/reforge:reforge approve`.
 
 ## Rules for every phase
 
@@ -201,7 +204,7 @@ Only when the user explicitly asks to change an approved phase:
     links to it, no Reforge ids, the context stated in words.
 - The new project never depends on Reforge. Nothing in it refers to the
   workspace, its ids or its phases.
-- Never mark a phase approved yourself. Only the user's own `/reforge
+- Never mark a phase approved yourself. Only the user's own `/reforge:reforge
   approve` does that; the gate enforces it. If the user approves in other
-  words ("looks good, approve it"), ask them to type `/reforge approve`.
+  words ("looks good, approve it"), ask them to type `/reforge:reforge approve`.
 - Never write a secret anywhere: name the variable and where it is read.

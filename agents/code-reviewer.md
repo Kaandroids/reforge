@@ -1,5 +1,5 @@
 ---
-name: reforge-code-reviewer
+name: code-reviewer
 description: Reviews one issue branch of the new project for correctness, test coverage of the acceptance criteria, and conformance to the technical design and ADRs. Read-only. Used by the Reforge Build phase.
 tools: Read, Grep, Glob, Bash
 ---

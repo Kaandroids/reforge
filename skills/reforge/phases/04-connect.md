@@ -58,7 +58,7 @@ history entry. Write `connections.md`.
 
 ## 3. Check
 
-Run `python3 <this skill's base directory>/scripts/doctor.py <workspace>`.
+Run `python3 <skill dir>/scripts/doctor.py <workspace>`.
 It prints one line per connection: `ok`, `FAIL` (required) or `warn`
 (optional), with what to do.
 
@@ -113,6 +113,6 @@ for that row before using it.
 
 ## Checking before every later phase
 
-From Platform on, every `/reforge` runs the doctor before doing anything
+From Platform on, every `/reforge:reforge` runs the doctor before doing anything
 else. If a required connection fails, stop and help the user restore it:
 logins expire, daemons stop.

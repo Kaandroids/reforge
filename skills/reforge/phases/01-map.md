@@ -57,7 +57,7 @@ mapping, so do not skip this. Write the answer as a history entry, then add the 
 
 ## 3. Map each feature
 
-Spawn one `reforge-mapper` agent per feature, up to five at a time, in a single
+Spawn one `reforge:mapper` agent per feature, up to five at a time, in a single
 message so they run in parallel. Each agent starts with no context, so give it
 everything in the prompt:
 
@@ -74,7 +74,7 @@ everything in the prompt:
 
 ## 4. Verify each feature
 
-When a mapper finishes, spawn a `reforge-map-verifier` for that feature with
+When a mapper finishes, spawn a `reforge:map-verifier` for that feature with
 the same workspace path, sources, feature name and scope, and the path of
 the document.
 Do not pass the mapper's summary: the verifier must check the document against
@@ -124,7 +124,7 @@ submitting the page.
 Render the review page to HTML (see "Review pages for the user" in
 `SKILL.md`). Tell the user in a few lines what was found, give the HTML link,
 and say
-that `/reforge approve` approves the phase and any other reply is taken as a
+that `/reforge:reforge approve` approves the phase and any other reply is taken as a
 change request.
 
 ## Approval

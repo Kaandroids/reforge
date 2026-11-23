@@ -145,7 +145,7 @@ rather than restating them.
 
 ## 6. Write the target features
 
-Spawn one `reforge-designer` agent per target feature, up to five at a time,
+Spawn one `reforge:designer` agent per target feature, up to five at a time,
 in parallel. Give each, with absolute paths:
 
 - the target project path and `doc_language`;
@@ -160,7 +160,7 @@ rerun the affected designers.
 
 ## 7. Review the design
 
-When the designers finish, spawn one `reforge-architecture-reviewer` with the
+When the designers finish, spawn one `reforge:architecture-reviewer` with the
 target path and the paths of `drivers.md`, `improvements.md`,
 `architecture.md`, the ADR directory and `features/`. It reports coverage gaps, missing parity requirements,
 contradictions with ADRs and drivers nothing answers. Fix what it finds; bring

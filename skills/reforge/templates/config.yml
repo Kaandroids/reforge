@@ -33,17 +33,17 @@ new_project_branch: <branch>
 # Model for each subagent: inherit (the session's model), or a model alias
 # the Agent tool accepts, such as sonnet or opus.
 models:
-  reforge-mapper: sonnet
-  reforge-map-verifier: opus
-  reforge-designer: sonnet
-  reforge-architecture-reviewer: opus
-  reforge-planner: sonnet
-  reforge-devops: sonnet
-  reforge-tech-designer: opus
-  reforge-implementer: sonnet
-  reforge-code-reviewer: opus
-  reforge-security-reviewer: opus
-  reforge-parity-reviewer: opus
+  mapper: sonnet
+  map-verifier: opus
+  designer: sonnet
+  architecture-reviewer: opus
+  planner: sonnet
+  devops: sonnet
+  tech-designer: opus
+  implementer: sonnet
+  code-reviewer: opus
+  security-reviewer: opus
+  parity-reviewer: opus
 
 # How Build works. Set in the Platform phase.
 # build:

@@ -1,6 +1,6 @@
 ---
-name: reforge-designer
-description: Writes the to-be document for one target feature in the Reforge Architecture phase, within the drivers and ADRs it is given. Used by the /reforge Architecture phase.
+name: designer
+description: Writes the to-be document for one target feature in the Reforge Architecture phase, within the drivers and ADRs it is given. Used by the /reforge:reforge Architecture phase.
 tools: Read, Grep, Glob, Bash, Write
 ---
 

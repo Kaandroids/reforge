@@ -1,11 +1,11 @@
 # Approving a phase
 
-Runs on `/reforge approve`, typed by the user, when the current phase is
+Runs on `/reforge:reforge approve`, typed by the user, when the current phase is
 `in review`. The gate accepts an approval only within 30 minutes of that
 command; if it expires, ask the user to run it again. The phase
 file says what its handoff contains.
 
-If an earlier `/reforge approve` was interrupted, check which steps below are
+If an earlier `/reforge:reforge approve` was interrupted, check which steps below are
 already done (the documents' status, the commit, `APPROVAL.md`, `HANDOFF.md`,
 `STATUS.md`, the history entry) and continue from the first one that is not.
 
@@ -40,6 +40,6 @@ already done (the documents' status, the commit, `APPROVAL.md`, `HANDOFF.md`,
    history entries of this phase's answers.
 9. **Commit** `APPROVAL.md`, `HANDOFF.md`, `STATUS.md` and the new history
    entries.
-10. Tell the user the phase is approved and that `/reforge` starts the next
+10. Tell the user the phase is approved and that `/reforge:reforge` starts the next
    one. Recommend starting it in a new session: the next phase reads only
    the handoff, so a clean context loses nothing.

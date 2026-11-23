@@ -57,7 +57,7 @@ features table in `STATUS.md` as `not started`.
 
 ## 4. Draft the feature plans
 
-Spawn one `reforge-planner` agent per target feature, up to five at a time,
+Spawn one `reforge:planner` agent per target feature, up to five at a time,
 in parallel. Give each, with absolute paths:
 
 - the target project path and `doc_language`;
@@ -130,7 +130,7 @@ Skip this when the tracker is `none`.
 
 1. Check access: `gh auth status` and `gh repo view <tracker_repo>`. If it
    fails, tell the user what to run (for example `! gh auth login`) and
-   stop; `/reforge` resumes publishing later.
+   stop; `/reforge:reforge` resumes publishing later.
 2. Show the user what will be created: the repository, the milestones, the
    number of issues per milestone and the labels (`reforge`,
    `feature:<name>`). Creating issues is visible to everyone with access to
@@ -146,7 +146,7 @@ Skip this when the tracker is `none`.
    reuse it if found. The body holds the issue's details from `plan.md`, its
    acceptance criteria, and the paths of the documents it comes from.
    Write the body to a temporary file and check it first:
-   `python3 <this skill's base directory>/scripts/leaks.py <workspace> <file>`.
+   `python3 <skill dir>/scripts/leaks.py <workspace> <file>`.
    If it reports a secret, do not create the issue: fix the plan and tell
    the user. Record
    each link in `issues.md` immediately.

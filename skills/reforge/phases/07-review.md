@@ -23,14 +23,14 @@ and the `to-be.md` files. Update the new project's main checkout:
 
 ## 2. Parity
 
-Spawn one `reforge-parity-reviewer` per target feature, up to five at a
+Spawn one `reforge:parity-reviewer` per target feature, up to five at a
 time, in parallel, with the feature's `to-be.md`, its `as-is.md` files,
 `improvements.md`, the milestone reports and the new project's path.
 Assemble their tables into `phases/07-review/parity.md`.
 
 ## 3. Security
 
-Spawn `reforge-security-reviewer` on the whole new project, with the ADRs,
+Spawn `reforge:security-reviewer` on the whole new project, with the ADRs,
 `infrastructure.md` and the security drivers. Add its findings to the
 report.
 

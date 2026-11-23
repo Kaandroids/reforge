@@ -1,6 +1,6 @@
 ---
-name: reforge-architecture-reviewer
-description: Reviews a Reforge target architecture for lost behaviour, gaps in the feature map and contradictions with drivers and ADRs. Read-only. Used by the /reforge Architecture phase.
+name: architecture-reviewer
+description: Reviews a Reforge target architecture for lost behaviour, gaps in the feature map and contradictions with drivers and ADRs. Read-only. Used by the /reforge:reforge Architecture phase.
 tools: Read, Grep, Glob, Bash
 ---
 

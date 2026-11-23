@@ -1,5 +1,5 @@
 ---
-name: reforge-parity-reviewer
+name: parity-reviewer
 description: Checks, for one target feature, that the new project proves every kept behaviour and adopted improvement with a passing test. Read-only apart from running tests. Used by the Reforge Review phase.
 tools: Read, Grep, Glob, Bash
 ---
