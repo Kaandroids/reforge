@@ -18,6 +18,9 @@ HERE = Path(__file__).resolve().parent
 LINT = HERE.parent / "skills" / "reforge" / "scripts" / "lint.py"
 MAP_FIXTURE = HERE / "fixture"
 ARCH_FIXTURE = HERE / "fixture-architecture"
+PLAN_FIXTURE = HERE / "fixture-plan"
+ADR1 = "new/docs/adr/0001-merge-orders-into-shop.md"
+ADR_INDEX = "new/docs/adr/README.md"
 
 APPROVAL = """---
 phase: 01-map
@@ -67,15 +70,27 @@ class Project:
         return run(["git", "rev-parse", "HEAD"], self.root).stdout.strip()
 
     def approve_map_and_add_architecture(self):
-        commit = run(["git", "rev-parse", "HEAD"], self.root).stdout.strip()
-        (self.docs / "phases" / "01-map" / "APPROVAL.md").write_text(APPROVAL.format(commit=commit))
-        self.commit("approve map")
-        shutil.copytree(ARCH_FIXTURE / "docs", self.root / "docs", dirs_exist_ok=True)
-        with open(self.docs / "log.md", "a") as fh:
-            fh.write((ARCH_FIXTURE / "log-append.md").read_text())
+        self.approve("01-map")
+        self.overlay(ARCH_FIXTURE)
+
+    def approve(self, phase):
+        commit = self.commit(f"docs for {phase}")
+        target = self.docs / "phases" / phase / "APPROVAL.md"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(APPROVAL.replace("phase: 01-map", f"phase: {phase}").format(commit=commit))
+        self.commit(f"approve {phase}")
+
+    def overlay(self, fixture):
+        shutil.copytree(fixture, self.root, dirs_exist_ok=True)
+
+    def add_plan(self):
+        self.approve_map_and_add_architecture()
+        self.approve("02-architecture")
+        self.edit(ADR1, "status: proposed", "status: accepted")
+        self.overlay(PLAN_FIXTURE)
 
     def path(self, rel):
-        return self.docs / rel
+        return self.root / rel if rel.startswith("new/") else self.docs / rel
 
     def edit(self, rel, old, new, count=1):
         p = self.path(rel)
@@ -180,26 +195,25 @@ class MapPhase(LintTest):
         self.p.edit("features/orders/as-is.md", "| ID | Behaviour | Kind |", "| ID | Behaviour | Type |")
         self.assertRule("behaviour", text="ID and Kind")
 
-    def test_log_gap(self):
-        self.p.edit("log.md", "### L002", "### L004")
-        self.assertRule("log", text="out of sequence")
+    def test_history_gap(self):
+        self.p.path("history/0002-feature-list.md").rename(self.p.path("history/0004-feature-list.md"))
+        self.assertRule("history", text="out of sequence")
 
-    def test_log_entry_missing_field(self):
-        self.p.edit("log.md", "- **User said:** \"ok\"\n", "")
-        self.assertRule("log", text="'User said'")
+    def test_history_entry_missing_section(self):
+        self.p.edit("history/0002-feature-list.md", '## User said\n\n"ok"\n\n', "")
+        self.assertRule("sections", text="User said")
 
-    def test_unknown_log_reference(self):
-        self.p.edit("phases/01-map/README.md", "agreed in L002", "agreed in L009")
-        self.assertRule("log", text="L009")
+    def test_unknown_history_reference(self):
+        self.p.edit("phases/01-map/README.md", "agreed in H0002", "agreed in H0009")
+        self.assertRule("history", text="H0009")
 
-    def test_log_is_append_only(self):
-        self.p.edit("log.md", "use the defaults.", "use custom settings.")
-        self.assertRule("log", text="append-only")
+    def test_committed_history_entry_is_immutable(self):
+        self.p.edit("history/0001-setup.md", "Use the defaults.", "Use custom settings.")
+        self.assertRule("history", text="committed history entry was changed")
 
-    def test_log_append_is_fine(self):
-        with open(self.p.path("log.md"), "a") as fh:
-            fh.write((ARCH_FIXTURE / "log-append.md").read_text().replace(
-                "[improvements](improvements.md)", "None."))
+    def test_new_history_entry_is_fine(self):
+        text = self.p.path("history/0002-feature-list.md").read_text().replace("id: 0002", "id: 0003")
+        self.p.path("history/0003-another.md").write_text(text)
         self.assertClean()
 
     def test_placeholder_is_a_warning(self):
@@ -245,8 +259,9 @@ class ArchitecturePhase(LintTest):
         self.assertRule("feature-map", text="'notify' has no to-be.md")
 
     def test_defect_without_improvement(self):
-        self.p.edit("improvements.md",
-                    "| I1 | Return 401 for anonymous users | fix | orders#B1 | adopt | shop | L003 | |\n", "")
+        s = self.p.path("improvements.md").read_text()
+        self.p.path("improvements.md").write_text(
+            "\n".join(l for l in s.splitlines() if not l.startswith("| I1 ")) + "\n")
         self.assertRule("improvements", text="orders#B1 is a defect")
 
     def test_improvement_cites_unknown_behaviour(self):
@@ -256,6 +271,38 @@ class ArchitecturePhase(LintTest):
     def test_undecided_improvement_in_review(self):
         self.p.edit("improvements.md", "| adopt |", "| |")
         self.assertRule("improvements", text="no decision")
+
+    def test_decision_without_adr(self):
+        self.p.edit("improvements.md", "| [0001](../../new/docs/adr/0001-merge-orders-into-shop.md) |", "| |")
+        self.assertRule("improvements", text="links no project ADR")
+
+    def test_rejected_improvement_needs_no_adr(self):
+        self.p.edit("improvements.md", "| adopt | shop | [H0003](history/0003-improvements.md) | [0001](../../new/docs/adr/0001-merge-orders-into-shop.md) |",
+                    "| reject | shop | [H0003](history/0003-improvements.md) | |")
+        self.p.edit("features/shop/to-be.md", "| Auth | 403 | 401 | orders#B1 | I1 |", "| Auth | 403 | 403 | orders#B1 | H0003 |")
+        self.assertClean()
+
+    def test_decision_without_history(self):
+        self.p.edit("improvements.md", "| [H0003](history/0003-improvements.md) |", "| |")
+        self.assertRule("improvements", text="links no history entry")
+
+    def test_adr_links_the_workspace(self):
+        self.p.edit(ADR1, "Orders becomes shop.", "Orders becomes shop, see [map](../../../docs/reforge/features/orders/as-is.md).")
+        self.assertRule("adr-standalone", text="outside the new project")
+
+    def test_adr_uses_workspace_ids(self):
+        self.p.edit(ADR1, "The code must be easy to maintain.", "Serves D1 and fixes orders#B1 (H0003).")
+        code, findings, out = self.p.lint()
+        hits = {f[4].split("id ")[1].split(";")[0] for f in findings if f[3] == "adr-standalone"}
+        self.assertEqual(hits, {"D1", "orders#B1", "H0003"}, out)
+
+    def test_adr_names_the_workspace(self):
+        self.p.edit(ADR1, "Orders becomes shop.", "Orders becomes shop as decided in docs/reforge.")
+        self.assertRule("adr-standalone", text="refers to the Reforge workspace")
+
+    def test_adr_frontmatter_phase(self):
+        self.p.edit(ADR1, "supersedes: none", "supersedes: none\nphase: 02-architecture")
+        self.assertRule("adr-standalone", text="'phase'")
 
     def test_bad_decision(self):
         self.p.edit("improvements.md", "| adopt |", "| maybe |")
@@ -269,36 +316,100 @@ class ArchitecturePhase(LintTest):
         self.p.edit("features/shop/to-be.md", "| Trims input | orders#B2 | characterization test |", "| Trims input | | characterization test |")
         self.p.edit("architecture.md", "### Dropped\n\nNone.",
                     "### Dropped\n\n| What | From | Reason | ADR |\n|---|---|---|---|\n"
-                    "| Trimming | orders#B2 | not needed | [0001](adr/0001-merge-orders-into-shop.md) |")
+                    "| Trimming | orders#B2 | not needed | [0001](../../new/docs/adr/0001-merge-orders-into-shop.md) |")
         self.assertClean()
 
     def test_adr_missing_from_index(self):
-        shutil.copy(self.p.path("adr/0001-merge-orders-into-shop.md"), self.p.path("adr/0002-second.md"))
-        self.p.edit("adr/0002-second.md", "id: 0001", "id: 0002")
+        shutil.copy(self.p.path(ADR1), self.p.path("new/docs/adr/0002-second.md"))
+        self.p.edit("new/docs/adr/0002-second.md", "id: 0001", "id: 0002")
         self.assertRule("adr-index", text="ADR 0002")
 
     def test_adr_index_status_mismatch(self):
-        self.p.edit("adr/README.md", "| proposed |", "| accepted |")
+        self.p.edit(ADR_INDEX, "| proposed |", "| accepted |")
         self.assertRule("adr-index", text="'accepted'")
 
     def test_adr_bad_file_name(self):
-        shutil.move(self.p.path("adr/0001-merge-orders-into-shop.md"), self.p.path("adr/1-Merge.md"))
+        shutil.move(self.p.path(ADR1), self.p.path("new/docs/adr/1-Merge.md"))
         self.assertRule("adr", text="NNNN-kebab-case")
 
     def test_accepted_adr_without_approval(self):
-        self.p.edit("adr/0001-merge-orders-into-shop.md", "status: proposed", "status: accepted")
-        self.p.edit("adr/README.md", "| proposed |", "| accepted |")
+        self.p.edit(ADR1, "status: proposed", "status: accepted")
+        self.p.edit(ADR_INDEX, "| proposed |", "| accepted |")
         self.assertRule("adr", text="has no approval")
+
+    def test_accepted_adr_not_on_any_review_page(self):
+        shutil.copy(self.p.path(ADR1), self.p.path("new/docs/adr/0002-second.md"))
+        self.p.edit("new/docs/adr/0002-second.md", "id: 0001", "id: 0002")
+        self.p.edit("new/docs/adr/0002-second.md", "status: proposed", "status: accepted")
+        with open(self.p.path(ADR_INDEX), "a") as fh:
+            fh.write("| [0002](0002-second.md) | Second | accepted | shop |\n")
+        self.assertRule("adr", text="no phase review page lists it")
 
     def test_to_be_without_adr(self):
         self.p.edit("features/shop/to-be.md",
-                    "- [ADR 0001](../../adr/0001-merge-orders-into-shop.md): rename", "None.")
-        self.assertRule("adr", text="links no ADR")
+                    "- [ADR 0001](../../../../new/docs/adr/0001-merge-orders-into-shop.md): rename", "None.")
+        self.assertRule("adr", text="links no project ADR")
 
     def test_adr_superseded_by_missing(self):
-        self.p.edit("adr/0001-merge-orders-into-shop.md", "status: proposed", "status: superseded-by-0007")
-        self.p.edit("adr/README.md", "| proposed |", "| superseded-by-0007 |")
+        self.p.edit(ADR1, "status: proposed", "status: superseded-by-0007")
+        self.p.edit(ADR_INDEX, "| proposed |", "| superseded-by-0007 |")
         self.assertRule("adr", text="0007")
+
+
+class PlanPhase(LintTest):
+    def setUp(self):
+        super().setUp()
+        self.p.add_plan()
+
+    def test_valid_plan_is_clean(self):
+        self.assertClean()
+
+    def test_behaviour_not_covered(self):
+        self.p.edit("features/shop/plan.md", "| orders#B2 |", "| |")
+        self.assertRule("plan-coverage", text="orders#B2")
+
+    def test_adopted_improvement_not_covered(self):
+        self.p.edit("features/shop/plan.md", "orders#B1, I1", "orders#B1")
+        self.assertRule("plan-coverage", text="I1")
+
+    def test_unknown_milestone(self):
+        self.p.edit("features/shop/plan.md", "| M2 |", "| M9 |")
+        self.assertRule("plan", text="'M9'")
+
+    def test_bad_issue_id(self):
+        self.p.edit("features/shop/plan.md", "| shop-1 | Endpoint", "| cart-1 | Endpoint")
+        self.assertRule("plan", text="not shop-<number>")
+
+    def test_unknown_dependency(self):
+        self.p.edit("features/shop/plan.md", "shop-1, notify-1", "shop-1, notify-7")
+        self.assertRule("plan", text="notify-7")
+
+    def test_dependency_cycle(self):
+        self.p.edit("features/notify/plan.md", "| notify-1 | Endpoint | M1 | mail#B1 | - |",
+                    "| notify-1 | Endpoint | M1 | mail#B1 | notify-2 |")
+        self.assertRule("plan", text="dependency cycle")
+
+    def test_issue_without_details(self):
+        self.p.edit("features/shop/plan.md", "### shop-2: Rules", "### Rules")
+        self.assertRule("plan", text="shop-2 has no subsection")
+
+    def test_issue_without_acceptance_criteria(self):
+        self.p.edit("features/shop/plan.md", "- **Acceptance criteria:**\n  - [ ] rules hold", "- **Done:** yes")
+        self.assertRule("plan", text="no acceptance criteria")
+
+    def test_plan_without_adr(self):
+        self.p.edit("features/shop/plan.md", "- [ADR 0002](../../../../new/docs/adr/0002-notify-first.md): order", "None.")
+        self.assertRule("plan", text="links no project ADR")
+
+    def test_feature_without_plan(self):
+        (self.p.path("features/notify/plan.md")).unlink()
+        self.p.edit("roadmap.md", "| 1 | [notify](features/notify/plan.md) |", "| 1 | notify |")
+        self.assertRule("plan", text="'notify' has no plan.md")
+
+    def test_plan_changed_after_approval(self):
+        self.p.approve("03-plan")
+        self.p.edit("features/shop/plan.md", "Build as in", "Build roughly as in")
+        self.assertRule("approval", text="changed after phase 03-plan")
 
 
 if __name__ == "__main__":

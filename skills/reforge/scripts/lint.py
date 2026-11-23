@@ -28,10 +28,8 @@ DECISIONS = {"adopt", "keep", "later", "reject"}
 MAX_NODES = 12
 HTML_TAGS = {"br", "b", "i", "em", "strong", "sub", "sup", "details", "summary",
              "code", "kbd", "p", "div", "span", "a", "img", "hr", "u", "s"}
-LOG_FIELDS = ["Found", "Proposed", "User said", "Decided", "Recorded in", "Supersedes"]
 
 BEHAVIOUR_REF = re.compile(r"\b([a-z0-9]+(?:-[a-z0-9]+)*)#B(\d+)\b")
-LOG_REF = re.compile(r"\bL(\d{3,})\b")
 CODE_REF = re.compile(r"^([\w./@+-]+):(\d+)(?:-(\d+))?$")
 LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)")
 PLACEHOLDER = re.compile(r"<([A-Za-z][^<>\n]{0,60})>")
@@ -253,21 +251,20 @@ def template_for(rel: Path) -> str | None:
     if len(parts) == 1:
         return {
             "STATUS.md": "status.md",
-            "log.md": "log.md",
             "drivers.md": "drivers.md",
             "architecture.md": "architecture.md",
             "improvements.md": "improvements.md",
+            "roadmap.md": "roadmap.md",
         }.get(name)
-    if parts[0] == "adr":
-        if len(parts) == 2 and name == "README.md":
-            return "adr-index.md"
-        if len(parts) == 2 and re.match(r"^\d{4}-.*\.md$", name):
-            return "adr.md"
+    if parts[0] == "history" and len(parts) == 2:
+        return "history.md"
     if parts[0] == "features" and len(parts) == 3:
-        return {"as-is.md": "feature-as-is.md", "to-be.md": "feature-to-be.md"}.get(name)
+        return {"as-is.md": "feature-as-is.md", "to-be.md": "feature-to-be.md",
+                "plan.md": "plan.md"}.get(name)
     if parts[0] == "phases" and len(parts) == 3:
         return {"README.md": "phase-review.md", "APPROVAL.md": "approval.md",
-                "HANDOFF.md": "handoff.md"}.get(name)
+                "HANDOFF.md": "handoff.md", "progress.md": "progress.md",
+                "issues.md": "issues.md"}.get(name)
     return None
 
 
@@ -287,10 +284,12 @@ def required_headings(tpl: Doc) -> list[str]:
 def allowed_status(tpl_name: str) -> set[str] | None:
     if tpl_name == "adr.md":
         return None  # checked separately
-    if tpl_name == "log.md":
-        return {"log"}
+    if tpl_name == "history.md":
+        return {"recorded"}
     if tpl_name == "approval.md":
         return {"approved", "changes-requested"}
+    if tpl_name == "progress.md":
+        return {"in-progress", "done"}
     return GENERIC_STATUS
 
 
@@ -544,8 +543,7 @@ def parse_list(value: str) -> list[str]:
 # --------------------------------------------------------------------------- #
 # ADRs
 
-def check_adrs(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> dict[str, Doc]:
-    adr_dir = docs_dir / "adr"
+def check_adrs(r: Report, adr_dir: Path, docs: dict[Path, Doc]) -> dict[str, Doc]:
     adrs: dict[str, Doc] = {}
     for path, doc in docs.items():
         if path.parent == adr_dir and path.name != "README.md":
@@ -570,9 +568,9 @@ def check_adrs(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> dict[str, Do
                 r.warn(other.path, other.fm_lines.get("supersedes", 1), "adr",
                        f"ADR {num} says it is superseded by this one, but 'supersedes' is not {num}")
 
-    index = docs_dir / "adr" / "README.md"
+    index = adr_dir / "README.md"
     if adrs and not index.exists():
-        r.error(index, 1, "adr-index", "adr/README.md is missing")
+        r.error(index, 1, "adr-index", "the ADR index README.md is missing")
     elif index.exists():
         idx = docs[index]
         listed = {}
@@ -594,6 +592,31 @@ def check_adrs(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> dict[str, Do
                 r.error(index, listed[num][0], "adr-index",
                         f"index says ADR {num} is '{got}', the file says '{want}'")
     return adrs
+
+
+WORKSPACE_ID = re.compile(r"\b(?:H\d{4}|[DI]\d+)\b")
+
+
+def check_adr_standalone(r: Report, p: Paths, doc: Doc) -> None:
+    """Project ADRs must read correctly once the project is exported without the workspace."""
+    for n, target in links_from(doc):
+        if p.new_code not in target.parents:
+            r.error(doc.path, n, "adr-standalone",
+                    "links outside the new project; project ADRs must not depend on the Reforge workspace")
+    docs_rel = p.docs_dir.relative_to(p.target).as_posix()
+    for n, text in doc.visible_lines():
+        if docs_rel in text or ".reforge" in text:
+            r.error(doc.path, n, "adr-standalone", "refers to the Reforge workspace")
+        for m in BEHAVIOUR_REF.finditer(text):
+            r.error(doc.path, n, "adr-standalone",
+                    f"uses the Reforge id {m.group(0)}; state the behaviour in words")
+        for m in WORKSPACE_ID.finditer(text):
+            r.error(doc.path, n, "adr-standalone",
+                    f"uses the Reforge id {m.group(0)}; state it in words")
+    for key in ("log", "phase"):
+        if key in doc.frontmatter:
+            r.error(doc.path, doc.fm_lines[key], "adr-standalone",
+                    f"frontmatter '{key}' refers to the Reforge process")
 
 
 # --------------------------------------------------------------------------- #
@@ -663,9 +686,10 @@ def check_feature_map(r: Report, docs_dir: Path, docs: dict[Path, Doc],
                     f"from: {sorted(declared)} does not match the feature map {sorted(targets[name][1])}")
 
 
-def check_improvements(r: Report, docs_dir: Path, docs: dict[Path, Doc],
+def check_improvements(r: Report, p: Paths, docs: dict[Path, Doc],
                        behaviours: dict[str, list[tuple[str, str, int]]],
                        to_be: dict[str, Doc]) -> None:
+    docs_dir = p.docs_dir
     imp_path = docs_dir / "improvements.md"
     imp = docs.get(imp_path)
     all_refs = {f"{f}#{b}" for f, rows in behaviours.items() for b, _, _ in rows}
@@ -677,7 +701,7 @@ def check_improvements(r: Report, docs_dir: Path, docs: dict[Path, Doc],
         ids = set()
         if sec:
             for header, rows in tables_in(imp, sec[0], sec[1]):
-                cols = {k: column(header, k) for k in ("ID", "Kind", "Source", "Decision", "Log")}
+                cols = {k: column(header, k) for k in ("ID", "Kind", "Source", "Decision", "History", "ADR")}
                 for n, row in rows:
                     if not any(row):
                         continue
@@ -697,8 +721,12 @@ def check_improvements(r: Report, docs_dir: Path, docs: dict[Path, Doc],
                     elif decision not in DECISIONS:
                         r.error(imp_path, n, "improvements",
                                 f"{iid}: decision '{decision}' is not one of {', '.join(sorted(DECISIONS))}")
-                    elif not plain(cell(row, cols["Log"])):
-                        r.warn(imp_path, n, "improvements", f"{iid} is decided but links no log entry")
+                    else:
+                        if decision in ("adopt", "keep") and not re.search(r"\d{4}", cell(row, cols["ADR"])):
+                            r.error(imp_path, n, "improvements",
+                                    f"{iid} is decided '{decision}' but links no project ADR")
+                        if not re.search(r"\bH\d{4}\b", cell(row, cols["History"])):
+                            r.error(imp_path, n, "improvements", f"{iid} is decided but links no history entry")
                     for m in BEHAVIOUR_REF.finditer(cell(row, cols["Source"])):
                         ref = f"{m.group(1)}#B{m.group(2)}"
                         cited.add(ref)
@@ -729,54 +757,166 @@ def check_improvements(r: Report, docs_dir: Path, docs: dict[Path, Doc],
 
 
 # --------------------------------------------------------------------------- #
-# Decision log
+# Plan
+
+def split_ids(text: str) -> list[str]:
+    return [t for t in re.split(r"[,\s]+", plain(text)) if t and t not in ("-", "None", "None.")]
+
+
+def check_plans(r: Report, p: Paths, docs: dict[Path, Doc], to_be: dict[str, Doc]) -> None:
+    docs_dir = p.docs_dir
+    roadmap_path = docs_dir / "roadmap.md"
+    roadmap = docs.get(roadmap_path)
+    plans = {p.parent.name: d for p, d in docs.items()
+             if p.name == "plan.md" and p.parent.parent == docs_dir / "features"}
+    if not plans and not roadmap:
+        return
+    if plans and not roadmap:
+        r.error(roadmap_path, 1, "plan", "feature plans exist but roadmap.md does not")
+
+    milestones = set()
+    if roadmap:
+        sec = section(roadmap, "Milestones")
+        if sec:
+            for header, rows in tables_in(roadmap, sec[0], sec[1]):
+                for n, row in rows:
+                    mid = plain(cell(row, column(header, "ID")))
+                    if re.match(r"^M\d+$", mid):
+                        milestones.add(mid)
+                    elif any(row):
+                        r.error(roadmap_path, n, "plan", f"milestone id '{mid}' is not M<number>")
+        final = roadmap.frontmatter.get("status") in ("in-review", "approved")
+        for name in sorted(set(to_be) - set(plans)):
+            (r.error if final else r.warn)(roadmap_path, 1, "plan", f"target feature '{name}' has no plan.md")
+
+    # Adopted improvements per feature.
+    adopted: dict[str, set[str]] = {}
+    imp = docs.get(docs_dir / "improvements.md")
+    if imp:
+        sec = section(imp, "Decisions")
+        if sec:
+            for header, rows in tables_in(imp, sec[0], sec[1]):
+                for _, row in rows:
+                    if plain(cell(row, column(header, "Decision"))).lower() != "adopt":
+                        continue
+                    iid = plain(cell(row, column(header, "ID")))
+                    for f in split_ids(cell(row, column(header, "Features"))):
+                        adopted.setdefault(f, set()).add(iid)
+
+    issues: dict[str, tuple[Path, int, list[str]]] = {}
+    for feature, doc in sorted(plans.items()):
+        if not links_adr(doc, p.adr_dir):
+            r.error(doc.path, 1, "plan", "plan.md links no project ADR")
+        details = {}
+        for k, h in enumerate(doc.headings):
+            m = re.match(r"^([a-z0-9-]+-\d+):", h.text)
+            if h.level == 3 and m:
+                end = doc.headings[k + 1].line - 1 if k + 1 < len(doc.headings) else len(doc.lines)
+                details[m.group(1)] = "\n".join(doc.lines[h.line:end])
+        covered = ""
+        sec = section(doc, "Issues")
+        if not sec:
+            continue
+        for header, rows in tables_in(doc, sec[0], sec[1]):
+            cols = {k: column(header, k) for k in ("ID", "Milestone", "Covers", "Depends on")}
+            for n, row in rows:
+                if not any(row):
+                    continue
+                iid = plain(cell(row, cols["ID"]))
+                if not re.match(r"^" + re.escape(feature) + r"-\d+$", iid):
+                    r.error(doc.path, n, "plan", f"issue id '{iid}' is not {feature}-<number>")
+                    continue
+                if iid in issues:
+                    r.error(doc.path, n, "plan", f"issue id {iid} is used twice")
+                issues[iid] = (doc.path, n, split_ids(cell(row, cols["Depends on"])))
+                ms = plain(cell(row, cols["Milestone"]))
+                if ms not in milestones:
+                    r.error(doc.path, n, "plan", f"{iid}: milestone '{ms}' is not in roadmap.md")
+                if iid not in details:
+                    r.error(doc.path, n, "plan", f"{iid} has no subsection under 'Issue details'")
+                elif "Acceptance criteria" not in details[iid]:
+                    r.error(doc.path, n, "plan", f"{iid} has no acceptance criteria")
+                covered += " " + cell(row, cols["Covers"])
+
+        needed = set()
+        if feature in to_be:
+            needed |= {f"{m.group(1)}#B{m.group(2)}" for m in BEHAVIOUR_REF.finditer(to_be[feature].text)}
+        needed |= adopted.get(feature, set())
+        have = {f"{m.group(1)}#B{m.group(2)}" for m in BEHAVIOUR_REF.finditer(covered)}
+        have |= set(re.findall(r"\bI\d+\b", covered))
+        for ref in sorted(needed - have):
+            r.error(doc.path, sec[0], "plan-coverage", f"{ref} is not covered by any issue")
+
+    for iid, (path, n, deps) in issues.items():
+        for dep in deps:
+            if dep not in issues:
+                r.error(path, n, "plan", f"{iid} depends on {dep}, which does not exist")
+
+    # Dependency cycles.
+    state: dict[str, int] = {}
+
+    def visit(iid: str, trail: list[str]) -> None:
+        state[iid] = 1
+        for dep in issues[iid][2]:
+            if dep not in issues:
+                continue
+            if state.get(dep) == 1:
+                cycle = trail[trail.index(dep):] + [dep] if dep in trail else [iid, dep]
+                r.error(issues[iid][0], issues[iid][1], "plan",
+                        "dependency cycle: " + " -> ".join(cycle))
+            elif dep not in state:
+                visit(dep, trail + [dep])
+        state[iid] = 2
+
+    for iid in sorted(issues):
+        if iid not in state:
+            visit(iid, [iid])
+
+
+# --------------------------------------------------------------------------- #
+# History
 
 def git(root: Path, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True)
 
 
-def check_log(r: Report, docs_dir: Path, docs: dict[Path, Doc], git_root: Path | None) -> None:
-    log_path = docs_dir / "log.md"
-    log = docs.get(log_path)
-    if not log:
-        r.warn(log_path, 1, "log", "log.md is missing")
+def check_history(r: Report, docs_dir: Path, docs: dict[Path, Doc], git_root: Path | None) -> None:
+    hist_dir = docs_dir / "history"
+    entries: dict[int, Doc] = {}
+    for path, doc in docs.items():
+        if path.parent != hist_dir:
+            continue
+        m = re.match(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$", path.name)
+        if not m:
+            r.error(path, 1, "history", "history file name must be NNNN-kebab-case-slug.md")
+            continue
+        entries[int(m.group(1))] = doc
+        if doc.frontmatter.get("id") not in (None, m.group(1)):
+            r.error(path, doc.fm_lines.get("id", 1), "history",
+                    f"frontmatter id {doc.frontmatter.get('id')} does not match the file name")
+    if not entries:
+        r.warn(hist_dir, 1, "history", "history/ has no entries")
         return
-    entries = []
-    for h in log.headings:
-        m = re.match(r"^L(\d+)\b", h.text)
-        if h.level == 3 and m:
-            entries.append((int(m.group(1)), h))
-    for k, (num, h) in enumerate(entries):
-        if num != k + 1:
-            r.error(log_path, h.line, "log", f"entry L{num:03d} is out of sequence; expected L{k + 1:03d}")
-        end = entries[k + 1][1].line - 1 if k + 1 < len(entries) else len(log.lines)
-        body = "\n".join(log.lines[h.line:end])
-        for name in LOG_FIELDS:
-            if not re.search(r"^\s*-\s+\*\*" + re.escape(name) + r":\*\*", body, re.M):
-                r.error(log_path, h.line, "log", f"entry L{num:03d} has no '{name}' field")
-    existing = {num for num, _ in entries}
+    for k, num in enumerate(sorted(entries), start=1):
+        if num != k:
+            r.error(entries[num].path, 1, "history", f"entry {num:04d} is out of sequence; expected {k:04d}")
+            break
 
-    # Append-only against the last commit.
     if git_root:
-        rel = log_path.resolve().relative_to(git_root)
-        old = git(git_root, "show", f"HEAD:{rel.as_posix()}")
-        if old.returncode == 0:
-            committed = old.stdout.rstrip()
-            if not log.text.rstrip().startswith(committed):
-                r.error(log_path, 1, "log", "committed entries were changed; the log is append-only")
+        for doc in entries.values():
+            rel = doc.path.resolve().relative_to(git_root).as_posix()
+            old = git(git_root, "show", f"HEAD:{rel}")
+            if old.returncode == 0 and old.stdout.rstrip() != doc.text.rstrip():
+                r.error(doc.path, 1, "history",
+                        "a committed history entry was changed; write a new entry that supersedes it")
 
     for path, doc in docs.items():
-        if path == log_path:
+        if docs_dir not in path.parents:
             continue
         for n, text in doc.visible_lines():
-            for m in LOG_REF.finditer(text):
-                if int(m.group(1)) not in existing:
-                    r.error(path, n, "log", f"L{m.group(1)} does not exist in log.md")
-        ref = doc.frontmatter.get("log")
-        if ref:
-            m = re.match(r"^L(\d+)$", ref)
-            if m and int(m.group(1)) not in existing:
-                r.error(path, doc.fm_lines["log"], "log", f"{ref} does not exist in log.md")
+            for m in re.finditer(r"\bH(\d{4})\b", text):
+                if int(m.group(1)) not in entries:
+                    r.error(path, n, "history", f"H{m.group(1)} does not exist in history/")
 
 
 # --------------------------------------------------------------------------- #
@@ -786,7 +926,7 @@ PHASE_DOCS = {
     "01-map": ["features/*/as-is.md", "phases/01-map/README.md"],
     "02-architecture": ["drivers.md", "improvements.md", "architecture.md",
                         "features/*/to-be.md", "phases/02-architecture/README.md"],
-    "03-plan": ["features/*/plan.md", "phases/03-plan/README.md"],
+    "03-plan": ["roadmap.md", "features/*/plan.md", "phases/03-plan/README.md"],
 }
 
 
@@ -796,9 +936,11 @@ def normalise(text: str, is_adr: bool) -> str:
     return text.rstrip()
 
 
-def check_approvals(r: Report, docs_dir: Path, docs: dict[Path, Doc],
+def check_approvals(r: Report, p: Paths, docs: dict[Path, Doc],
                     adrs: dict[str, Doc], git_root: Path | None) -> set[str]:
     """Checks every approval; returns the phases whose approval still holds."""
+    docs_dir = p.docs_dir
+    listed = adr_phases(docs_dir, docs, p.adr_dir)
     approved_phases = set()
     valid = set()
     for path, doc in docs.items():
@@ -826,11 +968,11 @@ def check_approvals(r: Report, docs_dir: Path, docs: dict[Path, Doc],
         files = set()
         for pattern in PHASE_DOCS.get(phase, []):
             files.update(docs_dir.glob(pattern))
-        files.update(d.path for d in adrs.values() if d.frontmatter.get("phase") == phase)
+        files.update(d.path for num, d in adrs.items() if listed.get(num) == phase)
         for f in sorted(files):
             rel = f.resolve().relative_to(git_root).as_posix()
             old = git(git_root, "show", f"{commit[1]}:{rel}")
-            is_adr = f.parent == docs_dir / "adr"
+            is_adr = f.parent == p.adr_dir
             if old.returncode != 0:
                 r.error(f, 1, "approval",
                         f"added after phase {phase} was approved at {commit[1][:10]}; the approval is void")
@@ -841,10 +983,11 @@ def check_approvals(r: Report, docs_dir: Path, docs: dict[Path, Doc],
             valid.add(phase)
 
     for num, doc in adrs.items():
-        phase = doc.frontmatter.get("phase", "")
+        phase = listed.get(num)
         if doc.frontmatter.get("status") == "accepted" and phase not in approved_phases:
+            where = f"phase '{phase}' has no approval" if phase else "no phase review page lists it"
             r.error(doc.path, doc.fm_lines.get("status", 1), "adr",
-                    f"ADR {num} is accepted but phase '{phase}' has no approval")
+                    f"ADR {num} is accepted but {where}")
     return valid
 
 
@@ -860,52 +1003,119 @@ def read_config(target: Path) -> dict[str, str]:
     return cfg
 
 
+@dataclass
+class Paths:
+    target: Path
+    docs_dir: Path
+    new_code: Path
+    adr_dir: Path
+
+
+def paths_of(target: Path) -> Paths:
+    cfg = read_config(target)
+    new_code = (target / cfg.get("new_code_dir", "new")).resolve()
+    return Paths(target, (target / cfg.get("docs_dir", "docs/reforge")).resolve(), new_code,
+                 (new_code / cfg.get("adr_dir", "docs/adr")).resolve())
+
+
+def adr_template_for(path: Path, adr_dir: Path) -> str | None:
+    if path.parent != adr_dir:
+        return None
+    if path.name == "README.md":
+        return "adr-index.md"
+    return "adr.md"
+
+
+def links_from(doc: Doc) -> list[tuple[int, Path]]:
+    out = []
+    for n, text in doc.visible_lines():
+        stripped, _ = strip_inline_code(text)
+        for m in LINK.finditer(stripped):
+            t = m.group(2).split("#", 1)[0]
+            if t and "<" not in t and not re.match(r"^[a-z][a-z0-9+.-]*:", t):
+                out.append((n, (doc.path.parent / t).resolve()))
+    return out
+
+
+def links_adr(doc: Doc, adr_dir: Path) -> bool:
+    return any(p.parent == adr_dir and re.match(r"^\d{4}-", p.name) for _, p in links_from(doc))
+
+
+def adr_phases(docs_dir: Path, docs: dict[Path, Doc], adr_dir: Path) -> dict[str, str]:
+    """ADR number -> the phase whose review page lists it (the earliest one)."""
+    out: dict[str, str] = {}
+    for path in sorted(docs):
+        if path.name == "README.md" and path.parent.parent == docs_dir / "phases":
+            for _, target in links_from(docs[path]):
+                m = re.match(r"^(\d{4})-", target.name)
+                if target.parent == adr_dir and m:
+                    out.setdefault(m.group(1), path.parent.name)
+    return out
+
+
 def git_root_of(target: Path) -> Path | None:
     top = git(target, "rev-parse", "--show-toplevel")
     return Path(top.stdout.strip()).resolve() if top.returncode == 0 else None
 
 
-def load_docs(docs_dir: Path) -> dict[Path, Doc]:
-    return {path: parse_doc(path) for path in sorted(docs_dir.rglob("*.md"))}
+def load_docs(p: Paths) -> dict[Path, Doc]:
+    docs = {}
+    for path in sorted(p.docs_dir.rglob("*.md")):
+        if not any(part.startswith(".") for part in path.relative_to(p.docs_dir).parts):
+            docs[path] = parse_doc(path)
+    if p.adr_dir.is_dir():
+        for path in sorted(p.adr_dir.glob("*.md")):
+            docs[path] = parse_doc(path)
+    return docs
 
 
 def valid_approvals(target: Path) -> set[str]:
     """Phases whose APPROVAL.md is approved and whose documents are unchanged since."""
-    docs_dir = (target / read_config(target).get("docs_dir", "docs/reforge")).resolve()
-    if not docs_dir.is_dir():
+    p = paths_of(target)
+    if not p.docs_dir.is_dir():
         return set()
-    docs = load_docs(docs_dir)
+    docs = load_docs(p)
     r = Report(target)
-    adrs = check_adrs(r, docs_dir, docs)
-    return check_approvals(r, docs_dir, docs, adrs, git_root_of(target))
+    adrs = check_adrs(r, p.adr_dir, docs)
+    return check_approvals(r, p, docs, adrs, git_root_of(target))
 
 
 def lint(target: Path) -> Report:
-    cfg = read_config(target)
-    docs_dir = (target / cfg.get("docs_dir", "docs/reforge")).resolve()
+    p = paths_of(target)
+    docs_dir = p.docs_dir
     r = Report(target)
     if not docs_dir.is_dir():
-        r.error(".reforge.yml", 1, "setup", f"docs_dir {cfg.get('docs_dir')} does not exist")
+        r.error(".reforge.yml", 1, "setup", f"docs_dir {docs_dir.relative_to(target)} does not exist")
         return r
+    if docs_dir == p.new_code or p.new_code in docs_dir.parents or docs_dir in p.new_code.parents:
+        r.error(".reforge.yml", 1, "setup",
+                "docs_dir and new_code_dir overlap; the new project must be exportable without the workspace")
 
     git_root = git_root_of(target)
-    docs = load_docs(docs_dir)
+    docs = load_docs(p)
 
     old: set[str] = set()
     behaviours: dict[str, list[tuple[str, str, int]]] = {}
     to_be: dict[str, Doc] = {}
 
     for path, doc in docs.items():
-        rel = path.relative_to(docs_dir)
-        tpl = template_for(rel)
+        if docs_dir in path.parents:
+            rel = path.relative_to(docs_dir)
+            tpl = template_for(rel)
+        else:
+            rel = None
+            tpl = adr_template_for(path, p.adr_dir)
+            if tpl == "adr.md" and not re.match(r"^\d{4}-", path.name):
+                tpl = None
         if tpl is None:
-            if not (rel.parts[0] == "features" and rel.name == "plan.md"):
-                r.warn(path, 1, "template", "no template matches this file")
+            r.warn(path, 1, "template", "no template matches this file")
         else:
             check_structure(r, doc, tpl)
         check_placeholders(r, doc)
         check_links(r, doc)
         check_code_refs(r, doc, target)
+        if tpl in ("adr.md", "adr-index.md"):
+            check_adr_standalone(r, p, doc)
         if tpl == "feature-as-is.md":
             check_diagrams(r, doc, require_one=True, strict_size=True)
             old.add(rel.parts[1])
@@ -913,20 +1123,21 @@ def lint(target: Path) -> Report:
         elif tpl == "feature-to-be.md":
             check_diagrams(r, doc, require_one=True, strict_size=True)
             to_be[rel.parts[1]] = doc
-            if not re.search(r"(?:^|/)adr/\d{4}-[^)\s]+\.md", doc.text):
-                r.error(path, 1, "adr", "to-be.md links no ADR")
+            if not links_adr(doc, p.adr_dir):
+                r.error(path, 1, "adr", "to-be.md links no project ADR")
         elif tpl == "architecture.md":
             check_diagrams(r, doc, require_one=False, strict_size=True)
         else:
             check_diagrams(r, doc, require_one=False, strict_size=False)
-        if rel.parts[0] == "features" and not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", rel.parts[1]):
+        if rel and rel.parts[0] == "features" and not re.match(r"^[a-z0-9]+(?:-[a-z0-9]+)*$", rel.parts[1]):
             r.warn(path, 1, "naming", f"feature name '{rel.parts[1]}' is not kebab-case")
 
-    adrs = check_adrs(r, docs_dir, docs)
+    adrs = check_adrs(r, p.adr_dir, docs)
     check_feature_map(r, docs_dir, docs, old, to_be)
-    check_improvements(r, docs_dir, docs, behaviours, to_be)
-    check_log(r, docs_dir, docs, git_root)
-    check_approvals(r, docs_dir, docs, adrs, git_root)
+    check_improvements(r, p, docs, behaviours, to_be)
+    check_plans(r, p, docs, to_be)
+    check_history(r, docs_dir, docs, git_root)
+    check_approvals(r, p, docs, adrs, git_root)
     return r
 
 

@@ -8,8 +8,17 @@ project_name: <name>
 # Where the rewritten system is built. Created in the Platform phase.
 new_code_dir: new
 
-# Where every Reforge document lives.
+# The Reforge workspace: history, status, maps, designs and plans. It is
+# not part of the new project and nothing in new_code_dir refers to it.
 docs_dir: docs/reforge
+
+# Where the new project keeps its ADRs, relative to new_code_dir. They belong
+# to the new project and stand on their own.
+adr_dir: docs/adr
 
 # Language of the documents: en, tr, ...
 doc_language: en
+
+# Where milestones and issues are created. Set in the Plan phase.
+# tracker: github | none
+# tracker_repo: owner/name

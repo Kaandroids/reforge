@@ -1,0 +1,149 @@
+# Phase 3: Plan
+
+Turn the approved design into work. Every target feature gets a plan of
+issues with acceptance criteria, agreed with the user one feature at a time.
+Only after the phase is approved are milestones and issues created in the
+tracker. Every answer is a history entry; every decision about how the new
+system is built is also a project ADR.
+
+This phase is interactive and runs in the main session.
+
+Output, under `<docs_dir>`:
+
+```
+roadmap.md                       order of work and milestones, from templates/roadmap.md
+features/<feature>/plan.md       one per target feature, from templates/plan.md
+history/NNNN-<slug>.md           one per exchange with the user
+<new_code_dir>/<adr_dir>/NNNN-<slug>.md   project ADRs for technical decisions
+phases/03-plan/README.md         review page
+phases/03-plan/issues.md         after approval: what was created in the tracker
+```
+
+## 1. Start from the handoff
+
+Read `phases/02-architecture/HANDOFF.md` and what it points to:
+`architecture.md`, `improvements.md`, the accepted ADRs and each target
+feature's `to-be.md`. Read an `as-is.md` only for a detail a plan needs.
+
+## 2. Agree on how to plan
+
+Ask the user, with a recommendation each:
+
+- **Tracker:** GitHub issues in the target's GitHub repository (detect it
+  from `git remote`), another repository, or none (the plans are the
+  tracker). Save the answer in `.reforge.yml` as `tracker` and
+  `tracker_repo`.
+- **Capacity and timeline:** who builds it and by when, if the drivers do
+  not already say.
+- **Issue size:** what one issue should be (for example, one reviewable pull
+  request of at most a day's work).
+
+These are process decisions: each answer is a history entry, not a project
+ADR.
+
+## 3. Agree on the roadmap
+
+Propose the order of work and the milestones, from the feature
+dependencies, the migration strategy and the drivers. Typical orders put the
+foundation first (project skeleton, authentication, shared data), then
+features in dependency order, highest risk or highest value early. Offer one
+or two alternatives with what they trade.
+
+Ask the user to choose or change it. Write `roadmap.md`, the history entry,
+and a project ADR when the order follows from a technical dependency or
+risk that developers need to know. Add every target feature's `plan` column to the
+features table in `STATUS.md` as `not started`.
+
+## 4. Draft the feature plans
+
+Spawn one `reforge-planner` agent per target feature, up to five at a time,
+in parallel. Give each, with absolute paths:
+
+- the target project path and `doc_language`;
+- the feature name, its `to-be.md`, the `as-is.md` files in its `from` list;
+- `drivers.md`, `improvements.md`, `architecture.md`, `roadmap.md`, the
+  accepted ADRs and the ADRs of this phase;
+- the issue size agreed in step 2;
+- the path to write, `templates/plan.md` and `conventions.md`.
+
+A planner leaves decisions it cannot make under "Open questions" and reports
+them.
+
+## 5. Agree on each feature plan with the user
+
+Go through the features in roadmap order, one at a time. For each:
+
+1. Show the plan in a compact form: the approach, the issues with their
+   milestones and sizes, and every open decision with your recommendation.
+2. Ask the user to approve it or say what to change. Questions with clear
+   alternatives go as options, recommendation first.
+3. Record every answer as a history entry. Every technical decision (the
+   approach the user approves, how an interface is split, a spike for an
+   unknown) is also a project ADR, linked from the plan's "Related ADRs".
+   The approved approach is itself such a decision: a plan always links at
+   least one ADR from this phase.
+4. Apply the changes: small ones yourself, larger ones by running the
+   planner again with the decisions.
+5. Set the feature's `plan` to `agreed` in `STATUS.md` and its work item to
+   `done` in `progress.md`, then move to the next feature.
+
+If the user wants to move a feature boundary or change a design decision,
+that belongs to Architecture: explain that it means reopening it (see
+"Reopening an approved phase" in `SKILL.md`) and ask how to proceed.
+
+## 6. Write the review page
+
+Run the lint first: it checks that every behaviour and adopted improvement
+in each `to-be.md` is covered by an issue, that milestones and dependencies
+exist and that there are no dependency cycles. Fix every error.
+
+Write `phases/03-plan/README.md` from `templates/phase-review.md`:
+
+- **What you are approving:** the roadmap, the feature plans and the
+  decisions below; and that milestones and issues will then be created in
+  the tracker (name it), or that there is no tracker.
+- **Summary:** the order of work, the milestones with their issue counts,
+  the total size, the riskiest issues.
+- **System diagram:** the dependency diagram from `roadmap.md`.
+- **Features:** one row per feature linking its `plan.md`, with its issue
+  count.
+- **Decisions:** every ADR of this phase.
+
+Set the documents to `in-review` and the phase to `in review` in
+`STATUS.md`. Render the review page to HTML and give the user the link.
+
+## Approval
+
+Follow `phases/approval.md`, then publish. The handoff goes from Plan to
+Platform:
+
+- **Goal of the next phase:** the project skeleton, CI/CD and environments
+  in `new_code_dir`, as `architecture.md` and its ADRs describe.
+- **Binding decisions:** every accepted ADR, one line each.
+- **What to read:** `roadmap.md` for the order, the first milestone's
+  issues, `architecture.md` for the stack and environments.
+
+### Publish milestones and issues
+
+Skip this when the tracker is `none`.
+
+1. Check access: `gh auth status` and `gh repo view <tracker_repo>`. If it
+   fails, tell the user what to run (for example `! gh auth login`) and
+   stop; `/reforge` resumes publishing later.
+2. Show the user what will be created: the repository, the milestones, the
+   number of issues per milestone and the labels (`reforge`,
+   `feature:<name>`). Creating issues is visible to everyone with access to
+   the repository: create nothing without the user's explicit yes.
+3. Create `phases/03-plan/issues.md` from `templates/issues.md` if it does
+   not exist. It is the resume point: skip every row that already has a
+   tracker link.
+4. Create the labels and milestones that do not exist yet (match milestones
+   by title). Record each link as soon as it exists.
+5. Create the issues in dependency order, so each body can reference the
+   issues it depends on by number. Before creating one, search the
+   repository for an open issue with the `reforge` label and the same title;
+   reuse it if found. The body holds the issue's details from `plan.md`, its
+   acceptance criteria, and the paths of the documents it comes from. Record
+   each link in `issues.md` immediately.
+6. Write a history entry with the result and commit `issues.md`. Give the user the link to the
+   repository's milestones.

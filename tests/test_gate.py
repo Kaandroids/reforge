@@ -11,7 +11,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from test_lint import APPROVAL, ARCH_FIXTURE, Project
+from test_lint import ADR1, APPROVAL, ARCH_FIXTURE, Project
 
 GATE = Path(__file__).resolve().parent.parent / "skills" / "reforge" / "scripts" / "gate.py"
 
@@ -46,12 +46,7 @@ class GateTest(unittest.TestCase):
         self.assertIn(text, result[1])
 
     def approve(self, phase):
-        commit = self.p.commit(f"docs for {phase}")
-        approval = APPROVAL.replace("phase: 01-map", f"phase: {phase}").format(commit=commit)
-        target = self.p.docs / "phases" / phase / "APPROVAL.md"
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(approval)
-        self.p.commit(f"approve {phase}")
+        self.p.approve(phase)
 
 
 class OutsideReforge(GateTest):
@@ -72,7 +67,7 @@ class MapInProgress(GateTest):
     def test_architecture_waits_for_map(self):
         self.assertBlocked(self.write("features/shop/to-be.md"), "Map phase is not approved")
         self.assertBlocked(self.write("drivers.md"), "Map phase is not approved")
-        self.assertBlocked(self.write("adr/0001-x.md"), "Map phase is not approved")
+        self.assertBlocked(self.write(str(self.p.root / "new/docs/adr/0001-x.md")), "Map phase is not approved")
 
     def test_new_code_waits_for_plan(self):
         self.assertBlocked(self.write(str(self.p.root / "new" / "App.java")), "Plan phase is not approved")
@@ -82,23 +77,17 @@ class MapInProgress(GateTest):
         self.assertAllowed(self.write("phases/01-map/HANDOFF.md"))
 
 
-class Log(GateTest):
-    def test_append(self):
-        text = (self.p.docs / "log.md").read_text()
-        self.assertAllowed(self.write("log.md", text + "\n### L003 · new\n"))
+class History(GateTest):
+    def test_new_entry(self):
+        self.assertAllowed(self.write("history/0003-new.md"))
 
-    def test_append_with_edit(self):
-        self.assertAllowed(self.edit("log.md", "- **Supersedes:** None.\n", "- **Supersedes:** None.\n"))
-        text = (self.p.docs / "log.md").read_text()
-        tail = text[-40:]
-        self.assertAllowed(self.edit("log.md", tail, tail + "\n### L003 · new\n"))
+    def test_committed_entry_is_frozen(self):
+        self.assertBlocked(self.edit("history/0001-setup.md", "Use the defaults.", "Use custom."),
+                           "committed history entry")
 
-    def test_rewrite_is_blocked(self):
-        self.assertBlocked(self.edit("log.md", "use the defaults.", "use custom settings."), "append-only")
-
-    def test_new_log_is_free(self):
-        (self.p.docs / "log.md").unlink()
-        self.assertAllowed(self.write("log.md", "anything"))
+    def test_uncommitted_entry_can_be_finished(self):
+        (self.p.docs / "history" / "0003-new.md").write_text("draft\n")
+        self.assertAllowed(self.edit("history/0003-new.md", "draft", "final"))
 
 
 class Approval(GateTest):
@@ -155,31 +144,35 @@ class MapApproved(GateTest):
 class ArchitectureApproved(GateTest):
     def setUp(self):
         super().setUp()
-        self.approve("01-map")
-        shutil.copytree(ARCH_FIXTURE / "docs", self.p.root / "docs", dirs_exist_ok=True)
-        with open(self.p.docs / "log.md", "a") as fh:
-            fh.write((ARCH_FIXTURE / "log-append.md").read_text())
+        self.p.approve_map_and_add_architecture()
         self.approve("02-architecture")
 
+    def adr(self, name):
+        return str(self.p.root / "new" / "docs" / "adr" / name)
+
     def test_adr_status_may_change(self):
-        self.assertAllowed(self.edit("adr/0001-merge-orders-into-shop.md",
-                                     "status: proposed", "status: superseded-by-0002"))
+        self.assertAllowed(self.call("Edit", str(self.p.path(ADR1)),
+                                     old_string="status: proposed", new_string="status: superseded-by-0002"))
 
     def test_adr_body_is_frozen(self):
-        self.assertBlocked(self.edit("adr/0001-merge-orders-into-shop.md",
-                                     "Orders becomes shop.", "Orders stays."), "cannot change")
+        self.assertBlocked(self.call("Edit", str(self.p.path(ADR1)),
+                                     old_string="Orders becomes shop.", new_string="Orders stays."),
+                           "accepted in the Architecture phase")
 
     def test_new_adr_is_allowed(self):
-        self.assertAllowed(self.write("adr/0002-new.md"))
+        self.assertAllowed(self.write(self.adr("0002-new.md")))
+
+    def test_adr_index_is_allowed(self):
+        self.assertAllowed(self.write(self.adr("README.md"), "# ADRs\n"))
+
+    def test_unlisted_adr_is_not_frozen(self):
+        adr = "---\nid: 0003\nstatus: proposed\n---\n# Plan decision\n"
+        (self.p.root / "new" / "docs" / "adr" / "0003-plan-decision.md").write_text(adr)
+        self.assertAllowed(self.call("Edit", self.adr("0003-plan-decision.md"),
+                                     old_string="# Plan decision", new_string="# Plan decision v2"))
 
     def test_new_architecture_doc_after_approval_is_blocked(self):
         self.assertBlocked(self.write("features/extra/to-be.md"), "approved in the Architecture phase")
-
-    def test_plan_phase_adr_is_not_frozen_by_architecture(self):
-        adr = "---\nid: 0003\nstatus: proposed\nphase: 03-plan\n---\n# Plan decision\n"
-        self.assertAllowed(self.write("adr/0003-plan-decision.md", adr))
-        (self.p.docs / "adr" / "0003-plan-decision.md").write_text(adr)
-        self.assertAllowed(self.edit("adr/0003-plan-decision.md", "# Plan decision", "# Plan decision v2"))
 
     def test_plan_opens(self):
         self.assertAllowed(self.write("features/shop/plan.md"))

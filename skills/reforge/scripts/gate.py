@@ -5,10 +5,11 @@ Reads the hook input from stdin. Does nothing for files outside a Reforge
 project (no .reforge.yml above them). Inside one, it blocks:
 
   - documents of a phase whose previous phase is not approved;
-  - code in new_code_dir before the Plan phase is approved;
-  - changes to documents of an approved phase (an accepted ADR may only
-    change its status line);
-  - changes to log.md other than appending;
+  - project ADRs before the Map phase is approved;
+  - other files in new_code_dir before the Plan phase is approved;
+  - changes to documents of an approved phase, including the project ADRs its
+    review page lists (an accepted ADR may only change its status line);
+  - changes to a committed history entry;
   - an APPROVAL.md that says "approved" while the lint reports errors.
 
 Exit 0 allows the call; exit 2 blocks it and tells Claude why on stderr.
@@ -33,9 +34,8 @@ NAMES = {"01-map": "Map", "02-architecture": "Architecture", "03-plan": "Plan"}
 WRITES = {
     "01-map": ["features/*/as-is.md", "phases/01-map/README.md"],
     "02-architecture": ["drivers.md", "improvements.md", "architecture.md",
-                        "features/*/to-be.md", "adr/[0-9][0-9][0-9][0-9]-*.md",
-                        "phases/02-architecture/README.md"],
-    "03-plan": ["features/*/plan.md", "phases/03-plan/README.md"],
+                        "features/*/to-be.md", "phases/02-architecture/README.md"],
+    "03-plan": ["roadmap.md", "features/*/plan.md", "phases/03-plan/README.md"],
 }
 
 
@@ -85,10 +85,15 @@ def frontmatter_status(text: str) -> str:
     return m.group(1) if m else ""
 
 
+FREEZE_HINT = ("If the user wants to change it, ask them to confirm reopening {name}; then set "
+               "phases/{phase}/APPROVAL.md to 'status: changes-requested', add a History line and a "
+               "history entry, and edit again. Later phases stay blocked until {name} is approved "
+               "again.")
+
+
 def check(target: Path, path: Path, content: str | None) -> None:
-    cfg = lint.read_config(target)
-    docs_dir = (target / cfg.get("docs_dir", "docs/reforge")).resolve()
-    new_code = (target / cfg.get("new_code_dir", "new")).resolve()
+    p = lint.paths_of(target)
+    docs_dir, new_code, adr_dir = p.docs_dir, p.new_code, p.adr_dir
     approved = None  # computed lazily: it runs git
 
     def is_approved(phase: str) -> bool:
@@ -96,6 +101,25 @@ def check(target: Path, path: Path, content: str | None) -> None:
         if approved is None:
             approved = lint.valid_approvals(target)
         return phase in approved
+
+    # Project ADRs live in the new project but are written from Architecture on.
+    if path.parent == adr_dir:
+        if not is_approved("01-map"):
+            raise Blocked("project ADRs are written from the Architecture phase on, but the Map "
+                          "phase is not approved yet. Finish and approve Map first (/reforge approve).")
+        m = re.match(r"^(\d{4})-", path.name)
+        if not m or not path.exists():
+            return
+        docs = lint.load_docs(p)
+        phase = lint.adr_phases(docs_dir, docs, adr_dir).get(m.group(1))
+        if phase and is_approved(phase):
+            if content is not None and \
+                    lint.normalise(content, True) == lint.normalise(path.read_text(encoding="utf-8"), True):
+                return  # only the status line changes, e.g. superseded-by-NNNN
+            raise Blocked(f"ADR {m.group(1)} was accepted in the {name(phase)} phase and cannot change. "
+                          f"A changed decision is a new ADR that supersedes it. "
+                          + FREEZE_HINT.format(name=name(phase), phase=phase))
+        return
 
     if path == new_code or new_code in path.parents:
         if not is_approved("03-plan"):
@@ -107,13 +131,14 @@ def check(target: Path, path: Path, content: str | None) -> None:
         return
     rel = path.relative_to(docs_dir).as_posix()
 
-    if rel == "log.md":
+    if re.match(r"^history/[^/]+\.md$", rel):
         if path.exists() and content is not None:
-            old = path.read_text(encoding="utf-8").rstrip()
-            if not content.rstrip().startswith(old):
-                raise Blocked("log.md is append-only: add a new entry at the end instead of "
-                              "changing earlier ones. A changed decision is a new entry with "
-                              "'Supersedes'.")
+            root = lint.git_root_of(target)
+            if root:
+                committed = lint.git(root, "show", f"HEAD:{path.resolve().relative_to(root).as_posix()}")
+                if committed.returncode == 0 and committed.stdout.rstrip() != content.rstrip():
+                    raise Blocked(f"{rel} is a committed history entry and cannot change. Write a new "
+                                  "entry with 'supersedes' pointing to it instead.")
         return
 
     m = re.match(r"^phases/([^/]+)/APPROVAL\.md$", rel)
@@ -134,30 +159,16 @@ def check(target: Path, path: Path, content: str | None) -> None:
     phase = phase_of(rel)
     if not phase:
         return
-    is_adr = rel.startswith("adr/")
-    if is_adr:
-        # An ADR belongs to the phase that proposed it, from Architecture on.
-        source = path.read_text(encoding="utf-8") if path.exists() else (content or "")
-        m = re.search(r"\A---\n.*?^phase:\s*(\S+)", source, re.S | re.M)
-        if m and m.group(1) in PHASES[1:]:
-            phase = m.group(1)
 
-    before = "01-map" if is_adr else previous(phase)
+    before = previous(phase)
     if before and not is_approved(before):
         raise Blocked(f"{rel} belongs to the {name(phase)} phase, but the {name(before)} phase "
                       f"is not approved, or its approved documents changed since. Finish and "
                       f"approve {name(before)} first (/reforge approve).")
 
-    if is_approved(phase) and (path.exists() or not is_adr):
-        if content is not None and is_adr and path.exists():
-            if lint.normalise(content, True) == lint.normalise(path.read_text(encoding="utf-8"), True):
-                return  # only the status line changes, e.g. superseded-by-NNNN
-        raise Blocked(f"{rel} was approved in the {name(phase)} phase and cannot change. If the "
-                      f"user wants to change it, ask them to confirm reopening {name(phase)}; "
-                      f"then set phases/{phase}/APPROVAL.md to 'status: changes-requested', add "
-                      f"a History line and a log entry, and edit again. Later phases stay "
-                      f"blocked until {name(phase)} is approved again. A changed accepted ADR "
-                      f"is a new ADR that supersedes it.")
+    if is_approved(phase):
+        raise Blocked(f"{rel} was approved in the {name(phase)} phase and cannot change. "
+                      + FREEZE_HINT.format(name=name(phase), phase=phase))
 
 
 def main() -> int:
