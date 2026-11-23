@@ -43,9 +43,6 @@ If the arguments are none of these, say what `/reforge` accepts and stop.
    `.reforge.yml` exists, the setup was interrupted: follow
    `phases/00-setup.md` from the step "Create the documentation structure".
 
-If the target is not the current working directory, tell the user once:
-Reforge works, but gate hooks only apply when Claude Code is started inside the
-target project.
 
 ## 3. Act on the current phase
 
@@ -87,6 +84,35 @@ there are errors.
   under "Not verified" on the review page.
 - Never edit a document only to silence the lint. If a rule is wrong for a
   case, tell the user.
+
+## Gate
+
+`scripts/gate.py` runs as a hook before every Write and Edit, for subagents
+too. When it blocks a call it says why; do not work around it with shell
+commands. It blocks:
+
+- documents of a phase whose previous phase is not approved, or whose
+  approved documents changed since;
+- code in `new_code_dir` before Plan is approved;
+- any change to a document of an approved phase, except an accepted ADR's
+  status line;
+- changes to `log.md` other than appending;
+- an `APPROVAL.md` with `status: approved` while the lint reports errors.
+
+If `.reforge.yml` exists but the gate never blocks anything, it may not be
+installed; tell the user to run `./install.sh` in the Reforge repository.
+
+### Reopening an approved phase
+
+Only when the user explicitly asks to change an approved phase:
+
+1. Confirm with the user, naming the phase. Say that later phases stay
+   blocked until it is approved again.
+2. Set `phases/<phase>/APPROVAL.md` to `status: changes-requested` and add a
+   History line with the reason.
+3. Append a log entry. Set the phase to `in review` in `STATUS.md`.
+4. Make the changes, update "Changes since last review" on the review page,
+   and approve again with `/reforge approve`.
 
 ## Rules for every phase
 

@@ -63,7 +63,7 @@ class Project:
 
     def commit(self, message):
         run(["git", "add", "-A"], self.root)
-        run(["git", "commit", "-q", "-m", message], self.root)
+        run(["git", "commit", "-q", "--allow-empty", "-m", message], self.root)
         return run(["git", "rev-parse", "HEAD"], self.root).stdout.strip()
 
     def approve_map_and_add_architecture(self):

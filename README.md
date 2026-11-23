@@ -7,8 +7,8 @@ Reforge moves a project through fixed phases. Each phase produces written
 documentation, stops at a human approval gate, and hands off to the next phase
 through files, never through conversation history.
 
-> Status: in progress. Setup, Map and Architecture are written; the other
-> phases are being implemented one by one.
+> Status: in progress. Setup, Map and Architecture, the lint and the phase
+> gate are written; the other phases are being implemented one by one.
 
 ## Install
 
@@ -18,8 +18,11 @@ cd reforge
 ./install.sh
 ```
 
-Then open any project in Claude Code and run `/reforge`. Update with
-`git pull`; remove with `./install.sh --uninstall`.
+`install.sh` links the skill and agents into `~/.claude` and adds the phase
+gate hook to `~/.claude/settings.json` (a backup is kept next to it). The gate
+does nothing outside Reforge projects. Restart Claude Code, open any project
+and run `/reforge`. Update with `git pull`; remove with
+`./install.sh --uninstall`.
 
 ## Usage
 
@@ -102,7 +105,7 @@ docs/reforge/               (docs_dir)
 ## Development
 
 ```sh
-python3 -m unittest discover -s tests      # lint tests
+python3 -m unittest discover -s tests      # lint and gate tests
 python3 skills/reforge/scripts/lint.py <project>
 ```
 
@@ -115,7 +118,8 @@ skills/reforge/
   conventions.md                rules every Reforge document follows
   phases/                       instructions per phase (00-setup, 01-map, ...)
   scripts/lint.py               documentation lint (Python 3, standard library)
+  scripts/gate.py               phase gate, a PreToolUse hook
   templates/                    document templates
 agents/                         subagents used by the phases (reforge-*)
-tests/                          lint tests and fixture project
+tests/                          lint and gate tests, fixture project
 ```

@@ -15,6 +15,41 @@ for agent in "$repo"/agents/*.md; do
   [ -e "$agent" ] && links+=("agents/$(basename "$agent")")
 done
 
+# The phase gate is a PreToolUse hook in the user's settings.json. It finds the
+# Reforge project from the edited file's path, so it works in every project and
+# does nothing outside Reforge projects.
+gate_hook() {  # gate_hook add|remove
+  python3 - "$1" "$claude_dir/settings.json" "$claude_dir/skills/reforge/scripts/gate.py" <<'PY'
+import json, shutil, sys
+from pathlib import Path
+action, settings, gate = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
+marker = "reforge/scripts/gate.py"
+data = {}
+if settings.exists():
+    try:
+        data = json.loads(settings.read_text() or "{}")
+    except json.JSONDecodeError as e:
+        sys.exit(f"error: {settings} is not valid JSON ({e}); fix it and run again")
+pre = data.setdefault("hooks", {}).setdefault("PreToolUse", [])
+kept = [m for m in pre if not any(marker in h.get("command", "") for h in m.get("hooks", []))]
+if action == "add":
+    kept.append({"matcher": "Write|Edit|MultiEdit",
+                 "hooks": [{"type": "command", "command": f'python3 "{gate}"'}]})
+if kept == pre:
+    sys.exit(0)
+if settings.exists():
+    shutil.copy(settings, settings.with_name(settings.name + ".reforge-backup"))
+data["hooks"]["PreToolUse"] = kept
+if not kept:
+    del data["hooks"]["PreToolUse"]
+if not data["hooks"]:
+    del data["hooks"]
+settings.parent.mkdir(parents=True, exist_ok=True)
+settings.write_text(json.dumps(data, indent=2) + "\n")
+print(("added    " if action == "add" else "removed  ") + f"phase gate hook in {settings}")
+PY
+}
+
 uninstall() {
   for rel in "${links[@]}"; do
     dst="$claude_dir/$rel"
@@ -23,6 +58,7 @@ uninstall() {
       echo "removed  $dst"
     fi
   done
+  gate_hook remove
 }
 
 install() {
@@ -37,8 +73,9 @@ install() {
     ln -sfn "$src" "$dst"
     echo "linked   $dst -> $src"
   done
+  gate_hook add
   echo
-  echo "Done. In Claude Code, open a project and run: /reforge"
+  echo "Done. Restart Claude Code, open a project and run: /reforge"
 }
 
 case "${1:-}" in

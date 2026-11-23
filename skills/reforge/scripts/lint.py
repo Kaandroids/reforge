@@ -797,8 +797,10 @@ def normalise(text: str, is_adr: bool) -> str:
 
 
 def check_approvals(r: Report, docs_dir: Path, docs: dict[Path, Doc],
-                    adrs: dict[str, Doc], git_root: Path | None) -> None:
+                    adrs: dict[str, Doc], git_root: Path | None) -> set[str]:
+    """Checks every approval; returns the phases whose approval still holds."""
     approved_phases = set()
+    valid = set()
     for path, doc in docs.items():
         if path.name != "APPROVAL.md" or path.parent.parent != docs_dir / "phases":
             continue
@@ -806,6 +808,7 @@ def check_approvals(r: Report, docs_dir: Path, docs: dict[Path, Doc],
         if doc.frontmatter.get("status") != "approved":
             continue
         approved_phases.add(phase)
+        errors_before = sum(f.level == "error" for f in r.findings)
         commit = None
         for _, rows in tables_in(doc, doc.body_start, len(doc.lines)):
             for n, row in rows:
@@ -834,12 +837,15 @@ def check_approvals(r: Report, docs_dir: Path, docs: dict[Path, Doc],
             elif normalise(old.stdout, is_adr) != normalise(f.read_text(encoding="utf-8"), is_adr):
                 r.error(f, 1, "approval",
                         f"changed after phase {phase} was approved at {commit[1][:10]}; the approval is void")
+        if sum(f.level == "error" for f in r.findings) == errors_before:
+            valid.add(phase)
 
     for num, doc in adrs.items():
         phase = doc.frontmatter.get("phase", "")
         if doc.frontmatter.get("status") == "accepted" and phase not in approved_phases:
             r.error(doc.path, doc.fm_lines.get("status", 1), "adr",
                     f"ADR {num} is accepted but phase '{phase}' has no approval")
+    return valid
 
 
 # --------------------------------------------------------------------------- #
@@ -854,6 +860,26 @@ def read_config(target: Path) -> dict[str, str]:
     return cfg
 
 
+def git_root_of(target: Path) -> Path | None:
+    top = git(target, "rev-parse", "--show-toplevel")
+    return Path(top.stdout.strip()).resolve() if top.returncode == 0 else None
+
+
+def load_docs(docs_dir: Path) -> dict[Path, Doc]:
+    return {path: parse_doc(path) for path in sorted(docs_dir.rglob("*.md"))}
+
+
+def valid_approvals(target: Path) -> set[str]:
+    """Phases whose APPROVAL.md is approved and whose documents are unchanged since."""
+    docs_dir = (target / read_config(target).get("docs_dir", "docs/reforge")).resolve()
+    if not docs_dir.is_dir():
+        return set()
+    docs = load_docs(docs_dir)
+    r = Report(target)
+    adrs = check_adrs(r, docs_dir, docs)
+    return check_approvals(r, docs_dir, docs, adrs, git_root_of(target))
+
+
 def lint(target: Path) -> Report:
     cfg = read_config(target)
     docs_dir = (target / cfg.get("docs_dir", "docs/reforge")).resolve()
@@ -862,12 +888,8 @@ def lint(target: Path) -> Report:
         r.error(".reforge.yml", 1, "setup", f"docs_dir {cfg.get('docs_dir')} does not exist")
         return r
 
-    top = git(target, "rev-parse", "--show-toplevel")
-    git_root = Path(top.stdout.strip()).resolve() if top.returncode == 0 else None
-
-    docs: dict[Path, Doc] = {}
-    for path in sorted(docs_dir.rglob("*.md")):
-        docs[path] = parse_doc(path)
+    git_root = git_root_of(target)
+    docs = load_docs(docs_dir)
 
     old: set[str] = set()
     behaviours: dict[str, list[tuple[str, str, int]]] = {}
