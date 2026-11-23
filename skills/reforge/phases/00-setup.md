@@ -24,7 +24,8 @@ Show the defaults in the question:
 |---|---|---|
 | `project_name` | directory name | used in document titles |
 | `new_code_dir` | `new` | where the rewritten system is built |
-| `docs_dir` | `docs/reforge` | where all Reforge documents live |
+| `docs_dir` | `docs/reforge` | the Reforge workspace; not part of the new project |
+| `adr_dir` | `docs/adr` | where the new project keeps its ADRs, inside `new_code_dir` |
 | `doc_language` | the language the user writes to you in | language of the documents |
 
 If they choose to customize, ask about each setting, giving the default as the
@@ -33,7 +34,9 @@ recommended option. The user can type any value.
 Validate the answers before writing anything:
 
 - Both directories are relative paths inside the target, without `..`.
-- `new_code_dir` and `docs_dir` are different and neither contains the other.
+- `new_code_dir` and `docs_dir` are different and neither contains the other:
+  the new project must be exportable without the workspace.
+- `adr_dir` is a relative path inside `new_code_dir`.
 - If a directory already exists and is not empty, show what is in it and ask
   whether to use it anyway or choose another name.
 
@@ -48,16 +51,17 @@ Under `<target>/<docs_dir>/`:
 
 ```
 STATUS.md          from templates/status.md
-log.md             from templates/log.md; first entry records the chosen settings
-adr/README.md      from templates/adr-index.md, with no ADR rows
+history/0001-setup.md   from templates/history.md: the settings the user chose
 features/          empty, add .gitkeep
+.gitignore         one line: .review/  (rendered HTML pages)
 phases/            empty, add .gitkeep
 ```
 
 In `STATUS.md`, set the current phase to Map, set Map to `in progress` and
 leave the features table empty.
 
-Do not create `new_code_dir` yet. The Platform phase creates it.
+Do not create `new_code_dir` yet. Architecture creates its ADR directory;
+the Platform phase creates the rest.
 
 ## Finish
 
