@@ -45,6 +45,11 @@ None.
 
 None.
 
+## Migration and coexistence
+
+Incremental: notify first, then shop, behind a reverse proxy
+([0001](../../new/docs/adr/0001-merge-orders-into-shop.md)).
+
 ## Data migration
 
 None.

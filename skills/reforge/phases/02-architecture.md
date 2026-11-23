@@ -75,6 +75,19 @@ For each candidate, give the options (keep as is, minimal fix, fuller
 improvement), the effort, whether it is a breaking change for clients such as
 a frontend or API consumers, and your recommendation.
 
+**Recommend what the product should do, not what it does today.** The point
+of this step is a better system:
+
+- Base the recommendation on the drivers, on what serves the users, and on
+  how a well-designed product of this kind behaves. Ask yourself what you
+  would build if there were no old system.
+- Recommend keeping the current behaviour only for a reason of its own: a
+  driver, a compatibility need, clients that depend on it, a cost out of
+  proportion. "It works like this today" is never the reason.
+- Mark the option that is today's behaviour as such ("today's behaviour"),
+  separately from the recommendation, so the user sees at a glance whether
+  you recommend a change.
+
 Present them to the user grouped by kind, a few at a time, with the
 recommendation first. Ask about each item from the map individually. Your own
 proposals may be offered as a multi-select list per group. Record every
@@ -105,7 +118,9 @@ on them. Typical ones:
 - authentication and authorization;
 - deployment, environments, configuration and secrets;
 - observability and error handling;
-- migration strategy (big bang, strangler, parallel run).
+- migration strategy: big bang (everything switches at once) or incremental
+  (features move in increments while the old system serves the rest), and
+  for incremental, how old and new live side by side (below).
 
 For each one:
 
@@ -121,6 +136,26 @@ For each one:
 
 Skip questions the drivers already settle, and record those choices as ADRs
 anyway, citing the drivers that settle them.
+
+### Migration and coexistence
+
+Recommend big bang only when the system is small, its users can accept one
+switch, and a rollback of everything is acceptable. Otherwise recommend
+incremental. For incremental, decide with the user, each an ADR:
+
+- **Routing:** which requests reach the old system and which the new one,
+  and where that is decided (a reverse proxy or gateway in front of both,
+  the frontend, DNS per subdomain).
+- **Data:** a shared database during the migration, or separate databases
+  with synchronisation; and how ownership of each store moves to the new
+  system, increment by increment (together with the data migration).
+- **Identity:** how a user signed in on one side stays signed in on the
+  other (shared token signing keys, a shared session store, a common
+  identity provider). This is the most often forgotten part.
+- **Frontend:** one frontend talking to both backends, or pages moving with
+  their increment.
+
+Write the result to "Migration and coexistence" in `architecture.md`.
 
 ## 5. Define the target features
 

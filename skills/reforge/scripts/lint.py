@@ -268,6 +268,8 @@ def template_for(rel: Path) -> str | None:
     if parts[0] == "phases" and len(parts) == 3:
         if parts[1] == "06-build" and re.match(r"^M\d+\.md$", name):
             return "milestone.md"
+        if parts[1] == "06-build" and re.match(r"^R\d+\.md$", name):
+            return "increment.md"
         return {"README.md": "phase-review.md", "APPROVAL.md": "approval.md",
                 "HANDOFF.md": "handoff.md", "progress.md": "progress.md",
                 "issues.md": "issues.md", "parity.md": "parity.md"}.get(name)
@@ -373,6 +375,24 @@ def section_is_empty(doc: Doc, start: int, end: int) -> bool:
     if not tables:
         return False
     return all(all(not any(c for c in row) for _, row in rows) for _, rows in tables)
+
+
+def check_tables(r: Report, doc: Doc) -> None:
+    """Rows that belong to no table: usually a blank line split a table, and every
+    row after it silently stops being part of it."""
+    i = doc.body_start
+    while i < len(doc.lines):
+        if doc.code_mask[i] or not doc.lines[i].lstrip().startswith("|"):
+            i += 1
+            continue
+        start = i
+        while i < len(doc.lines) and doc.lines[i].lstrip().startswith("|") and not doc.code_mask[i]:
+            i += 1
+        block = doc.lines[start:i]
+        if len(block) < 2 or not re.match(r"^\s*\|[\s:|-]+\|\s*$", block[1]):
+            r.error(doc.path, start + 1, "tables",
+                    f"{len(block)} table row(s) outside any table; a blank line probably split the "
+                    "table above, so these rows are not read")
 
 
 def check_placeholders(r: Report, doc: Doc) -> None:
@@ -767,6 +787,43 @@ def check_improvements(r: Report, p: Paths, docs: dict[Path, Doc],
 # --------------------------------------------------------------------------- #
 # Plan
 
+def check_increments(r: Report, path: Path, roadmap: Doc, milestones: set[str], targets: set[str]) -> None:
+    """Every target feature and every milestone in exactly one increment. A
+    section that says None. is one increment holding everything (a big bang)."""
+    sec = section(roadmap, "Increments")
+    if not sec:
+        return
+    tables = tables_in(roadmap, sec[0], sec[1])
+    if not tables:
+        return
+    feature_in: dict[str, str] = {}
+    milestone_in: dict[str, str] = {}
+    for header, rows in tables:
+        for n, row in rows:
+            rid = plain(cell(row, column(header, "ID")))
+            if not rid or "<" in rid:
+                continue
+            if not re.match(r"^R\d+$", rid):
+                r.error(path, n, "increments", f"increment id '{rid}' is not R<number>")
+            for f in split_ids(cell(row, column(header, "Features"))):
+                if f not in targets:
+                    r.error(path, n, "increments", f"{rid}: '{f}' is not a target feature")
+                elif f in feature_in:
+                    r.error(path, n, "increments", f"'{f}' is in both {feature_in[f]} and {rid}")
+                feature_in.setdefault(f, rid)
+            for m in split_ids(cell(row, column(header, "Milestones"))):
+                if m not in milestones:
+                    r.error(path, n, "increments", f"{rid}: milestone '{m}' is not in the Milestones table")
+                elif m in milestone_in:
+                    r.error(path, n, "increments", f"milestone {m} is in both {milestone_in[m]} and {rid}")
+                milestone_in.setdefault(m, rid)
+    final = roadmap.frontmatter.get("status") in ("in-review", "approved")
+    for f in sorted(targets - set(feature_in)):
+        (r.error if final else r.warn)(path, sec[0], "increments", f"target feature '{f}' is in no increment")
+    for m in sorted(milestones - set(milestone_in)):
+        (r.error if final else r.warn)(path, sec[0], "increments", f"milestone {m} is in no increment")
+
+
 def split_ids(text: str) -> list[str]:
     return [t for t in re.split(r"[,\s]+", plain(text)) if t and t not in ("-", "None", "None.")]
 
@@ -796,6 +853,9 @@ def check_plans(r: Report, p: Paths, docs: dict[Path, Doc], to_be: dict[str, Doc
         final = roadmap.frontmatter.get("status") in ("in-review", "approved")
         for name in sorted(set(to_be) - set(plans)):
             (r.error if final else r.warn)(roadmap_path, 1, "plan", f"target feature '{name}' has no plan.md")
+
+    if roadmap:
+        check_increments(r, roadmap_path, roadmap, milestones, set(to_be))
 
     # Adopted improvements per feature.
     adopted: dict[str, set[str]] = {}
@@ -937,7 +997,7 @@ PHASE_DOCS = {
     "03-plan": ["roadmap.md", "features/*/plan.md", "phases/03-plan/README.md"],
     "04-connect": ["phases/04-connect/README.md"],
     "05-platform": ["phases/05-platform/README.md"],
-    "06-build": ["phases/06-build/README.md", "phases/06-build/M*.md"],
+    "06-build": ["phases/06-build/README.md", "phases/06-build/M*.md", "phases/06-build/R*.md"],
     "07-review": ["phases/07-review/README.md", "phases/07-review/parity.md"],
 }
 
@@ -1306,6 +1366,24 @@ def check_parity(r: Report, docs_dir: Path, docs: dict[Path, Doc], to_be: dict[s
         r.error(path, 1, "parity", f"{key} has no row in the parity report")
 
 
+def check_increment_reports(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
+    build = docs_dir / "phases" / "06-build"
+    for path, doc in docs.items():
+        if path.parent != build or not re.match(r"^R\d+\.md$", path.name):
+            continue
+        if doc.frontmatter.get("status") not in ("in-review", "approved"):
+            continue
+        sec = section(doc, "Scope")
+        for header, rows in (tables_in(doc, sec[0], sec[1]) if sec else []):
+            for n, row in rows:
+                for m in split_ids(cell(row, column(header, "Milestones"))):
+                    report = docs.get(build / f"{m}.md")
+                    if not report:
+                        r.error(path, n, "increment", f"milestone {m} has no report")
+                    elif report.frontmatter.get("status") != "approved":
+                        r.error(path, n, "increment", f"milestone {m} is not accepted yet")
+
+
 def check_milestones(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
     """A milestone report in review lists every issue the plans give that milestone."""
     planned: dict[str, set[str]] = {}
@@ -1380,6 +1458,7 @@ def lint(target: Path) -> Report:
         else:
             check_structure(r, doc, tpl)
         check_placeholders(r, doc)
+        check_tables(r, doc)
         check_links(r, doc)
         check_code_refs(r, doc, p)
         if tpl in ("adr.md", "adr-index.md", "design.md"):
@@ -1406,6 +1485,7 @@ def lint(target: Path) -> Report:
     check_plans(r, p, docs, to_be)
     check_connections(r, docs_dir, docs)
     check_milestones(r, docs_dir, docs)
+    check_increment_reports(r, docs_dir, docs)
     check_parity(r, docs_dir, docs, to_be)
     check_history(r, docs_dir, docs, git_root)
     check_secrets(r, p, docs)

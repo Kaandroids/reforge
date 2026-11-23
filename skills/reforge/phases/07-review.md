@@ -1,9 +1,12 @@
 # Phase 7: Review
 
-Prove that the new system does what the old one was meant to do, plus the
-improvements the user chose; review its security as a whole; check the
-non-functional requirements; and prepare the cutover. The last approval
-hands the project over. Run the doctor first (see `SKILL.md`).
+Close the project. Every increment is live by now (Build took each one
+through its own review and go-live). Review proves across the whole system
+that it does what the old one was meant to do, plus the improvements the
+user chose; reviews its security as a whole; checks the non-functional
+requirements against production evidence; and confirms the old system no
+longer serves anything. The last approval hands the project over. Run the
+doctor first (see `SKILL.md`).
 
 Output:
 
@@ -11,8 +14,6 @@ Output:
 in the workspace:
   phases/07-review/parity.md      parity report, from templates/parity.md
   phases/07-review/README.md      review page
-in the new project:
-  docs/release/cutover.md         cutover and rollback plan, from templates/cutover.md
 ```
 
 ## 1. Start from the handoff
@@ -55,34 +56,25 @@ ask the user, recommendation first:
 
 Repeat until no row is `missing` or `failing`.
 
-## 6. Data migration rehearsal
+## 6. The old system
 
-If `architecture.md` plans a data migration, rehearse it on staging with a
-copy of the data (anonymised when it holds personal data), and record how
-long it took and how it was verified. Creating the copy and running the
-migration happen only after the user's yes.
+Check with the user that every target feature is `Live in` `new` in
+`STATUS.md` and that the old system receives no traffic any more (routing,
+logs, scheduled jobs). Whatever still runs there is listed with what keeps
+it: a feature that was dropped, a client that was not switched, a job
+nobody moved. Switching the old system off and archiving its data is the
+user's team's work; list it as an open item.
 
-## 7. Cutover plan
-
-Write `docs/release/cutover.md` in the new project from
-`templates/cutover.md`, on a branch, through a pull request like any other
-change: preconditions, steps, data migration, traffic switch, monitoring,
-rollback, communication, release notes. It stands on its own. Ask the user
-to review it.
-
-Reforge does not perform the cutover. Production is changed by the user's
-team, through CI.
-
-## 8. Write the review page
+## 7. Write the review page
 
 Write `phases/07-review/README.md` from `templates/phase-review.md`:
 
-- **What you are approving:** that the new system is ready to replace the
-  old one, as the parity report, the security review and the cutover plan
+- **What you are approving:** that the new system has replaced the old one,
+  as the parity report, the security review and the production evidence
   show.
-- **Summary:** the parity counts per result, the accepted gaps, the security
-  findings and their state, the non-functional evidence, the cutover in a
-  few lines.
+- **Summary:** the increments and their go-lives, the parity counts per
+  result, the accepted gaps, the security findings and their state, the
+  non-functional evidence, what remains of the old system.
 
 Set the documents to `in-review`, the phase to `in review`, and render the
 review page.

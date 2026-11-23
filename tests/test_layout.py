@@ -17,7 +17,7 @@ from test_lint import APPROVAL, ARCH_FIXTURE, MAP_FIXTURE, run
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "reforge" / "scripts"
 
-CONFIG = """version: 1
+CONFIG = """version: 3
 project_name: shop
 doc_language: en
 docs_dir: docs/reforge
@@ -116,6 +116,14 @@ class SeparateLayout(unittest.TestCase):
         code, err = self.gate(self.src / "src" / "OrderController.java")
         self.assertEqual(code, 2, err)
         self.assertIn("only reads", err)
+
+    def test_shell_write_to_a_source_is_blocked(self):
+        payload = {"tool_name": "Bash", "cwd": str(self.ws),
+                   "tool_input": {"command": f"echo x > {self.src}/src/OrderController.java"}}
+        res = subprocess.run([sys.executable, str(SCRIPTS / "gate.py")], env=self.env,
+                             input=json.dumps(payload), capture_output=True, text=True)
+        self.assertEqual(res.returncode, 2, res.stderr)
+        self.assertIn("source 'app'", res.stderr)
 
     def test_unregistered_files_are_free(self):
         code, err = self.gate(Path(self._tmp.name) / "elsewhere.txt")

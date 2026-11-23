@@ -15,6 +15,13 @@ Notify first, shop on top of it ([0002](../../new/docs/adr/0002-notify-first.md)
 | 1 | [notify](features/notify/plan.md) | shop depends on it | [0002](../../new/docs/adr/0002-notify-first.md) |
 | 2 | [shop](features/shop/plan.md) | core flow | [0002](../../new/docs/adr/0002-notify-first.md) |
 
+## Increments
+
+| ID | Features | Milestones | Go-live criteria | Routing change | Data steps |
+|---|---|---|---|---|---|
+| R1 | notify | M1 | notify issues merged, parity verified | /notify to the new system | none |
+| R2 | shop | M2 | shop issues merged, parity verified | /shop to the new system | copy orders |
+
 ## Milestones
 
 | ID | Milestone | Goal | Done when | Features |

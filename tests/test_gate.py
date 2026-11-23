@@ -115,6 +115,40 @@ class History(GateTest):
         self.assertAllowed(self.edit("history/0003-new.md", "draft", "final"))
 
 
+class Shell(GateTest):
+    def sh(self, command):
+        payload = {"tool_name": "Bash", "cwd": str(self.p.root), "tool_input": {"command": command}}
+        res = subprocess.run([sys.executable, str(GATE)], input=json.dumps(payload),
+                             capture_output=True, text=True)
+        return res.returncode, res.stderr
+
+    def test_writes_to_documents_are_blocked(self):
+        for cmd in ("cat > docs/reforge/features/orders/as-is.md <<'EOF'\nx\nEOF",
+                    "echo more >> docs/reforge/STATUS.md",
+                    "sed -i '' 's/a/b/' docs/reforge/STATUS.md",
+                    "python3 - <<'EOF'\nopen('docs/reforge/x.md', 'w').write('x')\nEOF",
+                    "cp /tmp/x.md docs/reforge/features/orders/as-is.md",
+                    f"tee {self.p.docs}/STATUS.md < /tmp/x"):
+            self.assertBlocked(self.sh(cmd), "Write or Edit tool")
+
+    def test_reading_and_git_pass(self):
+        for cmd in ("cat docs/reforge/STATUS.md",
+                    "grep -rn foo docs/reforge 2>/dev/null",
+                    "ls docs/reforge >/dev/null 2>&1",
+                    "git add docs/reforge && git commit -m x",
+                    f"python3 {SCRIPTS}/migrate.py . --apply",
+                    f"python3 {SCRIPTS}/render.py . 01-map",
+                    "mvn test > build.log"):
+            self.assertAllowed(self.sh(cmd))
+
+    def test_outside_any_workspace_passes(self):
+        payload = {"tool_name": "Bash", "cwd": self._tmp.name,
+                   "tool_input": {"command": "echo x > notes.md"}}
+        res = subprocess.run([sys.executable, str(GATE)], input=json.dumps(payload),
+                             capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+
 class Approval(GateTest):
     def approval(self, commit="0" * 40):
         return APPROVAL.format(commit=commit)

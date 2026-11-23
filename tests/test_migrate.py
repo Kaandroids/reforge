@@ -107,7 +107,7 @@ class Workspace(LintTest):
         self.make_v1()
         self.assertIn("1 document(s) change", self.run_migrate().stdout)
         self.run_migrate("--apply")
-        self.assertIn("version: 2", (self.p.root / ".reforge.yml").read_text())
+        self.assertIn(f"version: {migrate.FORMAT}", (self.p.root / ".reforge.yml").read_text())
         self.assertClean()
 
     def test_approval_survives_the_migration(self):
@@ -122,6 +122,29 @@ class Workspace(LintTest):
         self.run_migrate("--apply")
         self.p.edit("features/orders/as-is.md", "Trims input", "Trims and lowercases input")
         self.assertRule("approval", text="changed after phase 01-map")
+
+    def split_table(self):
+        """The first real run's bug: a blank line inside the behaviour table."""
+        self.p.edit("features/orders/as-is.md", "| B2 | Input is trimmed", "\n| B2 | Input is trimmed")
+
+    def test_split_table_is_reported(self):
+        self.split_table()
+        self.assertRule("tables", text="outside any table")
+
+    def test_split_table_is_repaired_without_voiding_the_approval(self):
+        self.split_table()
+        self.set_version(2)
+        self.p.approve("01-map")
+        self.assertIn("1 document(s) change", self.run_migrate().stdout)
+        self.run_migrate("--apply")
+        self.assertNotIn("\n\n| B2", self.p.path("features/orders/as-is.md").read_text())
+        self.assertClean()
+
+    def test_new_sections_are_added(self):
+        out = migrate.migrate_text("roadmap.md", "## Order of work\n\nx\n\n## Milestones\n\ny\n", 2)
+        self.assertIn("## Increments\n\nNone.\n\n## Milestones", out)
+        out = migrate.migrate_text("architecture.md", "## Cross-cutting concerns\n\nx\n\n## Data migration\n", 2)
+        self.assertIn("## Migration and coexistence\n\nNone.\n\n## Data migration", out)
 
     def test_newer_workspace_needs_a_newer_plugin(self):
         self.set_version(99)

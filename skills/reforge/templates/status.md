@@ -16,10 +16,12 @@
 
 ## Features
 
-<!-- Map adds the old features. Architecture adds the target features; the
+<!-- "Live in" says which system serves the feature: old, new, or both while
+     an increment is going live.
+     Map adds the old features. Architecture adds the target features; the
      feature map in architecture.md says how they relate. A cell is "-" when the
      document does not apply (an old feature has no to-be under its own name). -->
 
-| Feature | as-is | to-be | plan |
-|---|---|---|---|
-| <name> | approved | - | - |
+| Feature | as-is | to-be | plan | Increment | Live in |
+|---|---|---|---|---|---|
+| <name> | approved | - | - | - | old |

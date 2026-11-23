@@ -56,7 +56,9 @@ documentation lint (`scripts/lint.py`) checks the ones marked **(lint)**.
 
 - The review page (`phases/<phase>/README.md`) is the only document the user must
   read to approve a phase. It fits on roughly one screen and links to detail.
-- Every open question includes the agent's recommended answer.
+- Every open question includes the agent's recommended answer. A
+  recommendation says what is best on the merits, never what the old system
+  happens to do; when one option is today's behaviour, it is labelled as such.
 - On a revision round, "Changes since last review" lists every change so the user
   does not have to re-read the whole page.
 

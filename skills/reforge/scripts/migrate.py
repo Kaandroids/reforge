@@ -13,6 +13,8 @@ approved (it applies the same migration to the approved text and compares).
 Format history:
     1  as-is documents with "What it does", "Intent" and "Implicit behaviour and risks"
     2  as-is documents with "Purpose", "Expected behaviour" and "Evidence" (Reforge 0.3.0)
+    3  "Migration and coexistence" in architecture.md, "Increments" in roadmap.md;
+       tables split by a stray blank line are joined again (Reforge 0.5.0)
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ import re
 import sys
 from pathlib import Path
 
-FORMAT = 2
+FORMAT = 3
 
 
 # --------------------------------------------------------------------------- #
@@ -137,15 +139,84 @@ def as_is_1_to_2(text: str) -> str:
     return "".join(parts)
 
 
-STEPS = {1: [("features/*/as-is.md", as_is_1_to_2)]}
+# --------------------------------------------------------------------------- #
+# 2 -> 3: increments, coexistence, and tables split by a blank line
+
+def join_split_tables(text: str) -> str:
+    """Join table rows that a blank line cut off from their table. Rows count as
+    cut off when they follow a table after blank lines, have no header separator
+    of their own, and have the table's number of cells. Content is unchanged."""
+    lines = text.split("\n")
+    out: list[str] = []
+    i = 0
+    in_fence = False
+
+    def is_row(l: str) -> bool:
+        return l.lstrip().startswith("|")
+
+    def is_sep(l: str) -> bool:
+        return bool(re.match(r"^\s*\|[\s:|-]+\|\s*$", l))
+
+    def ncells(l: str) -> int:
+        return len(l.strip().strip("|").split("|"))
+
+    while i < len(lines):
+        line = lines[i]
+        if line.strip().startswith("```"):
+            in_fence = not in_fence
+        out.append(line)
+        if not in_fence and is_row(line) and i + 1 < len(lines) and not lines[i + 1].strip():
+            j = i + 1
+            while j < len(lines) and not lines[j].strip():
+                j += 1
+            orphan = (j < len(lines) and is_row(lines[j]) and not is_sep(lines[j])
+                      and not (j + 1 < len(lines) and is_sep(lines[j + 1]))
+                      and ncells(lines[j]) == ncells(line))
+            # only when the row above belongs to a real table
+            k = len(out) - 1
+            while k >= 0 and is_row(out[k]):
+                k -= 1
+            has_header = len(out) - 1 - k >= 2 and is_sep(out[k + 2]) if k + 2 < len(out) else False
+            if orphan and has_header:
+                i = j
+                continue
+        i += 1
+    return "\n".join(out)
+
+
+def add_section(text: str, title: str, before: str, body: str = "None.") -> str:
+    if re.search(rf"(?m)^## {re.escape(title)}\s*$", text):
+        return text
+    m = re.search(rf"(?m)^## {re.escape(before)}\s*$", text)
+    if not m:
+        return text
+    return text[:m.start()] + f"## {title}\n\n{body}\n\n" + text[m.start():]
+
+
+def architecture_2_to_3(text: str) -> str:
+    return add_section(text, "Migration and coexistence", "Data migration")
+
+
+def roadmap_2_to_3(text: str) -> str:
+    # "None." means one increment holding every feature: a big bang.
+    return add_section(text, "Increments", "Milestones")
+
+
+STEPS = {
+    1: [("features/*/as-is.md", as_is_1_to_2)],
+    2: [("*.md", join_split_tables), ("**/*.md", join_split_tables),
+        ("architecture.md", architecture_2_to_3), ("roadmap.md", roadmap_2_to_3)],
+}
 
 
 def migrate_text(rel: str, text: str, from_version: int, to_version: int = FORMAT) -> str:
     """The document at `rel` (relative to docs_dir) rewritten from one format to another."""
     from fnmatch import fnmatch
     for v in range(from_version, to_version):
+        done = set()
         for pattern, step in STEPS.get(v, []):
-            if fnmatch(rel, pattern):
+            if fnmatch(rel, pattern) and step not in done:
+                done.add(step)
                 text = step(text)
     return text
 

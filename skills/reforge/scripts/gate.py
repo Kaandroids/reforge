@@ -48,7 +48,7 @@ WRITES = {
     "03-plan": ["roadmap.md", "features/*/plan.md", "phases/03-plan/README.md"],
     "04-connect": ["phases/04-connect/README.md"],
     "05-platform": ["phases/05-platform/README.md"],
-    "06-build": ["phases/06-build/README.md", "phases/06-build/M*.md"],
+    "06-build": ["phases/06-build/README.md", "phases/06-build/M*.md", "phases/06-build/R*.md"],
     "07-review": ["phases/07-review/README.md", "phases/07-review/parity.md"],
 }
 
@@ -230,11 +230,81 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
                       + FREEZE_HINT.format(name=name(phase), phase=phase))
 
 
+# --------------------------------------------------------------------------- #
+# Shell commands
+
+# Operations that write files. Redirections to /dev/null and between file
+# descriptors are removed before looking.
+WRITES_SHELL = re.compile(
+    r"(?<![<>&\d])>>?(?!&)|\btee\b|\bsed\s+(-[a-zA-Z]*\s+)*-[a-zA-Z]*i|\bperl\s+-[a-zA-Z]*i|\bcp\b|\bmv\b|"
+    r"\brm\b|\btouch\b|\btruncate\b|\bdd\b|\bln\b|\binstall\b|\brsync\b|"
+    r"write_text|write_bytes|\.write\(|open\([^)]*['\"][wa+]")
+# Commands that are always fine: Reforge's own scripts, and git.
+SHELL_ALLOWED = re.compile(r"^\s*(git\b|python3?\s+\S*/scripts/(lint|render|register|migrate|doctor|leaks|intent|gate)\.py)")
+
+
+def shell_writes_protected(target: Path, command: str, cwd: Path) -> str | None:
+    """The protected place a shell command seems to write to, or None.
+
+    A heuristic, on purpose simple: a part of the command that writes anything
+    and names the workspace documents or a source (by absolute path, or by a
+    path relative to the working directory) is refused, so that documents are
+    written through Write/Edit and this gate. Reading, git and Reforge's own
+    scripts pass."""
+    p = lint.paths_of(target)
+    places = {"the Reforge documents": p.docs_dir}
+    places.update({f"the source '{n}'": d for n, d in p.sources.items()
+                   if d != p.target and d not in p.target.parents})  # a source holding the workspace: too broad
+    for part in re.split(r"&&|\|\||;|\n", command):
+        if not part.strip() or SHELL_ALLOWED.match(part):
+            continue
+        cleaned = re.sub(r"&>\s*/dev/null|\d*>\s*/dev/null|\d*>&\d+", " ", part)
+        if not WRITES_SHELL.search(cleaned):
+            continue
+        for label, place in places.items():
+            mentions = [str(place)]
+            try:
+                rel = str(place.relative_to(cwd))
+                if rel != ".":
+                    mentions.append(rel)
+            except ValueError:
+                pass
+            if any(re.search(rf"(?<![\w/.-]){re.escape(m)}(?![\w-])", cleaned) for m in mentions):
+                return label
+            # Absolute paths in the command, resolved (symlinks such as /tmp or
+            # /var on macOS), inside the protected place.
+            for token in re.findall(r"(?<![\w.-])(/[^\s'\"<>|;&()]+)", cleaned):
+                try:
+                    resolved = Path(token).resolve()
+                except (OSError, RuntimeError):
+                    continue
+                if resolved == place or place in resolved.parents:
+                    return label
+    return None
+
+
+def check_shell(data: dict) -> None:
+    command = (data.get("tool_input") or {}).get("command", "")
+    cwd = Path(data.get("cwd") or ".").resolve()
+    target = find_project(cwd)
+    candidates = [target] if target else [Path(w) for w in register.load()]
+    for ws in candidates:
+        label = shell_writes_protected(ws, command, cwd)
+        if label:
+            raise Blocked(f"this shell command seems to write to {label}. Write Reforge documents "
+                          "with the Write or Edit tool, so this gate can check them (phase order, "
+                          "approved documents, secrets); sources are read-only. Reading, git and "
+                          "Reforge's own scripts are fine in the shell.")
+
+
 def main() -> int:
     try:
         data = json.load(sys.stdin)
         tool = data.get("tool_name", "")
         inp = data.get("tool_input") or {}
+        if tool == "Bash":
+            check_shell(data)
+            return 0
         if tool not in ("Write", "Edit", "MultiEdit") or not inp.get("file_path"):
             return 0
         path = Path(inp["file_path"])

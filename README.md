@@ -70,8 +70,8 @@ check and help set up whatever else your decisions need.
 | 3 | Plan | A roadmap and, per feature, issues with acceptance criteria, agreed one feature at a time. Then milestones and issues are created in your tracker. | the plan |
 | 4 | Connect | Reforge works out which tools, logins, permissions and MCP servers the rest needs, checks them, and helps you set up what is missing. | the connections |
 | 5 | Platform | Infrastructure architecture, delivery workflow (merge policy, reviews), CI/CD, environments, infrastructure as code, observability; then the project skeleton. | the platform, with green CI |
-| 6 | Build | Milestone by milestone: a technical design, then each issue in its own worktree and pull request, reviewed by code and security reviewer subagents. | each milestone |
-| 7 | Review | Proof that every kept behaviour and chosen improvement is tested, a security review of the whole, and a cutover and rollback plan. | the release |
+| 6 | Build | Increment by increment, and in each, milestone by milestone: a technical design, then each issue in its own worktree and pull request, reviewed by code and security reviewer subagents. Each increment ends with its parity and security proof, a staging rehearsal of its data and coexistence, and a go-live plan your team carries out. | each milestone and increment |
+| 7 | Review | The close-out: every behaviour and improvement proven across the whole system, a security review of the whole, production evidence for the requirements, nothing left on the old system. | the hand-over |
 
 Every phase records its progress, so `/reforge:start` resumes an interrupted phase
 without redoing work or asking answered questions again. Every review comes
@@ -82,19 +82,22 @@ with an HTML page that renders the documents and diagrams.
 1. **The old system's intent is the spec.** It is read from the code, the
    documentation and the history. Whether the old system works does not
    matter; what it was meant to do does.
-2. **Improve, don't port.** The rewrite keeps what works, fixes defects,
+2. **Move in increments.** Features move to the new system in increments
+   while the old one keeps serving the rest, behind routing, with shared
+   identity and data designed up front. A big bang is a single increment.
+3. **Improve, don't port.** The rewrite keeps what works, fixes defects,
    finishes what was half-built and uses the new stack to do better. Every
    change of behaviour is a recorded decision; everything else must stay the
    same, and is tested.
-3. **Documentation is the product of every phase.** Nothing moves forward
+4. **Documentation is the product of every phase.** Nothing moves forward
    without a reviewed document.
-4. **Handoffs are files.** Each phase starts with a clean context and reads
+5. **Handoffs are files.** Each phase starts with a clean context and reads
    only the previous phase's handoff and the documents it points to.
-5. **Two decision records that never mix.** The history records every exchange
+6. **Two decision records that never mix.** The history records every exchange
    between the agent and you: what was found, what was proposed, what you
    said, what was decided. Project ADRs record the decisions about the new
    system and belong to the new project.
-6. **The new project stands alone.** Its code, ADRs and documents never refer
+7. **The new project stands alone.** Its code, ADRs and documents never refer
    to the Reforge workspace; you can hand it over without Reforge.
 
 ## What Reforge never does without you
@@ -104,13 +107,16 @@ with an HTML page that renders the documents and diagrams.
   while the documentation checks fail.
 - **Change the old system.** Sources are read-only; a hook blocks writes.
 - **Handle credentials.** Logins are yours; Reforge gives you the command.
+- **Write documents behind the gate's back.** Shell commands that write to
+  the documents or the sources are refused; documents go through the gate.
 - **Write secrets.** Documents name where a secret comes from, never its
   value; a hook blocks any write that would contain one, and issue texts are
   checked before they are published.
 - **Spend money or change shared settings.** Installing tools, creating
   repositories, changing repository rules, creating cloud resources and
   deploying happen only after your explicit yes. Production is deployed by CI,
-  never from your machine. The cutover is your team's.
+  never from your machine. Every go-live is your team's; you report it and
+  Reforge records it.
 - **Merge code** unless you chose automatic merging in the Platform phase.
 
 ## Layout
@@ -140,6 +146,7 @@ my-project-reforge/         the workspace, its own repository
       HANDOFF.md            what the next phase reads
       APPROVAL.md           the approval, with commit hashes
     phases/06-build/M1.md   milestone report: pull requests, which test proves which behaviour
+    phases/06-build/R1.md   increment report: parity, security, coexistence, go-live
     phases/07-review/parity.md  proof per kept behaviour and improvement
     .review/                rendered HTML review pages (ignored by git)
   .worktrees/               checkouts of the new project, one per issue (ignored by git)
@@ -147,7 +154,7 @@ my-project-next/            the new project, its own repository
   docs/adr/                 project ADRs, with their index README.md
   docs/architecture/        infrastructure (Platform)
   docs/design/              technical design per milestone (Build)
-  docs/release/cutover.md   cutover and rollback plan (Review)
+  docs/release/R1-cutover.md  go-live and rollback per increment (Build)
 ```
 
 The workspace can also live inside a single source repository, and the new

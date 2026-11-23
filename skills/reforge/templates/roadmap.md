@@ -18,6 +18,19 @@ date: <YYYY-MM-DD>
 |---|---|---|---|
 | 1 | [<feature>](features/<feature>/plan.md) | | <project ADR link> |
 
+## Increments
+
+<!-- Groups of features that go live together, in order. The old system keeps
+     serving every feature not yet live. A big bang is a single increment
+     holding every feature. Each increment lists its milestones (from the table
+     below), what must hold before it goes live, the routing change that makes
+     it live, and the data steps. Every target feature is in exactly one
+     increment; every milestone in exactly one increment. -->
+
+| ID | Features | Milestones | Go-live criteria | Routing change | Data steps |
+|---|---|---|---|---|---|
+| R1 | <feature>, <feature> | M1, M2 | | | |
+
 ## Milestones
 
 <!-- Shared by all features; these become the tracker's milestones. -->

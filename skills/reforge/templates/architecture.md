@@ -57,6 +57,19 @@ flowchart LR
 <!-- Authentication, authorization, error handling, observability, configuration,
      secrets. One short paragraph each, linking the ADR. -->
 
+## Migration and coexistence
+
+<!-- How the new system replaces the old one. Big bang: everything switches in one
+     go (one increment). Incremental: features move in increments while the old
+     system keeps serving the rest; then describe how both live side by side,
+     each part linking its ADR:
+     - Routing: which requests go to the old system and which to the new one,
+       and where that is decided (reverse proxy, gateway, frontend).
+     - Data: shared database, or separate with synchronisation; how ownership
+       of each store moves from old to new.
+     - Identity: how a user signed in on one side stays signed in on the other.
+     - Frontend: one frontend talking to both, or pages moving per increment. -->
+
 ## Data migration
 
 <!-- How existing data reaches the new stores, and the order. -->

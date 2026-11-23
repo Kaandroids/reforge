@@ -577,6 +577,44 @@ None.
 """
 
 
+class Increments(LintTest):
+    def setUp(self):
+        super().setUp()
+        self.p.add_plan()
+
+    def test_valid_increments(self):
+        self.assertClean()
+
+    def test_feature_in_two_increments(self):
+        self.p.edit("roadmap.md", "| R2 | shop |", "| R2 | shop, notify |")
+        self.assertRule("increments", text="'notify' is in both R1 and R2")
+
+    def test_feature_in_no_increment(self):
+        self.p.edit("roadmap.md", "| R2 | shop |", "| R2 | |")
+        self.assertRule("increments", text="'shop' is in no increment")
+
+    def test_unknown_milestone(self):
+        self.p.edit("roadmap.md", "| R2 | shop | M2 |", "| R2 | shop | M2, M7 |")
+        self.assertRule("increments", text="'M7'")
+
+    def test_big_bang_is_none(self):
+        text = self.p.path("roadmap.md").read_text()
+        a, b = text.index("## Increments"), text.index("## Milestones")
+        self.p.path("roadmap.md").write_text(text[:a] + "## Increments\n\nNone.\n\n" + text[b:])
+        self.assertClean()
+
+    def test_increment_report_needs_accepted_milestones(self):
+        d = self.p.path("phases/06-build")
+        d.mkdir(parents=True, exist_ok=True)
+        tpl = (HERE.parent / "skills/reforge/templates/increment.md").read_text()
+        tpl = (tpl.replace("<R1>", "R1").replace("<increment title>", "Notify").replace("<YYYY-MM-DD>", "2026-11-23")
+                  .replace("status: draft", "status: in-review")
+                  .replace("| <feature> | M1, M2 | [M1](M1.md) |", "| notify | M1 | |")
+                  .replace("| <old>#B<n> / I<n> | `<path in the new project>` | verified | |", "| mail#B1 | `t` | verified | |"))
+        (d / "R1.md").write_text(tpl)
+        self.assertRule("increment", text="milestone M1 has no report")
+
+
 class BuildPhase(LintTest):
     def setUp(self):
         super().setUp()

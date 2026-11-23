@@ -44,16 +44,33 @@ ADR.
 
 ## 3. Agree on the roadmap
 
-Propose the order of work and the milestones, from the feature
-dependencies, the migration strategy and the drivers. Typical orders put the
-foundation first (project skeleton, authentication, shared data), then
-features in dependency order, highest risk or highest value early. Offer one
-or two alternatives with what they trade.
+Propose the increments, the order of work and the milestones, from the
+feature dependencies, the migration strategy and the drivers.
+
+- **Increments** are groups of target features that go live together while
+  the old system keeps serving the rest. With a big bang, there is a single
+  increment holding every feature. Otherwise cut increments along low
+  coupling: features whose dependencies are already live (or in the same
+  increment) and whose data the increment can own. Early increments should
+  be small and low-risk, to prove the routing, data and identity setup.
+- For each increment give its milestones, what must hold before it goes
+  live, the routing change that makes it live, and the data steps.
+- **Milestones** belong to exactly one increment. Typical orders put the
+  foundation first (project skeleton, authentication, shared data), then
+  features in dependency order, highest risk or highest value early.
+
+Offer one or two alternatives with what they trade.
 
 Ask the user to choose or change it. Write `roadmap.md`, the history entry,
 and a project ADR when the order follows from a technical dependency or
-risk that developers need to know. Add every target feature's `plan` column to the
-features table in `STATUS.md` as `not started`.
+risk that developers need to know. Add every target feature to the features
+table in `STATUS.md` with `plan` `not started`, its increment, and `Live in`
+`old`.
+
+Increments need their own issues besides the features': the routing change,
+the data steps, and the coexistence tests on staging. The planners add them
+to the plan of the increment's first feature, or the roadmap names a
+feature for them.
 
 ## 4. Draft the feature plans
 
