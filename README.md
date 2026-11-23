@@ -7,9 +7,8 @@ Reforge moves a project through fixed phases. Each phase produces written
 documentation, stops at a human approval gate, and hands off to the next phase
 through files, never through conversation history.
 
-> Status: in progress. Setup, Map, Architecture and Plan, the lint, the phase
-> gate and the HTML review pages are written; Platform, Build and Review are
-> next.
+> Status: in progress. Setup, Map, Architecture, Plan and Connect are written;
+> Platform, Build and Review are next.
 
 ## Install
 
@@ -82,9 +81,10 @@ from the workspace, a source or the new project.
 | 1 | Map | subagents (mapper, map verifier) | `as-is.md` per feature: intent and behaviour, read from code and docs | user approves the map |
 | 2 | Architecture | interactive skill, designer and reviewer subagents | drivers, improvements, `to-be.md` per feature, project ADRs | user approves the architecture |
 | 3 | Plan | interactive skill, planner subagents | roadmap, `plan.md` per feature agreed one by one, project ADRs; then milestones and issues in the tracker | user approves the plan |
-| 4 | Platform | subagent | skeleton, CI/CD, environments | pipeline is green |
-| 5 | Build | subagents, one worktree per issue | code, tests | tests and parity checks pass |
-| 6 | Review | subagents (correctness, parity, security) | review findings | user merges the PR |
+| 4 | Connect | interactive skill | `connections.md`: tools, logins, permissions and MCP servers, checked by `doctor.py` | every required connection passes |
+| 5 | Platform | interactive skill, devops subagent | infrastructure architecture, delivery workflow, skeleton, CI/CD, environments, IaC, observability | pipeline is green, user approves |
+| 6 | Build | per milestone: technical design, then one worktree and pull request per issue, reviewer subagents | code, tests, design docs | each pull request reviewed and green; user approves each milestone |
+| 7 | Review | parity and security reviewer subagents | parity report, cutover and rollback plan | user approves the release |
 
 Interactive phases run in the main session because subagents cannot talk to the
 user. Every phase records its progress, so `/reforge` resumes an interrupted
@@ -154,6 +154,7 @@ skills/reforge/
   scripts/register.py           registers a workspace so the gate finds its sources and new project
   scripts/intent.py             records the user's /reforge approve, a UserPromptSubmit hook
   scripts/leaks.py              secret detection for the lint, the gate and issue bodies
+  scripts/doctor.py             checks tools, logins, permissions and MCP servers
   templates/                    document templates
 agents/                         subagents used by the phases (reforge-*)
 tests/                          lint and gate tests, fixture project

@@ -9,9 +9,10 @@
 | 1 | Map | <not started / in progress / in review / approved> | [review](phases/01-map/README.md) | | |
 | 2 | Architecture | not started | | | |
 | 3 | Plan | not started | | | |
-| 4 | Platform | not started | | | |
-| 5 | Build | not started | | | |
-| 6 | Review | not started | | | |
+| 4 | Connect | not started | | | |
+| 5 | Platform | not started | | | |
+| 6 | Build | not started | | | |
+| 7 | Review | not started | | | |
 
 ## Features
 

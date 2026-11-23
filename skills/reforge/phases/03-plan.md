@@ -116,13 +116,13 @@ Set the documents to `in-review` and the phase to `in review` in
 ## Approval
 
 Follow `phases/approval.md`, then publish. The handoff goes from Plan to
-Platform:
+Connect:
 
-- **Goal of the next phase:** the project skeleton, CI/CD and environments
-  in the new project, as `architecture.md` and its ADRs describe.
+- **Goal of the next phase:** every tool, login, permission and service the
+  remaining phases need is set up on this machine and checked.
 - **Binding decisions:** every accepted ADR, one line each.
-- **What to read:** `roadmap.md` for the order, the first milestone's
-  issues, `architecture.md` for the stack and environments.
+- **What to read:** `architecture.md` for the stack and the infrastructure
+  decisions, `roadmap.md`, the tracker settings in `.reforge.yml`.
 
 ### Publish milestones and issues
 

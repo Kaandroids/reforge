@@ -240,7 +240,9 @@ def cell(row: list[str], idx: int | None) -> str:
 
 
 def plain(text: str) -> str:
-    return re.sub(r"[`*_]", "", text).strip()
+    """A table cell without code ticks and surrounding emphasis. Underscores
+    inside a value (SMTP_PASSWORD) are kept."""
+    return text.replace("`", "").strip().strip("*_").strip()
 
 
 # --------------------------------------------------------------------------- #
@@ -256,6 +258,7 @@ def template_for(rel: Path) -> str | None:
             "architecture.md": "architecture.md",
             "improvements.md": "improvements.md",
             "roadmap.md": "roadmap.md",
+            "connections.md": "connections.md",
         }.get(name)
     if parts[0] == "history" and len(parts) == 2:
         return "history.md"
@@ -928,6 +931,10 @@ PHASE_DOCS = {
     "02-architecture": ["drivers.md", "improvements.md", "architecture.md",
                         "features/*/to-be.md", "phases/02-architecture/README.md"],
     "03-plan": ["roadmap.md", "features/*/plan.md", "phases/03-plan/README.md"],
+    "04-connect": ["phases/04-connect/README.md"],
+    "05-platform": ["phases/05-platform/README.md"],
+    "06-build": ["phases/06-build/README.md", "phases/06-build/M*.md"],
+    "07-review": ["phases/07-review/README.md", "phases/07-review/parity.md"],
 }
 
 
@@ -1167,6 +1174,27 @@ def check_secrets(r: Report, p: Paths, docs: dict[Path, Doc]) -> None:
             (r.error if hit.level == "error" else r.warn)(path, hit.line, "secrets", leaks.message(hit))
 
 
+def check_connections(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
+    import doctor
+    path = docs_dir / "connections.md"
+    doc = docs.get(path)
+    if not doc:
+        return
+    sec = section(doc, "Connections")
+    if not sec:
+        return
+    for header, rows in tables_in(doc, sec[0], sec[1]):
+        c_check, c_req = column(header, "Check"), column(header, "Required")
+        for n, row in rows:
+            spec = cell(row, c_check).strip().strip("`").strip()  # plain() would drop underscores
+            if not spec or "<" in spec:
+                continue
+            if not doctor.valid(spec):
+                r.error(path, n, "connections", f"'{spec}' is not a doctor.py check spec")
+            if plain(cell(row, c_req)).lower() not in ("yes", "no"):
+                r.error(path, n, "connections", "Required must be yes or no")
+
+
 def lint(target: Path) -> Report:
     p = paths_of(target)
     docs_dir = p.docs_dir
@@ -1224,6 +1252,7 @@ def lint(target: Path) -> Report:
     check_feature_map(r, docs_dir, docs, old, to_be)
     check_improvements(r, p, docs, behaviours, to_be)
     check_plans(r, p, docs, to_be)
+    check_connections(r, docs_dir, docs)
     check_history(r, docs_dir, docs, git_root)
     check_secrets(r, p, docs)
     check_approvals(r, p, docs, adrs, git_root)

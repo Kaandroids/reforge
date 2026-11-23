@@ -72,12 +72,18 @@ Phase files:
 | 1 | Map | `phases/01-map.md` |
 | 2 | Architecture | `phases/02-architecture.md` |
 | 3 | Plan | `phases/03-plan.md` |
-| 4 | Platform | `phases/04-platform.md` |
-| 5 | Build | `phases/05-build.md` |
-| 6 | Review | `phases/06-review.md` |
+| 4 | Connect | `phases/04-connect.md` |
+| 5 | Platform | `phases/05-platform.md` |
+| 6 | Build | `phases/06-build.md` |
+| 7 | Review | `phases/07-review.md` |
 
 If the phase file does not exist, this version of Reforge has not implemented
 that phase yet. Say so plainly, leave the state unchanged and stop.
+
+From Platform on, before acting on a phase, run
+`python3 <this skill's base directory>/scripts/doctor.py <workspace>`. If a
+required connection fails, stop and help the user restore it (see
+`phases/04-connect.md`).
 
 ## Progress and resuming
 
@@ -147,8 +153,9 @@ commands. It blocks:
 - documents of a phase whose previous phase is not approved, or whose
   approved documents changed since;
 - any write to a source: the old system is read-only;
-- code in the new project before Plan is approved (its ADR directory is
+- code in the new project before Connect is approved (its ADR directory is
   allowed from Architecture on);
+- the Connect approval while a required connection fails;
 - any change to a document of an approved phase, including the project ADRs
   its review page lists, except an accepted ADR's status line;
 - changes to a committed history entry;

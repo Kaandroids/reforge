@@ -90,8 +90,8 @@ class MapInProgress(GateTest):
         self.assertBlocked(self.write("drivers.md"), "Map phase is not approved")
         self.assertBlocked(self.write(str(self.p.root / "new/docs/adr/0001-x.md")), "Map phase is not approved")
 
-    def test_new_code_waits_for_plan(self):
-        self.assertBlocked(self.write(str(self.p.root / "new" / "App.java")), "Plan phase is not approved")
+    def test_new_code_waits_for_connect(self):
+        self.assertBlocked(self.write(str(self.p.root / "new" / "App.java")), "Connect phase is not approved")
 
     def test_status_and_handoff_are_free(self):
         self.assertAllowed(self.write("STATUS.md", "# Reforge status\n"))
@@ -250,8 +250,8 @@ class ArchitectureApproved(GateTest):
     def test_plan_opens(self):
         self.assertAllowed(self.write("features/shop/plan.md"))
 
-    def test_new_code_still_waits_for_plan(self):
-        self.assertBlocked(self.write(str(self.p.root / "new" / "App.java")), "Plan phase")
+    def test_new_code_still_waits_for_connect(self):
+        self.assertBlocked(self.write(str(self.p.root / "new" / "App.java")), "Connect phase")
 
 
 if __name__ == "__main__":

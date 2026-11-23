@@ -9,7 +9,7 @@ files. It blocks:
   - any write to the old system's sources, which are read-only;
   - documents of a phase whose previous phase is not approved;
   - project ADRs before the Map phase is approved;
-  - other files in new_code_dir before the Plan phase is approved;
+  - other files in the new project before the Connect phase is approved;
   - changes to documents of an approved phase, including the project ADRs its
     review page lists (an accepted ADR may only change its status line);
   - changes to a committed history entry;
@@ -36,8 +36,9 @@ import leaks  # noqa: E402
 import lint  # noqa: E402
 import register  # noqa: E402
 
-PHASES = ["01-map", "02-architecture", "03-plan", "04-platform", "05-build", "06-review"]
-NAMES = {"01-map": "Map", "02-architecture": "Architecture", "03-plan": "Plan"}
+PHASES = ["01-map", "02-architecture", "03-plan", "04-connect", "05-platform", "06-build", "07-review"]
+NAMES = {"01-map": "Map", "02-architecture": "Architecture", "03-plan": "Plan", "04-connect": "Connect",
+         "05-platform": "Platform", "06-build": "Build", "07-review": "Review"}
 
 # Documents written by each phase, relative to docs_dir.
 WRITES = {
@@ -45,6 +46,10 @@ WRITES = {
     "02-architecture": ["drivers.md", "improvements.md", "architecture.md",
                         "features/*/to-be.md", "phases/02-architecture/README.md"],
     "03-plan": ["roadmap.md", "features/*/plan.md", "phases/03-plan/README.md"],
+    "04-connect": ["phases/04-connect/README.md"],
+    "05-platform": ["phases/05-platform/README.md"],
+    "06-build": ["phases/06-build/README.md", "phases/06-build/M*.md"],
+    "07-review": ["phases/07-review/README.md", "phases/07-review/parity.md"],
 }
 
 
@@ -154,9 +159,9 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
                               "in the new project.")
 
     if in_new:
-        if not is_approved("03-plan"):
+        if not is_approved("04-connect"):
             raise Blocked(f"{path} is in the new project, which is built from the Platform "
-                          "phase on; the Plan phase is not approved yet.")
+                          "phase on; the Connect phase is not approved yet.")
         return
 
     if docs_dir not in path.parents:
@@ -192,6 +197,14 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
             pending = f"phase '{m.group(1)}' has no approval"
             errors = [f for f in report.findings
                       if f.level == "error" and not (f.rule == "adr" and pending in f.message)]
+            if not errors and m.group(1) == "04-connect":
+                import doctor
+                failing = [(spec, r) for spec, req in doctor.rows_from(target)
+                           for r in [doctor.check(spec)] if req and not r.ok]
+                if failing:
+                    lines = "\n".join(f"  {s}: {r.detail} -> {r.fix}" for s, r in failing[:15])
+                    raise Blocked(f"Cannot approve Connect: {len(failing)} required connection(s) "
+                                  f"fail. Set them up first.\n{lines}")
             if errors:
                 listing = "\n".join(f"  {f.path}:{f.line} [{f.rule}] {f.message}" for f in errors[:15])
                 more = f"\n  ... and {len(errors) - 15} more" if len(errors) > 15 else ""
