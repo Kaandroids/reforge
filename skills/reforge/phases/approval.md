@@ -39,7 +39,9 @@ already done (the documents' status, the commit, `APPROVAL.md`, `HANDOFF.md`,
 8. **Record the approval** as a history entry linking `APPROVAL.md` and the
    history entries of this phase's answers.
 9. **Commit** `APPROVAL.md`, `HANDOFF.md`, `STATUS.md` and the new history
-   entries.
+   entries. **Push** the workspace, and the new project when its ADRs were
+   committed and it has a remote. If a push fails, say so; the approval
+   stands, but it exists only on this disk until pushed.
 10. Tell the user the phase is approved and that `/reforge:start` starts the next
    one. Recommend starting it in a new session: the next phase reads only
    the handoff, so a clean context loses nothing.

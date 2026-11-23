@@ -51,6 +51,18 @@ Ask where the workspace goes. Options:
 
 Offer only the options that apply.
 
+Then ask where the workspace is backed up. It holds every decision and the
+whole history of the project; on one disk only, it can be lost.
+
+1. **A new private GitHub repository** `<owner>/<project>-reforge`
+   (recommended when `gh` is logged in): created with `gh repo create
+   --private` in step 6.
+2. **An existing remote** the user gives.
+3. **None for now**, after saying what is at risk. The lint keeps warning.
+
+When the workspace lives inside a source repository, it uses that
+repository's remote; ask only whether pushing there is fine.
+
 ## 3. New project
 
 Ask where the new system is built. Options:
@@ -120,7 +132,8 @@ models) and ask for a final yes. Then:
 
 1. Create the workspace and the new project folders that do not exist, and
    run `git init -b main` in each new one. Clone URL sources. Create the
-   branches chosen in step 4.
+   branches chosen in step 4. Create or add the workspace's remote chosen in
+   step 2.
 2. Write `<workspace>/.reforge.yml` from `templates/config.yml`.
 3. Under `<workspace>/<docs_dir>/` create:
 
@@ -155,7 +168,8 @@ models) and ask for a final yes. Then:
    `python3 <skill dir>/scripts/register.py <workspace>`.
 7. Run the lint; fix any setup error it reports.
 8. Ask whether to commit the setup in the workspace. Approvals refer to
-   commits, so a clean start helps. Commit only if the user agrees.
+   commits, so a clean start helps. Commit only if the user agrees, and push
+   when the workspace has a remote.
 
 Do not create anything else in the new project yet. Architecture adds its
 ADR directory; the Platform phase adds the rest.

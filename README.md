@@ -38,7 +38,8 @@ cannot start until the previous one is approved.
    - **Sources:** the old system's repositories or folders, for example a
      backend and a frontend. Local paths or git URLs. They are only read.
    - **Workspace:** where the Reforge documents live. Recommended: the folder
-     you started in.
+     you started in, backed up to a private GitHub repository: it holds every
+     decision and the whole history of the project.
    - **New project:** where the new system is built. Recommended: a new
      repository next to the workspace, standalone from the start.
    - **Branches** in the repositories Reforge commits to.

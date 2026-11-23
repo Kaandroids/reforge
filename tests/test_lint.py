@@ -126,6 +126,8 @@ class LintTest(unittest.TestCase):
 
     def assertClean(self):
         code, findings, out = self.p.lint()
+        # Test projects have no remote; the backup warning has its own tests.
+        findings = [f for f in findings if f[3] != "backup"]
         self.assertEqual(findings, [], out)
         self.assertEqual(code, 0)
 
@@ -280,6 +282,28 @@ class Secrets(LintTest):
                              capture_output=True, text=True)
         self.assertEqual(res.returncode, 1, res.stdout)
         self.assertNotIn(self.SECRET, res.stdout)
+
+
+class Backup(LintTest):
+    def warnings(self):
+        code, findings, out = self.p.lint()
+        return [f[4] for f in findings if f[3] == "backup"]
+
+    def test_no_remote(self):
+        self.assertIn("no git remote", " ".join(self.warnings()))
+
+    def test_pushed_workspace_is_quiet(self):
+        bare = self.p.root.parent / "remote.git"
+        run(["git", "init", "-q", "--bare", str(bare)], self.p.root)
+        run(["git", "remote", "add", "origin", str(bare)], self.p.root)
+        run(["git", "push", "-q", "-u", "origin", "HEAD"], self.p.root)
+        self.assertEqual(self.warnings(), [])
+        self.p.commit("later")
+        self.assertIn("1 unpushed commit", " ".join(self.warnings()))
+
+    def test_backup_is_a_warning_only(self):
+        code, findings, out = self.p.lint()
+        self.assertEqual(code, 0, out)
 
 
 class ArchitecturePhase(LintTest):

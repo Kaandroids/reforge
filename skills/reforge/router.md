@@ -62,7 +62,7 @@ Take the current phase and its status from `STATUS.md`.
 
 | Mode | Phase status | Action |
 |---|---|---|
-| `status` | any | Show the phase table and the next step, render the overview and give its link. Stop. |
+| `status` | any | Show the phase table and the next step, and any backup warning from the lint (no remote, unpushed commits). Render the overview and give its link. Stop. |
 | `approve` | in review | Follow `phases/approval.md`, with the "Approval" section of the phase file. |
 | `approve` | anything else | Say there is nothing to approve and what the current state is. Stop. |
 | `start` | not started | Run the phase file from the start. |

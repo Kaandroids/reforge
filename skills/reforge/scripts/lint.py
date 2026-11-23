@@ -1192,6 +1192,24 @@ def valid_approvals(target: Path) -> set[str]:
     return check_approvals(r, p, docs, adrs, git_root_of(target))
 
 
+def check_backup(r: Report, p: Paths) -> None:
+    """The workspace holds every decision; warn while it exists only on this disk."""
+    root = git_root_of(p.target)
+    if not root:
+        return
+    if not git(root, "remote").stdout.strip():
+        r.warn(".reforge.yml", 1, "backup",
+               "the workspace has no git remote: its history and decisions exist only on this disk")
+        return
+    upstream = git(root, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}")
+    if upstream.returncode != 0:
+        r.warn(".reforge.yml", 1, "backup", "the workspace's branch is not pushed to its remote")
+        return
+    ahead = git(root, "rev-list", "--count", "@{u}..HEAD").stdout.strip()
+    if ahead and ahead != "0":
+        r.warn(".reforge.yml", 1, "backup", f"the workspace has {ahead} unpushed commit(s)")
+
+
 def check_sources(r: Report, p: Paths) -> None:
     cfg = read_config(p.target)
     if not p.sources:
@@ -1339,6 +1357,7 @@ def lint(target: Path) -> Report:
         return r
     docs = load_docs(p)
     check_sources(r, p)
+    check_backup(r, p)
 
     old: set[str] = set()
     behaviours: dict[str, list[tuple[str, str, int]]] = {}
