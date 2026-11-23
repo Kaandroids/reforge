@@ -22,7 +22,7 @@ directory and the `features/` directory.
 2. **Feature map.** Every old feature is in "Old to new"; every `to-be.md`
    `from` list matches the map; every target feature in the map has a
    `to-be.md`.
-3. **Behaviour coverage.** Every item under "Implicit behaviour and risks" in
+3. **Behaviour coverage.** Every row under "Expected behaviour" in
    an `as-is.md` is a parity requirement or a change citing an improvement
    or ADR in the matching `to-be.md`. Every `defect`, `incomplete` or `risk`
    item has an entry in `improvements.md` with a decision.

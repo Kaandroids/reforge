@@ -56,7 +56,7 @@ flowchart LR
 ## Parity requirements
 
 <!-- Behaviour that must stay identical, and how it will be verified. Every item
-     under "Implicit behaviour and risks" in the source as-is.md files appears
+     under "Expected behaviour" in the source as-is.md files appears
      here or under "Changes from the current state". -->
 
 | Behaviour | Source | Verified by |

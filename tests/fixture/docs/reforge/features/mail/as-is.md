@@ -7,15 +7,16 @@ date: 2026-11-23
 ---
 # mail: current state
 
-## What it does
+## Purpose
 
 Handles mail.
 
-## Intent
+## Expected behaviour
 
-| Intent | Evidence | Confidence |
-|---|---|---|
-| Accept requests from signed-in users | `src/OrderController.java:2` | verified |
+| ID | Expected behaviour | Type | Evidence | State | Confidence |
+|---|---|---|---|---|---|
+| B1 | Anonymous callers get unauthorized | error | `src/MailSender.java:3` | defect | verified |
+| B2 | Input is trimmed before it is stored | rule | `src/MailSender.java:5` | works | verified |
 
 ## Diagram
 
@@ -26,30 +27,25 @@ flowchart LR
   svc -. calls .-> ext{{Other}}
 ```
 
-## Entry points
+## Evidence
+
+### Entry points
 
 | Entry point | Type | Reference | Confidence |
 |---|---|---|---|
 | POST /mail | endpoint | `src/MailSender.java:12` | verified |
 
-## Data
+### Data
 
 | Store | Access | Owner | Reference |
 |---|---|---|---|
 | mail | read / write | mail | `src/MailSender.java:20-25` |
 
-## Dependencies
+### Dependencies
 
 | Depends on | Kind | How | Reference |
 |---|---|---|---|
 | [orders](../orders/as-is.md) | feature | direct call | `src/MailSender.java:14` |
-
-## Implicit behaviour and risks
-
-| ID | Behaviour | Kind | Reference | Confidence |
-|---|---|---|---|---|
-| B1 | Returns 403 for anonymous users | defect | `src/MailSender.java:3` | verified |
-| B2 | Trims input | intended | `src/MailSender.java:5` | verified |
 
 ## Open questions
 

@@ -23,15 +23,19 @@ and scope, and the path of the document. References are
 3. **Completeness.** Search the scope yourself for entry points (routes,
    handlers, jobs, listeners, commands), data access and outgoing calls. Report
    any the document misses.
-4. **Lost behaviour.** Look in the scope for side effects, transactions,
-   configuration-driven branches and error handling the document does not
-   mention.
-5. **Secrets.** The document holds no secret value; report any as a
+4. **Missed behaviour.** Look in the scope for what the product does that
+   the document does not state: capabilities, rules, errors, side effects,
+   configuration-driven branches.
+5. **Behaviour, not code.** Every "Expected behaviour" row states what the
+   product should do, in product language. Report rows that describe how
+   the code is organised (duplication, layering, naming) instead of an
+   observable behaviour, and rows whose State does not match the evidence.
+6. **Secrets.** The document holds no secret value; report any as a
    finding, quoting only its location, never the value.
-6. **Intent.** The "Intent" section is backed by the cited documentation,
-   comments or history, and every place where the code departs from it has
-   a `defect` or `incomplete` row.
-7. **Form.** All template sections present, one diagram, at most 12 nodes,
+7. **Evidence of intent.** Each row's expectation is backed by its cited
+   documentation, UI text, validation, test or history, and every place where
+   the code departs from it has a `defect` or `incomplete` state.
+8. **Form.** All template sections present, one diagram, at most 12 nodes,
    shapes per the conventions.
 
 Use Bash only to read and search. Never run the system, its tests or its
@@ -41,8 +45,8 @@ build.
 
 Return a list of findings, most serious first. For each:
 
-- **Kind:** wrong reference, wrong claim, overstated confidence, missing,
-  intent, form.
+- **Kind:** wrong reference, wrong claim, wrong state, overstated
+  confidence, missing behaviour, code instead of behaviour, form.
 - **Where:** the section of the document, and the code `path:line`.
 - **What:** what the document says and what the code shows.
 - **Fix:** the corrected text or the row to add.

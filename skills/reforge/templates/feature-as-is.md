@@ -7,20 +7,34 @@ date: <YYYY-MM-DD>
 ---
 # <Feature>: current state
 
-## What it does
+## Purpose
 
-<!-- Behaviour from the user's or caller's point of view, in a few lines. -->
+<!-- What this feature is for and who uses it, in a few lines of product
+     language. No implementation details. -->
 
-## Intent
+## Expected behaviour
 
-<!-- What the feature is meant to do, and the evidence for it: documentation,
-     names, comments, commit messages, tests, UI texts. Where the code does not
-     do what was intended, say so here and add a behaviour row of kind defect
-     or incomplete. -->
+<!-- What the product is meant to do, one statement per row, written as the
+     product should behave ("A user can ...", "A free account may create at most
+     ...", "An unknown letter returns not found"), not as the code is built.
+     This table is the specification of the rewrite: every later phase decides,
+     plans and tests against these rows.
 
-| Intent | Evidence | Confidence |
-|---|---|---|
-| | `README.md:12`, commit `abc1234`, `path/File.java:42` | verified |
+     ID: B1, B2, ... unique in this document. Other documents cite a row as
+     <feature>#B<n>, for example letters#B3.
+     Type: capability (who can do what), rule (limits, validation, permissions,
+     defaults), error (what the user or caller gets when something goes wrong),
+     side effect (emails, quotas, audit, events).
+     Evidence: where the expectation comes from (documentation, UI text, API,
+     validation, error message, test, commit) and where the code handles it.
+     State, how the code does against the expectation: works, defect (does it
+     wrong), incomplete (half-built), risk (works, but can fail: data loss,
+     security, races), unclear (cannot tell). Describe, do not decide: keeping or
+     fixing is decided in Architecture. -->
+
+| ID | Expected behaviour | Type | Evidence | State | Confidence |
+|---|---|---|---|---|---|
+| B1 | | capability / rule / error / side effect | `<source>/path/File.java:42` | works / defect / incomplete / risk / unclear | verified |
 
 ## Diagram
 
@@ -30,15 +44,20 @@ date: <YYYY-MM-DD>
 flowchart LR
 ```
 
-## Entry points
+## Evidence
 
-<!-- Endpoints, scheduled jobs, event listeners. -->
+<!-- The technical facts the behaviour was read from. Supporting material for
+     the rows above, not findings of their own. -->
+
+### Entry points
+
+<!-- Endpoints, pages, scheduled jobs, event listeners. -->
 
 | Entry point | Type | Reference | Confidence |
 |---|---|---|---|
-| | | `path/File.java:42` | verified |
+| | | `<source>/path/File.java:42` | verified |
 
-## Data
+### Data
 
 <!-- Tables or collections this feature reads and writes, and which feature owns them. -->
 
@@ -46,27 +65,13 @@ flowchart LR
 |---|---|---|---|
 | | read / write | | |
 
-## Dependencies
+### Dependencies
 
 <!-- Other features and external systems, with the direction of the call. -->
 
 | Depends on | Kind | How | Reference |
 |---|---|---|---|
 | | feature / external | | |
-
-## Implicit behaviour and risks
-
-<!-- Side effects, ordering assumptions, config-driven behaviour, anything a rewrite
-     could silently lose, and anything that looks wrong. Describe, do not decide:
-     whether to keep or improve it is decided in Architecture.
-     ID: B1, B2, ... unique in this document. Other documents cite a row as
-     <feature>#B<n>, for example auth#B3.
-     Kind: intended (looks deliberate), defect (looks wrong), incomplete
-     (half-finished), risk (security, data integrity, reliability), unclear. -->
-
-| ID | Behaviour | Kind | Reference | Confidence |
-|---|---|---|---|---|
-| B1 | | intended / defect / incomplete / risk / unclear | `path/File.java:42` | verified |
 
 ## Open questions
 

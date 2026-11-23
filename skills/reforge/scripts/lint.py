@@ -22,7 +22,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES = SKILL_DIR / "templates"
 
 GENERIC_STATUS = {"draft", "in-review", "approved"}
-KINDS = {"intended", "defect", "incomplete", "risk", "unclear"}
+STATES = {"works", "defect", "incomplete", "risk", "unclear"}
 NEEDS_DECISION = {"defect", "incomplete", "risk"}
 IMPROVEMENT_KINDS = {"fix", "complete", "harden", "enhance", "modernize"}
 DECISIONS = {"adopt", "keep", "later", "reject"}
@@ -499,13 +499,13 @@ def check_diagrams(r: Report, doc: Doc, require_one: bool, strict_size: bool) ->
 # Feature documents
 
 def behaviour_rows(doc: Doc):
-    """[(line, id, kind)] from the 'Implicit behaviour and risks' table."""
-    sec = section(doc, "Implicit behaviour and risks")
+    """[(line, id, state)] from the 'Expected behaviour' table."""
+    sec = section(doc, "Expected behaviour")
     if not sec:
         return None
     out = []
     for header, rows in tables_in(doc, sec[0], sec[1]):
-        id_col, kind_col = column(header, "ID"), column(header, "Kind")
+        id_col, kind_col = column(header, "ID"), column(header, "State")
         if id_col is None or kind_col is None:
             return None
         for n, row in rows:
@@ -518,12 +518,12 @@ def behaviour_rows(doc: Doc):
 def check_as_is(r: Report, doc: Doc) -> list[tuple[str, str, int]]:
     """Returns [(behaviour id, kind, line)]."""
     rows = behaviour_rows(doc)
-    sec = section(doc, "Implicit behaviour and risks")
+    sec = section(doc, "Expected behaviour")
     if rows is None:
         if sec and not section_is_empty(doc, sec[0], sec[1]) and \
                 "None." not in "\n".join(doc.lines[sec[0]:sec[1]]):
             r.error(doc.path, sec[0], "behaviour",
-                    "'Implicit behaviour and risks' needs a table with ID and Kind columns")
+                    "'Expected behaviour' needs a table with ID and State columns")
         return []
     seen = set()
     result = []
@@ -534,9 +534,9 @@ def check_as_is(r: Report, doc: Doc) -> list[tuple[str, str, int]]:
         if bid in seen:
             r.error(doc.path, n, "behaviour", f"behaviour id {bid} is used twice")
         seen.add(bid)
-        if kind not in KINDS:
+        if kind not in STATES:
             r.error(doc.path, n, "behaviour",
-                    f"{bid}: kind '{kind}' is not one of {', '.join(sorted(KINDS))}")
+                    f"{bid}: state '{kind}' is not one of {', '.join(sorted(STATES))}")
         result.append((bid, kind, n))
     return result
 

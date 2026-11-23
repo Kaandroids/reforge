@@ -58,11 +58,10 @@ anything.
 
 Build `improvements.md`. Collect candidates from two sources:
 
-1. **The map.** Every row of kind `defect`, `incomplete`, `risk` or `unclear`
-   under "Implicit behaviour and risks" in the `as-is.md` files, and every
-   defect or risk the Map review page names. Cite each by its row id,
-   `<feature>#B<n>`, in the Source column. If an `as-is.md` has no kind
-   column, classify its items yourself.
+1. **The map.** Every "Expected behaviour" row in the `as-is.md` files whose
+   State is `defect`, `incomplete`, `risk` or `unclear`, and every defect or
+   risk the Map review page names. Cite each by its row id,
+   `<feature>#B<n>`, in the Source column.
 2. **Your own proposals.** What a good system of this kind, on the target
    stack, has and the old one lacks, as far as the drivers call for it: a
    consistent error model, input validation, authorization checks, rate

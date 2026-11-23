@@ -96,10 +96,13 @@ extra verification round per feature; whatever is still unsettled goes to
 
 Write `phases/01-map/README.md` from `templates/phase-review.md`:
 
-- **What you are approving:** that the feature documents describe the existing
-  system correctly and completely enough to design the rewrite from.
-- **Summary:** the findings themselves: stack, size, features, the riskiest
-  implicit behaviour, the biggest unknowns.
+- **What you are approving:** that the feature documents describe what the
+  product is meant to do, correctly and completely enough to design the
+  rewrite from.
+- **Summary:** in product language: what the product does for whom, its
+  features, what does not work as intended (defects, half-built
+  capabilities, risks users would notice), and the biggest unknowns. Then,
+  briefly, the stack and size. Not how the old code is organised.
 - **System diagram:** every feature and the dependencies between them, plus
   shared data stores and external systems. Same shapes as in `conventions.md`.
 - **Features:** one row per feature, linking to its `as-is.md`, with its

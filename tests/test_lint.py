@@ -148,7 +148,7 @@ class MapPhase(LintTest):
 
     def test_empty_section(self):
         self.p.edit("features/orders/as-is.md", "Handles orders.", "<!-- nothing -->")
-        self.assertRule("empty-section", text="What it does")
+        self.assertRule("empty-section", text="Purpose")
 
     def test_empty_table_counts_as_empty(self):
         self.p.edit("features/orders/as-is.md",
@@ -181,8 +181,8 @@ class MapPhase(LintTest):
         self.assertClean()
 
     def test_two_diagrams(self):
-        self.p.edit("features/orders/as-is.md", "## Entry points",
-                    "```mermaid\nflowchart LR\n  a --> b\n```\n\n## Entry points")
+        self.p.edit("features/orders/as-is.md", "## Open questions",
+                    "```mermaid\nflowchart LR\n  a --> b\n```\n\n## Open questions")
         self.assertRule("diagram", text="exactly one")
 
     def test_too_many_nodes(self):
@@ -190,17 +190,17 @@ class MapPhase(LintTest):
         self.p.edit("features/orders/as-is.md", "  api([POST /orders]) --> svc[Service]", edges)
         self.assertRule("diagram", text="17 nodes")
 
-    def test_bad_kind(self):
+    def test_bad_state(self):
         self.p.edit("features/orders/as-is.md", "| defect |", "| bug |")
-        self.assertRule("behaviour", text="kind 'bug'")
+        self.assertRule("behaviour", text="state 'bug'")
 
     def test_duplicate_behaviour_id(self):
         self.p.edit("features/orders/as-is.md", "| B2 |", "| B1 |")
         self.assertRule("behaviour", text="used twice")
 
-    def test_behaviour_table_without_kind(self):
-        self.p.edit("features/orders/as-is.md", "| ID | Behaviour | Kind |", "| ID | Behaviour | Type |")
-        self.assertRule("behaviour", text="ID and Kind")
+    def test_behaviour_table_without_state(self):
+        self.p.edit("features/orders/as-is.md", "| Evidence | State |", "| Evidence | Status |")
+        self.assertRule("behaviour", text="ID and State")
 
     def test_history_gap(self):
         self.p.path("history/0002-feature-list.md").rename(self.p.path("history/0004-feature-list.md"))

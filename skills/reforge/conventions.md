@@ -120,9 +120,11 @@ Reforge keeps two kinds of decision records, and they never mix.
 ## Improvements
 
 - Map describes and classifies; it does not decide whether to keep or fix.
-  Every row in an `as-is.md` "Implicit behaviour and risks" table has an id
-  (`B1`, `B2`, ...) and a kind: `intended`, `defect`, `incomplete`, `risk`
-  or `unclear`. **(lint)** Other documents cite a row as `<feature>#B<n>`.
+  Every row in an `as-is.md` "Expected behaviour" table states what the
+  product is meant to do, in product language, and has an id (`B1`, `B2`,
+  ...) and a state saying how the code does against it: `works`, `defect`,
+  `incomplete`, `risk` or `unclear`. How the old code is organised is not a
+  finding. **(lint)** Other documents cite a row as `<feature>#B<n>`.
 - `improvements.md` lists every keep, fix or improve decision. Every
   `defect`, `incomplete` and `risk` row is cited in its Source column, with a
   decision. **(lint)** Every decided row links its history entry; `adopt`
