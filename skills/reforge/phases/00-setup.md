@@ -15,9 +15,14 @@ any other answer. Write nothing until step 6.
 
 ## 1. Sources
 
-Start from the path `/reforge` was given, or the current directory. If it is
-a git repository, propose it as the first source and show its remote and
-branch.
+Start from the path `/reforge` was given, or the current directory, and look
+at what it is:
+
+- **An empty or new folder** (no code, no git history of its own): the user
+  most likely means it as the workspace. Say so, and ask for the sources.
+- **A repository or folder with code:** propose it as the first source and
+  show its remote and branch.
+- **Anything else** (a folder with unrelated files): ask what it is for.
 
 Ask whether the old system has more parts: a frontend and a backend in
 separate repositories, shared libraries, a documentation folder. For each
@@ -35,19 +40,23 @@ the lint can warn when it moves after mapping. Never change a source.
 
 Ask where the workspace goes. Options:
 
-1. **A new folder next to the sources** (recommended):
+1. **The folder `/reforge` was started in**, when it is empty (recommended
+   then): it becomes the workspace and its own git repository.
+2. **A new folder next to the sources** (recommended otherwise):
    `<parent of the first source>/<project>-reforge`, its own git repository.
    No source repository is touched.
-2. **Inside the first source repository**, under `docs/reforge`. Only
+3. **Inside the first source repository**, under `docs/reforge`. Only
    sensible with a single source; Reforge then commits into that repository.
-3. **Another path** the user gives.
+4. **Another path** the user gives.
+
+Offer only the options that apply.
 
 ## 3. New project
 
 Ask where the new system is built. Options:
 
 1. **A new folder next to the workspace** (recommended):
-   `<parent>/<project>-next`, its own git repository. It is standalone from
+   `<parent of the workspace>/<project>-next`, its own git repository. It is standalone from
    the start; nothing has to be exported later.
 2. **An existing repository** the user names, for example an empty one
    already created on GitHub and cloned.
