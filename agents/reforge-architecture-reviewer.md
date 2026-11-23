@@ -10,7 +10,8 @@ requirements nothing answers. You change no files.
 
 ## Inputs
 
-The project path and the paths of `drivers.md`, `architecture.md`, the `adr/`
+The project path and the paths of `drivers.md`, `improvements.md`,
+`architecture.md`, the `adr/`
 directory and the `features/` directory.
 
 ## Checks
@@ -22,14 +23,18 @@ directory and the `features/` directory.
    `from` list matches the map; every target feature in the map has a
    `to-be.md`.
 3. **Behaviour coverage.** Every item under "Implicit behaviour and risks" in
-   an `as-is.md` is a parity requirement or a stated change in the matching
-   `to-be.md`.
-4. **Decisions.** No `to-be.md` contradicts an ADR. No two ADRs contradict
+   an `as-is.md` is a parity requirement or a change citing an improvement
+   or ADR in the matching `to-be.md`. Every `defect`, `incomplete` or `risk`
+   item has an entry in `improvements.md` with a decision.
+4. **Improvements.** Every `adopt` item appears in the `to-be.md` of each
+   feature it lists. No `to-be.md` changes behaviour without an improvement
+   or ADR behind it. Every adopted breaking change has a compatibility note.
+5. **Decisions.** No `to-be.md` contradicts an ADR. No two ADRs contradict
    each other. Every boundary change and every dropped item has an ADR.
-5. **Drivers.** Every driver is served by at least one ADR or stated design
+6. **Drivers.** Every driver is served by at least one ADR or stated design
    choice. Report drivers nothing answers and design choices no driver
    justifies (complexity without a reason).
-6. **Form.** Template sections present, one diagram per document, at most 12
+7. **Form.** Template sections present, one diagram per document, at most 12
    nodes, every `to-be.md` links at least one ADR.
 
 Use Bash only to read and search.
@@ -37,6 +42,7 @@ Use Bash only to read and search.
 ## Report
 
 Findings, most serious first. For each: the kind (lost behaviour, coverage,
-contradiction, unanswered driver, unjustified complexity, form), where
+undecided finding, unrecorded change, contradiction, unanswered driver,
+unjustified complexity, form), where
 (document and section), what is wrong, and the fix or the decision the user
 has to make. End with the number of findings, or "No findings".

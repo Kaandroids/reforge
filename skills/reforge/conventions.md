@@ -10,8 +10,11 @@ documentation lint checks the ones marked **(lint)**.
   it is not removed. **(lint)**
 - **One fact, one place.** A piece of information lives in exactly one document.
   Other documents link to it instead of repeating it.
-- **Frontmatter is required.** Every document has a `status` field:
-  `draft`, `in-review` or `approved`. **(lint)**
+- **Frontmatter is required** when the template has one. Its `status` is
+  `draft`, `in-review` or `approved`; ADRs, approvals and the log use the
+  values their templates list. **(lint)**
+- **No placeholders left.** Template placeholders such as `<name>` are
+  replaced. **(lint)**
 - **Links resolve.** Relative links point to existing files. **(lint)**
 
 ## Evidence
@@ -49,7 +52,9 @@ documentation lint checks the ones marked **(lint)**.
 - Write an ADR when at least one of these is true:
   - the decision is expensive to reverse;
   - it affects more than one feature;
-  - the user chose between alternatives.
+  - the user chose between design alternatives. Keep, fix or improve choices
+    are recorded in `improvements.md` instead, unless one of the other two
+    criteria applies.
 - One decision per ADR.
 - An agent writes an ADR as `proposed`. It becomes `accepted` when the user
   approves the phase that introduced it.
@@ -60,6 +65,36 @@ documentation lint checks the ones marked **(lint)**.
 - Every ADR cites the drivers (`D1`, ...) it serves.
 - Accepted ADRs are binding for build and review agents. Code that contradicts an
   accepted ADR is a review finding.
+
+## Decision log
+
+- `log.md` is the chronological record of the work between the agent and
+  the user: what was found, what was proposed, what the user said, what was
+  decided. Every question asked of the user produces an entry.
+- It is append-only: committed entries are never edited. **(lint)** Entries
+  are numbered `L001`, `L002`, ... without gaps. **(lint)** A changed
+  decision is a new entry with `Supersedes`.
+- Every `L0NN` cited anywhere exists in the log. **(lint)**
+- The log records that a decision was made and links to where it lives. It
+  does not replace ADRs or `improvements.md`: the reasoning and consequences
+  stay there.
+- Every ADR and every decided improvement links the log entry it came from.
+
+## Improvements
+
+- Map describes and classifies; it does not decide whether to keep or fix.
+  Every row in an `as-is.md` "Implicit behaviour and risks" table has an id
+  (`B1`, `B2`, ...) and a kind: `intended`, `defect`, `incomplete`, `risk`
+  or `unclear`. **(lint)** Other documents cite a row as `<feature>#B<n>`.
+- `improvements.md` is the one place where keeping, fixing or improving is
+  decided. Every `defect`, `incomplete` and `risk` row is cited in its
+  Source column, with a decision. **(lint)**
+- Every behaviour row of every `as-is.md` is cited in a `to-be.md` (parity
+  requirement or change) or under "Dropped" in `architecture.md`. **(lint)**
+- A `to-be.md` changes behaviour only by citing an improvement id or an ADR.
+  Everything else is a parity requirement.
+- An improvement needs an ADR only when it is expensive to reverse or
+  affects more than one feature.
 
 ## Feature map
 

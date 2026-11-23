@@ -81,4 +81,12 @@ that phase yet. Say so plainly, leave the state unchanged and stop.
 - Write documents under `docs_dir` and new code under `new_code_dir`. Never
   modify the existing system's code.
 - Update `STATUS.md` whenever a phase changes status.
+- Keep the decision log, `<docs_dir>/log.md` (from `templates/log.md`).
+  Append an entry, before moving on, every time you ask the user something
+  and get an answer, the user corrects or overrides you, or a phase changes
+  status. Say what you found, what you proposed, what the user said and what
+  was decided, and link the ADR, improvement or document it went into. Never
+  edit an earlier entry; a changed decision is a new entry that supersedes it.
+  If the log is missing in a project set up by an earlier Reforge version,
+  create it and make the first entry say that earlier phases predate it.
 - Never mark a phase approved yourself. Only `/reforge approve` does that.

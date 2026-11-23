@@ -30,6 +30,10 @@ template first.
   boundaries, ordering, retries, caching, side effects (emails, events, audit
   rows), validation, defaults, behaviour switched by configuration or feature
   flags, error mapping, time zones, rounding.
+- Also record what looks wrong or unfinished: defects, half-built features,
+  missing checks, security and data integrity risks. Give each row of the
+  "Implicit behaviour and risks" table an id (`B1`, `B2`, ...) and a kind. Describe them; do not propose fixes.
+  Whether to keep or improve each one is decided in the Architecture phase.
 - Follow the template exactly. Keep every section; a section with nothing in
   it contains `None.`. Exactly one Mermaid diagram, at most 12 nodes, with the
   shapes from the conventions.

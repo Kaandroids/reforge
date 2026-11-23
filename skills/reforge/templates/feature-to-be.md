@@ -37,11 +37,13 @@ flowchart LR
 
 ## Changes from the current state
 
-<!-- What changes and why, citing drivers and ADRs. Link to as-is.md instead of restating it. -->
+<!-- What changes and why. Link to as-is.md instead of restating it. Source is
+     the as-is row (<old>#B<n>) when there is one; Reason cites the improvement
+     id (I3) or ADR that decided the change. -->
 
-| Area | Current | Target | Reason |
-|---|---|---|---|
-| | | | |
+| Area | Current | Target | Source | Reason |
+|---|---|---|---|---|
+| | | | <old>#B<n> | I<n> / ADR NNNN |
 
 ## Interfaces
 
@@ -59,6 +61,6 @@ flowchart LR
 
 | Behaviour | Source | Verified by |
 |---|---|---|
-| | [<old>](../<old>/as-is.md) | characterization test / contract test / manual check |
+| | <old>#B<n> | characterization test / contract test / manual check |
 
 ## Open questions

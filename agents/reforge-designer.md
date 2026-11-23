@@ -11,7 +11,8 @@ feature and to make sure nothing the old system did is silently lost.
 ## Inputs
 
 The project path, the document language, the feature name, its `from` list
-and scope, and the paths of `drivers.md`, `architecture.md`, the relevant
+and scope, and the paths of `drivers.md`, `improvements.md`,
+`architecture.md`, the relevant
 ADRs, the source `as-is.md` files, the template, the conventions file and the
 document to write. Read the conventions and the template first, then the ADRs
 and `architecture.md`, then the source `as-is.md` files.
@@ -24,10 +25,16 @@ and `architecture.md`, then the source `as-is.md` files.
 - Do not copy the old design. Design what the drivers and ADRs call for, and
   say in "Changes from the current state" what differs and why, citing driver
   ids and ADRs.
-- Keep the behaviour. Every entry point the feature map assigns to you is in
-  "Origin" and "Interfaces". Every item under "Implicit behaviour and risks"
-  in the source `as-is.md` files is either a parity requirement with how it
-  will be verified, or a deliberate change with its reason.
+- Build in every improvement adopted for your feature, citing its id
+  (`I3`) in "Changes from the current state". Do not add improvements that
+  are not in `improvements.md`; propose them in your report instead.
+- Keep the rest of the behaviour. Every entry point the feature map assigns
+  to you is in "Origin" and "Interfaces". Every item under "Implicit
+  behaviour and risks" in the source `as-is.md` files is either a parity
+  requirement with how it will be verified, or a change citing the
+  improvement id or ADR that decided it. Cite each row by its id,
+  `<feature>#B<n>`, in the Source column. Items decided `keep` are parity
+  requirements even when they look wrong.
 - Link to `as-is.md` instead of restating it.
 - Follow the template exactly; empty sections contain `None.`. One Mermaid
   diagram, at most 12 nodes, same shapes as the as-is diagrams.

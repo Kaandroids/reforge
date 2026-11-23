@@ -48,6 +48,7 @@ Under `<target>/<docs_dir>/`:
 
 ```
 STATUS.md          from templates/status.md
+log.md             from templates/log.md; first entry records the chosen settings
 adr/README.md      from templates/adr-index.md, with no ADR rows
 features/          empty, add .gitkeep
 phases/            empty, add .gitkeep

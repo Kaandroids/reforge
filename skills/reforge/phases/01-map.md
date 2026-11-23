@@ -87,8 +87,11 @@ Write `phases/01-map/README.md` from `templates/phase-review.md`:
 - **Features:** one row per feature, linking to its `as-is.md`, with its
   lowest confidence label.
 - **Decisions:** Map proposes no ADRs; write `None.`
-- **Questions for you:** questions only the user can answer (intended
-  behaviour, unused code, business rules), each with a recommendation.
+- **Questions for you:** questions about facts only the user can answer
+  (is this behaviour intended, is this code used, what is the business rule),
+  each with a recommendation. Do not ask whether to keep or fix something:
+  that is decided in Architecture, where all improvements are weighed
+  together. A defect or risk goes in the summary, not in a question.
 - **Not verified:** every `inferred` or `unknown` item, collected from the
   feature documents, with what would verify it.
 - **Out of scope:** shared infrastructure and anything deliberately skipped.
@@ -112,5 +115,7 @@ Architecture. In it, state:
   decisions that shape them.
 - **Binding decisions:** the user's answers from `APPROVAL.md`.
 - **Open items:** everything from "Not verified" that is still open.
+- **Constraints:** the defects, incomplete features and risks found, by
+  reference to the feature documents, as input for the improvements step.
 - **What to read:** the system diagram on the review page, then each feature's
   `as-is.md`.

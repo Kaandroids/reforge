@@ -42,15 +42,18 @@ saves the answers in `.reforge.yml` at the project root:
 
 1. **The old system is the spec.** Behaviour parity is verified with
    characterization tests, not assumed.
-2. **Behaviour is kept, structure is not.** The target structure follows from
-   the requirements and the chosen stack; the feature map traces every old
-   entry point to its new home or to a recorded decision to drop it.
+2. **Improve, don't port.** The rewrite keeps what works, fixes defects,
+   finishes what was half-built and uses the new stack to do better. Every
+   change of behaviour is a recorded decision; everything else is parity.
+   The target structure follows from the requirements and the stack, and the
+   feature map traces every old entry point to its new home.
 3. **Documentation is the product of every phase.** Nothing moves forward
    without a reviewed document.
 4. **Handoffs are files.** Each phase starts with a clean context and reads only
    the previous phase's handoff and the documents it points to.
-5. **Decisions are recorded.** Every significant choice becomes an ADR,
-   including answers the user gives during interactive phases.
+5. **Decisions are recorded.** Every exchange with the user is logged in
+   `log.md`: what the agent found, what it proposed, what the user said and
+   what was decided. Significant design choices also become ADRs.
 6. **Gates are enforced by hooks.** Approval is a file with a commit hash, and a
    hook blocks the next phase without it.
 
@@ -75,7 +78,9 @@ user.
 new/                        the rewritten system (new_code_dir)
 docs/reforge/               (docs_dir)
   STATUS.md                 current phase and approvals
+  log.md                    decision log: found, proposed, user said, decided
   drivers.md                requirements the design answers to (Architecture)
+  improvements.md           what is fixed, improved or kept on purpose (Architecture)
   architecture.md           target system and old-to-new feature map (Architecture)
   adr/
     README.md               index of all ADRs

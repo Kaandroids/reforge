@@ -5,10 +5,12 @@ file says what its handoff contains.
 
 1. **Collect answers.** If the review page has questions the user has not
    answered in this conversation, ask them now, one question per item, with
-   the recommendation from the review page as the first option.
+   the recommendation from the review page as the first option. Log each
+   answer.
 2. **Apply the answers.** Update the documents the answers affect. An answer
-   that chooses between alternatives becomes an ADR (`templates/adr.md`,
-   status `proposed`, listed in `adr/README.md`).
+   that meets the ADR criteria in `conventions.md` becomes an ADR
+   (`templates/adr.md`, status `proposed`, listed in `adr/README.md`,
+   linking its log entry).
 3. **Mark the documents approved.** Set `status: approved` on the review page,
    on every document the phase produced, and on every ADR it proposed
    (`accepted`).
@@ -22,7 +24,9 @@ file says what its handoff contains.
    phase file describes.
 7. **Update `STATUS.md`:** the phase is `approved` with its date and commit
    hash; the current phase is the next one, `not started`.
-8. **Commit** `APPROVAL.md`, `HANDOFF.md` and `STATUS.md`.
-9. Tell the user the phase is approved and that `/reforge` starts the next
+8. **Log the approval:** append an entry linking `APPROVAL.md` and the log
+   entries of this phase's answers.
+9. **Commit** `APPROVAL.md`, `HANDOFF.md`, `STATUS.md` and `log.md`.
+10. Tell the user the phase is approved and that `/reforge` starts the next
    one. Recommend starting it in a new session: the next phase reads only
    the handoff, so a clean context loses nothing.

@@ -1,9 +1,11 @@
 # Phase 2: Architecture
 
-Design the target system. The old system's structure is evidence, not a
-blueprint: the target structure follows from the user's requirements and the
-chosen stack, and every significant choice is recorded with its reason. What
-must not change is the behaviour, unless the user decides otherwise.
+Design the target system. The rewrite is not a port: it keeps what the old
+system does right, fixes what it does wrong, finishes what it left
+half-built, and uses the new stack to do better. The old structure is
+evidence, not a blueprint: the target structure follows from the user's
+requirements and the chosen stack. Every change of behaviour is a decision
+the user makes, and every significant choice is recorded with its reason.
 
 This phase is interactive and runs in the main session.
 
@@ -11,6 +13,7 @@ Output, under `<docs_dir>`:
 
 ```
 drivers.md                       requirements the design answers to, from templates/drivers.md
+improvements.md                  what is fixed, improved or kept, from templates/improvements.md
 architecture.md                  target system overview and feature map, from templates/architecture.md
 adr/NNNN-<slug>.md               one per decision, from templates/adr.md
 features/<feature>/to-be.md      one per target feature, from templates/feature-to-be.md
@@ -45,7 +48,45 @@ Write them to `drivers.md`, each with an id (`D1`, `D2`, ...) and its source:
 the user, or an `as-is.md` finding. Show the list and let the user correct it
 before designing anything.
 
-## 3. Decide the system shape
+## 3. Choose the improvements
+
+Build `improvements.md`. Collect candidates from two sources:
+
+1. **The map.** Every row of kind `defect`, `incomplete`, `risk` or `unclear`
+   under "Implicit behaviour and risks" in the `as-is.md` files, and every
+   defect or risk the Map review page names. Cite each by its row id,
+   `<feature>#B<n>`, in the Source column. If an `as-is.md` has no kind
+   column, classify its items yourself.
+2. **Your own proposals.** What a good system of this kind, on the target
+   stack, has and the old one lacks, as far as the drivers call for it: a
+   consistent error model, input validation, authorization checks, rate
+   limits, idempotency, transactions and concurrency control, automated tests,
+   observability, API documentation, security headers, secrets handling,
+   accessibility of user-facing output. Also user-facing enhancements the map
+   suggests (a feature that is almost there, a limit that is missing). Do not
+   pad the list: every proposal names the driver or finding behind it.
+
+For each candidate, give the options (keep as is, minimal fix, fuller
+improvement), the effort, whether it is a breaking change for clients such as
+a frontend or API consumers, and your recommendation.
+
+Present them to the user grouped by kind, a few at a time, with the
+recommendation first. Ask about each item from the map individually. Your own
+proposals may be offered as a multi-select list per group. Record every
+decision: `adopt`, `keep`, `later` or `reject`.
+
+- `keep` makes the old behaviour a parity requirement, even when it looks
+  wrong. Clients may depend on it.
+- An adopted breaking change needs a compatibility note: who must change and
+  when, in the migration strategy decided next.
+- An improvement gets an ADR only when it also meets the other ADR criteria
+  in `conventions.md` (expensive to reverse, or more than one feature).
+  `improvements.md` is the record for the rest.
+
+Adopted improvements can change the drivers (for example, a test coverage
+target) and the system shape; take them into account in the next step.
+
+## 4. Decide the system shape
 
 Decide the cross-cutting questions first, because the feature design depends
 on them. Typical ones:
@@ -72,7 +113,7 @@ For each one:
 Skip questions the drivers already settle, and record those choices as ADRs
 anyway when they meet the ADR criteria in `conventions.md`.
 
-## 4. Define the target features
+## 5. Define the target features
 
 Design the target features from the drivers and decisions, not by copying the
 old split. A target feature may come from one old feature, merge several, take
@@ -92,38 +133,40 @@ Then complete the rest of `architecture.md` (stack, system diagram,
 cross-cutting concerns, data migration, environments) by linking to the ADRs
 rather than restating them.
 
-## 5. Write the target features
+## 6. Write the target features
 
 Spawn one `reforge-designer` agent per target feature, up to five at a time,
 in parallel. Give each, with absolute paths:
 
 - the target project path and `doc_language`;
 - the feature name, its `from` list and its scope from the feature map;
-- the paths of `drivers.md`, `architecture.md`, the relevant ADRs and every
-  `as-is.md` in its `from` list;
+- the paths of `drivers.md`, `improvements.md`, `architecture.md`, the
+  relevant ADRs and every `as-is.md` in its `from` list;
 - the path to write, `templates/feature-to-be.md` and `conventions.md`.
 
 A designer that finds a decision it cannot make within the ADRs reports it
 instead of making it. Bring those to the user, record the answers as ADRs and
 rerun the affected designers.
 
-## 6. Review the design
+## 7. Review the design
 
 When the designers finish, spawn one `reforge-architecture-reviewer` with the
-target path and the paths of `drivers.md`, `architecture.md`, `adr/` and
-`features/`. It reports coverage gaps, missing parity requirements,
+target path and the paths of `drivers.md`, `improvements.md`,
+`architecture.md`, `adr/` and `features/`. It reports coverage gaps, missing parity requirements,
 contradictions with ADRs and drivers nothing answers. Fix what it finds; bring
 anything that needs a decision to the user. One extra review round at most;
 what remains goes to the review page.
 
-## 7. Write the review page
+## 8. Write the review page
 
 Write `phases/02-architecture/README.md` from `templates/phase-review.md`:
 
-- **What you are approving:** the target architecture, the feature map and
-  the decisions listed below.
+- **What you are approving:** the target architecture, the feature map, the
+  improvement decisions and the ADRs listed below.
 - **Summary:** the stack, the system shape, how the features changed, the
-  migration strategy and the biggest risks, each with the driver behind it.
+  improvements adopted (and the notable ones kept or postponed), the
+  breaking changes, the migration strategy and the biggest risks, each with
+  the driver behind it.
 - **System diagram:** the target system, from `architecture.md`.
 - **Features:** one row per target feature, linking its `to-be.md`, with its
   `from` list in the notes.
@@ -146,5 +189,6 @@ phase. The handoff goes from Architecture to Plan:
 - **Constraints:** the drivers that limit planning (timeline, team, parallel
   run).
 - **Open items:** unresolved questions and unverified behaviour.
-- **What to read:** `architecture.md` for the shape and the feature map, each
-  `to-be.md` for the work, `as-is.md` only for parity details.
+- **What to read:** `architecture.md` for the shape and the feature map,
+  `improvements.md` for what changes on purpose, each `to-be.md` for the work,
+  `as-is.md` only for parity details.

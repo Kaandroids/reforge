@@ -50,7 +50,7 @@ flowchart LR
 
 | What | From | Reason | ADR |
 |---|---|---|---|
-| | | | |
+| | <old>#B<n> or entry point | | |
 
 ## Cross-cutting concerns
 

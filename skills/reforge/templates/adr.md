@@ -5,6 +5,7 @@ date: <YYYY-MM-DD>
 phase: <01-map | 02-architecture | 03-plan | ...>
 features: [<feature>, <feature>]
 supersedes: <NNNN or none>
+log: <L0NN, the decision log entry where the user decided>
 ---
 # <Decision stated as a short sentence>
 
