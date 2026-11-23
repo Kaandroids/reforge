@@ -1,0 +1,116 @@
+# Phase 1: Map
+
+Describe the existing system as it is, feature by feature, with evidence. The
+map is the specification the rewrite is checked against, so a wrong or missing
+fact here becomes a bug later.
+
+Output, under `<docs_dir>`:
+
+```
+features/<feature>/as-is.md      one per feature, from templates/feature-as-is.md
+phases/01-map/README.md          review page, from templates/phase-review.md
+```
+
+The existing system is read-only. Never map `new_code_dir` or `docs_dir`.
+
+## 1. Survey
+
+Get an overview before splitting the work. Read the build files, the top-level
+layout, the configuration and the entry points (routes, controllers, scheduled
+jobs, message listeners, CLI commands). For a large codebase, delegate the
+sweep to an Explore agent and keep only its conclusions.
+
+Note: languages and frameworks, how the system is built and run, the data
+stores, the external systems, and roughly how many entry points there are.
+
+## 2. Agree on the feature list
+
+Split the system into features. A feature is one business capability seen
+from the caller's side ("orders", "invoicing", "user accounts"), not a
+technical layer ("controllers", "database"). Each feature must fit in one
+diagram of at most 12 nodes; split anything larger.
+
+Give every feature a short kebab-case name and its scope: the directories,
+packages or entry points that belong to it. Every entry point found in the
+survey belongs to exactly one feature, or is listed as shared infrastructure
+that is out of scope.
+
+Show the list to the user as a table (name, one-line description, scope) and
+ask them to confirm it or change it. A wrong split is expensive to fix after
+mapping, so do not skip this. Then add the features to the features table in
+`STATUS.md`.
+
+## 3. Map each feature
+
+Spawn one `reforge-mapper` agent per feature, up to five at a time, in a single
+message so they run in parallel. Each agent starts with no context, so give it
+everything in the prompt:
+
+- the absolute path of the target project;
+- the feature name, its one-line description and its scope;
+- the other features' names and scopes, so it can name dependencies without
+  mapping them;
+- the absolute path to write: `<target>/<docs_dir>/features/<feature>/as-is.md`;
+- the absolute paths of `templates/feature-as-is.md` and `conventions.md` in
+  this skill;
+- `doc_language`.
+
+## 4. Verify each feature
+
+When a mapper finishes, spawn a `reforge-map-verifier` for that feature with
+the same project path, feature name and scope, and the path of the document.
+Do not pass the mapper's summary: the verifier must check the document against
+the code, not against the mapper's account of it.
+
+For each finding the verifier reports:
+
+- a wrong reference or wrong claim: correct it in `as-is.md`;
+- a missed entry point, store or dependency: add it;
+- a claim that cannot be settled: lower its confidence and add it to the
+  feature's open questions.
+
+Make the corrections yourself when they are few. When a document needs broad
+rework, run the mapper again with the verifier's findings. Run at most one
+extra verification round per feature; whatever is still unsettled goes to
+"Not verified" on the review page.
+
+## 5. Write the review page
+
+Write `phases/01-map/README.md` from `templates/phase-review.md`:
+
+- **What you are approving:** that the feature documents describe the existing
+  system correctly and completely enough to design the rewrite from.
+- **Summary:** the findings themselves: stack, size, features, the riskiest
+  implicit behaviour, the biggest unknowns.
+- **System diagram:** every feature and the dependencies between them, plus
+  shared data stores and external systems. Same shapes as in `conventions.md`.
+- **Features:** one row per feature, linking to its `as-is.md`, with its
+  lowest confidence label.
+- **Decisions:** Map proposes no ADRs; write `None.`
+- **Questions for you:** questions only the user can answer (intended
+  behaviour, unused code, business rules), each with a recommendation.
+- **Not verified:** every `inferred` or `unknown` item, collected from the
+  feature documents, with what would verify it.
+- **Out of scope:** shared infrastructure and anything deliberately skipped.
+
+Set every `as-is.md` and the review page to `status: in-review`. Set Map to
+`in review` in `STATUS.md`.
+
+If a `lint` script exists in this skill's `scripts/` directory, run it on
+`docs_dir` and fix what it reports.
+
+Tell the user in a few lines what was found, link the review page, and say
+that `/reforge approve` approves the phase and any other reply is taken as a
+change request.
+
+## Approval
+
+Follow `phases/approval.md`. The handoff for this phase goes from Map to
+Architecture. In it, state:
+
+- **Goal of the next phase:** a `to-be.md` for every feature and ADRs for the
+  decisions that shape them.
+- **Binding decisions:** the user's answers from `APPROVAL.md`.
+- **Open items:** everything from "Not verified" that is still open.
+- **What to read:** the system diagram on the review page, then each feature's
+  `as-is.md`.

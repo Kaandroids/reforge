@@ -13,7 +13,7 @@ date: <YYYY-MM-DD>
 
 ## Diagram
 
-<!-- One diagram, at most 12 nodes, shapes per docs/conventions.md. -->
+<!-- One diagram, at most 12 nodes, shapes per conventions.md in the Reforge skill. -->
 
 ```mermaid
 flowchart LR

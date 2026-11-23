@@ -7,7 +7,7 @@ Reforge moves a project through fixed phases. Each phase produces written
 documentation, stops at a human approval gate, and hands off to the next phase
 through files, never through conversation history.
 
-> Status: in progress. Setup and the `/reforge` entry point work; the phases
+> Status: in progress. Setup and the Map phase are written; the other phases
 > are being implemented one by one.
 
 ## Install
@@ -98,5 +98,5 @@ skills/reforge/
   conventions.md                rules every Reforge document follows
   phases/                       instructions per phase (00-setup, 01-map, ...)
   templates/                    document templates
-agents/                         subagents used by the phases
+agents/                         subagents used by the phases (reforge-*)
 ```

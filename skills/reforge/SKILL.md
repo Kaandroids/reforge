@@ -54,7 +54,7 @@ Take the current phase and its status from `STATUS.md`.
 | Argument | Phase status | Action |
 |---|---|---|
 | `status` | any | Show the phase table and the next step. Stop. |
-| `approve` | in review | Follow the "Approval" section of the phase file. |
+| `approve` | in review | Follow `phases/approval.md`, with the "Approval" section of the phase file. |
 | `approve` | anything else | Say there is nothing to approve and what the current state is. Stop. |
 | empty or path | not started / in progress | Run the phase file. |
 | empty or path | in review | Link the review page, ask the user to read it and either run `/reforge approve` or say what to change. On change requests, revise the documents and the "Changes since last review" section. |
