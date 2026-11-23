@@ -270,7 +270,7 @@ def template_for(rel: Path) -> str | None:
             return "milestone.md"
         return {"README.md": "phase-review.md", "APPROVAL.md": "approval.md",
                 "HANDOFF.md": "handoff.md", "progress.md": "progress.md",
-                "issues.md": "issues.md"}.get(name)
+                "issues.md": "issues.md", "parity.md": "parity.md"}.get(name)
     return None
 
 
@@ -1204,6 +1204,51 @@ def check_connections(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
                 r.error(path, n, "connections", "Required must be yes or no")
 
 
+PARITY_RESULTS = {"verified", "changed-on-purpose", "accepted-gap", "missing", "failing"}
+
+
+def check_parity(r: Report, docs_dir: Path, docs: dict[Path, Doc], to_be: dict[str, Doc]) -> None:
+    path = docs_dir / "phases" / "07-review" / "parity.md"
+    doc = docs.get(path)
+    if not doc:
+        return
+    final = doc.frontmatter.get("status") in ("in-review", "approved")
+    rows: dict[str, tuple[int, str, str]] = {}
+    for title in ("Behaviour", "Improvements"):
+        sec = section(doc, title)
+        if not sec:
+            continue
+        for header, table in tables_in(doc, sec[0], sec[1]):
+            c_res, c_notes = column(header, "Result"), column(header, "Notes")
+            for n, row in table:
+                key = plain(row[0]) if row else ""
+                if not key or "<" in key:
+                    continue
+                result = plain(cell(row, c_res)).lower()
+                rows[key] = (n, result, cell(row, c_notes))
+                if result not in PARITY_RESULTS:
+                    r.error(path, n, "parity", f"{key}: result '{result}' is not one of "
+                            + ", ".join(sorted(PARITY_RESULTS)))
+                elif final and result in ("missing", "failing"):
+                    r.error(path, n, "parity", f"{key} is {result}; fix it or have the user accept the gap")
+                elif result == "accepted-gap" and not re.search(r"\bH\d{4}\b", cell(row, c_notes)):
+                    r.error(path, n, "parity", f"{key} is an accepted gap without the history entry that accepted it")
+    if not final:
+        return
+    needed = set()
+    for d in to_be.values():
+        needed |= {f"{m.group(1)}#B{m.group(2)}" for m in BEHAVIOUR_REF.finditer(d.text)}
+    imp = docs.get(docs_dir / "improvements.md")
+    if imp:
+        sec = section(imp, "Decisions")
+        for header, table in (tables_in(imp, sec[0], sec[1]) if sec else []):
+            for _, row in table:
+                if plain(cell(row, column(header, "Decision"))).lower() == "adopt":
+                    needed.add(plain(cell(row, column(header, "ID"))))
+    for key in sorted(needed - set(rows)):
+        r.error(path, 1, "parity", f"{key} has no row in the parity report")
+
+
 def check_milestones(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
     """A milestone report in review lists every issue the plans give that milestone."""
     planned: dict[str, set[str]] = {}
@@ -1301,6 +1346,7 @@ def lint(target: Path) -> Report:
     check_plans(r, p, docs, to_be)
     check_connections(r, docs_dir, docs)
     check_milestones(r, docs_dir, docs)
+    check_parity(r, docs_dir, docs, to_be)
     check_history(r, docs_dir, docs, git_root)
     check_secrets(r, p, docs)
     check_approvals(r, p, docs, adrs, git_root)

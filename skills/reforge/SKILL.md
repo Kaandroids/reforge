@@ -64,6 +64,7 @@ Take the current phase and its status from `STATUS.md`.
 | empty or path | in progress | Resume the phase (see "Resuming"). |
 | empty or path | in review | Link the review page, ask the user to read it and either run `/reforge approve` or say what to change. On change requests, revise the documents and the "Changes since last review" section. |
 | empty or path | approved | Start the next phase: set it to `in progress` in `STATUS.md`, then run its phase file. |
+| any | `done` (after Review) | Say the project is complete, where the new project is, and render the overview. Change nothing. |
 
 Phase files:
 

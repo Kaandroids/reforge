@@ -588,5 +588,81 @@ class BuildPhase(LintTest):
         self.assertRule("milestone", text="'open'")
 
 
+PARITY = """---
+status: in-review
+date: 2026-11-23
+---
+# Fixture: parity report
+
+## Summary
+
+All kept.
+
+## Behaviour
+
+| Behaviour | Expected | Test | Result | Notes |
+|---|---|---|---|---|
+{behaviour}
+
+## Improvements
+
+| Improvement | Expected | Test | Result | Notes |
+|---|---|---|---|---|
+| I1 | 401 for anonymous users | `src/test/AuthTest.java` | changed-on-purpose | |
+
+## Non-functional requirements
+
+None.
+
+## Security review
+
+None.
+
+## Gaps
+
+None.
+
+## Open questions
+
+None.
+"""
+
+ALL_ROWS = """| orders#B1 | 401 | `t` | changed-on-purpose | |
+| orders#B2 | trims | `t` | verified | |
+| mail#B1 | 403 | `t` | verified | |
+| mail#B2 | trims | `t` | verified | |"""
+
+
+class ReviewPhase(LintTest):
+    def setUp(self):
+        super().setUp()
+        self.p.add_plan()
+
+    def report(self, behaviour=ALL_ROWS):
+        d = self.p.path("phases/07-review")
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "parity.md").write_text(PARITY.format(behaviour=behaviour))
+
+    def test_complete_report_is_clean(self):
+        self.report()
+        self.assertClean()
+
+    def test_missing_row(self):
+        self.report(ALL_ROWS.replace("| mail#B2 | trims | `t` | verified | |", ""))
+        self.assertRule("parity", text="mail#B2 has no row")
+
+    def test_failing_row_blocks_review(self):
+        self.report(ALL_ROWS.replace("| mail#B2 | trims | `t` | verified |", "| mail#B2 | trims | `t` | failing |"))
+        self.assertRule("parity", text="mail#B2 is failing")
+
+    def test_accepted_gap_needs_history(self):
+        self.report(ALL_ROWS.replace("| mail#B2 | trims | `t` | verified | |", "| mail#B2 | trims | | accepted-gap | not needed |"))
+        self.assertRule("parity", text="without the history entry")
+
+    def test_accepted_gap_with_history(self):
+        self.report(ALL_ROWS.replace("| mail#B2 | trims | `t` | verified | |", "| mail#B2 | trims | | accepted-gap | H0004 |"))
+        self.assertClean()
+
+
 if __name__ == "__main__":
     unittest.main()
