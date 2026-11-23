@@ -4,14 +4,20 @@
       {
         "matcher": "Write|Edit|MultiEdit",
         "hooks": [
-          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/reforge/scripts/gate.py\"" }
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/skills/reforge/scripts/gate.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\""
+          }
         ]
       }
     ],
     "UserPromptSubmit": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/reforge/scripts/intent.py\"" }
+          {
+            "type": "command",
+            "command": "f=\"${CLAUDE_PLUGIN_ROOT}/skills/reforge/scripts/intent.py\"; [ -f \"$f\" ] || exit 0; exec python3 \"$f\""
+          }
         ]
       }
     ]
