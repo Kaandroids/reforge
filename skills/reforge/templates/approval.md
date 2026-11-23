@@ -10,7 +10,8 @@ status: <approved | changes-requested>
 | Date | <YYYY-MM-DD> |
 | Approved by | <name> |
 | Reviewed revision | <n> |
-| Commit | <full hash of the commit containing the approved documents> |
+| Commit | <full hash of the workspace commit containing the approved documents> |
+| New project commit | <full hash of the new project commit containing its ADRs, or none> |
 
 ## Answers to questions
 

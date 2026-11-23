@@ -7,8 +7,8 @@ disable-model-invocation: true
 
 # Reforge
 
-You run the Reforge workflow on a target project. Reforge moves the project
-through fixed phases; each phase writes documentation, stops for the user's
+You run the Reforge workflow, which rewrites an existing system as a new
+project. Reforge moves the work through fixed phases; each phase writes documentation, stops for the user's
 approval, and hands off to the next phase through files.
 
 Files in this skill, relative to this skill's base directory:
@@ -25,23 +25,30 @@ Arguments: `$ARGUMENTS`
 
 | Arguments | Meaning |
 |---|---|
-| empty | target = current working directory; continue where it stopped |
-| a path | target = that path (resolve to absolute); continue or set up |
-| `status` | target = current working directory; show status only, change nothing |
-| `approve` | target = current working directory; approve the phase in review |
+| empty | start from the current working directory; continue where it stopped |
+| a path | start from that path (resolve to absolute); continue or set up |
+| `status` | start from the current working directory; show status only, change nothing |
+| `approve` | start from the current working directory; approve the phase in review |
 
 If the arguments are none of these, say what `/reforge` accepts and stop.
 
 ## 2. Find the project state
 
-1. Check that the target directory exists. If not, say so and stop.
-2. Look for `<target>/.reforge.yml`.
-   - **Missing:** the project is not set up. For `status`, say so and stop.
-     Otherwise follow `phases/00-setup.md`, then continue with step 3.
-   - **Present:** read it. Every path in it is relative to the target.
-3. Read `<target>/<docs_dir>/STATUS.md`. If it is missing although
-   `.reforge.yml` exists, the setup was interrupted: follow
-   `phases/00-setup.md` from the step "Create the documentation structure".
+Find the **workspace**: the folder holding `.reforge.yml`.
+
+1. Check that the starting directory exists. If not, say so and stop.
+2. Look for `.reforge.yml` in it and its parents.
+3. If there is none, the starting directory may be a source or the new
+   project of a workspace elsewhere: run
+   `python3 <this skill's base directory>/scripts/register.py --list` and
+   use the workspace whose sources or new project contain it.
+4. Still none: the project is not set up. For `status`, say so and stop.
+   Otherwise follow `phases/00-setup.md`, starting from this directory, then
+   continue with step 3 below.
+
+Read `.reforge.yml`. Paths in it are relative to the workspace. Read
+`<docs_dir>/STATUS.md`; if it is missing, the setup was interrupted: follow
+`phases/00-setup.md` from step 6.
 
 
 ## 3. Act on the current phase
@@ -103,7 +110,7 @@ Never ask the user a question the history already answers.
 After writing or revising a review page, and on `/reforge status`, render
 the documents to HTML:
 
-`python3 <this skill's base directory>/scripts/render.py <target> <phase>`
+`python3 <this skill's base directory>/scripts/render.py <workspace> <phase>`
 
 It writes `<docs_dir>/.review/<phase>.html` (ignored by git) and prints a
 `file://` link. Give the user that link: the page shows the review page
@@ -111,9 +118,15 @@ first, with every linked document, ADR and diagram one click away. Without a
 phase it renders an overview starting at `STATUS.md`. The Markdown files stay
 the source of truth; never edit the HTML.
 
+## Subagents and models
+
+When you spawn a Reforge subagent, pass the model `.reforge.yml` sets for it
+under `models` as the Agent tool's `model`. Pass nothing when the value is
+`inherit` or the agent is not listed.
+
 ## Lint
 
-`python3 <this skill's base directory>/scripts/lint.py <target>` checks the
+`python3 <this skill's base directory>/scripts/lint.py <workspace>` checks the
 rules marked **(lint)** in `conventions.md`. It prints one finding per line,
 `error` or `warning`, with the file, line and rule, and exits with 1 when
 there are errors.
@@ -133,8 +146,9 @@ commands. It blocks:
 
 - documents of a phase whose previous phase is not approved, or whose
   approved documents changed since;
-- code in `new_code_dir` before Plan is approved (project ADRs in
-  `<new_code_dir>/<adr_dir>` are allowed from Architecture on);
+- any write to a source: the old system is read-only;
+- code in the new project before Plan is approved (its ADR directory is
+  allowed from Architecture on);
 - any change to a document of an approved phase, including the project ADRs
   its review page lists, except an accepted ADR's status line;
 - changes to a committed history entry;
@@ -159,8 +173,10 @@ Only when the user explicitly asks to change an approved phase:
 
 - Write documents in the language set by `doc_language` in `.reforge.yml`.
   Headings from the templates stay as they are, so the lint can find them.
-- Write documents under `docs_dir` and new code under `new_code_dir`. Never
-  modify the existing system's code.
+- Write documents under `docs_dir` and new code in the new project
+  (`new_project`). Never modify a source.
+- Cite the old system's code as `<source>/<path>:<line>`, with the source
+  names from `.reforge.yml`.
 - Update `STATUS.md` whenever a phase changes status.
 - Keep the two decision records apart (see "Two records" in
   `conventions.md`):
@@ -168,10 +184,10 @@ Only when the user explicitly asks to change an approved phase:
     an entry, before moving on, every time the user answers a question,
     corrects or overrides you, or a phase changes status. Never edit a
     committed entry; a changed decision is a new entry that supersedes it.
-  - **Project ADRs** (`<new_code_dir>/<adr_dir>/`, from `templates/adr.md`,
+  - **Project ADRs** (`<new_project>/<adr_dir>/`, from `templates/adr.md`,
     indexed in its `README.md`): every decision about the new system, from
     Architecture on. They must read correctly with the workspace deleted: no
     links to it, no Reforge ids, the context stated in words.
-- The new project never depends on Reforge. Nothing in `new_code_dir` refers
-  to the workspace, its ids or its phases.
+- The new project never depends on Reforge. Nothing in it refers to the
+  workspace, its ids or its phases.
 - Never mark a phase approved yourself. Only `/reforge approve` does that.

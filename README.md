@@ -33,14 +33,20 @@ and run `/reforge`. Update with `git pull`; remove with
 /reforge approve     approve the phase that is in review
 ```
 
-On first run Reforge asks whether to use the defaults or customize them and
-saves the answers in `.reforge.yml` at the project root:
+On first run Reforge asks, each time with a recommended option you can
+change:
 
-| Setting | Default |
-|---|---|
-| `new_code_dir` | `new` |
-| `docs_dir` | `docs/reforge` |
-| `doc_language` | the language you write in |
+1. **Sources:** where the old system is. One or more repositories or
+   folders, for example a backend and a frontend. They are only read.
+2. **Workspace:** where the Reforge documents live. Recommended: a new
+   folder next to the sources, `<project>-reforge`.
+3. **New project:** where the new system is built. Recommended: a new
+   repository next to it, `<project>-next`, standalone from the start.
+4. **Branches** in the repositories Reforge commits to.
+5. **Language, names and the model of each subagent.**
+
+The answers are saved in `<workspace>/.reforge.yml`. Run `/reforge` again
+from the workspace, a source or the new project.
 
 ## Principles
 
@@ -81,43 +87,51 @@ user. Every phase records its progress, so `/reforge` resumes an interrupted
 phase where it stopped. Every review comes with an HTML page that renders the
 documents and diagrams; `/reforge` gives its link.
 
-## Layout in a target project
+## Layout
+
+The recommended layout, for an old system with two repositories:
 
 ```
-.reforge.yml                settings chosen on first run
-new/                        the new project (new_code_dir); exportable on its own
+Old-Backend/                source "backend" (read-only)
+Old-Frontend/               source "frontend" (read-only)
+project-reforge/            the workspace, its own repository
+  .reforge.yml              sources, locations, branches, models
+  docs/reforge/             (docs_dir)
+    STATUS.md               current phase and approvals
+    history/                every exchange with the user, one file each
+      0001-<slug>.md
+    drivers.md              requirements the design answers to (Architecture)
+    improvements.md         what is fixed, improved or kept on purpose (Architecture)
+    architecture.md         target system and old-to-new feature map (Architecture)
+    roadmap.md              order of work and milestones (Plan)
+    features/
+      <feature>/
+        as-is.md            intent and behaviour, written in Map
+        to-be.md            target state, written in Architecture
+        plan.md             issues with acceptance criteria, written in Plan
+    phases/
+      01-map/
+        README.md           review page: the one file the user reads to approve
+        progress.md         where the phase stands, for resuming
+        HANDOFF.md          what the next phase reads
+        APPROVAL.md         approval record
+      02-architecture/
+      03-plan/
+        issues.md           milestones and issues created in the tracker
+    .review/                rendered HTML review pages (ignored by git)
+project-next/               the new project (new_project), its own repository
   docs/adr/                 project ADRs (adr_dir), from Architecture on
     README.md               index of the project's ADRs
     0001-<slug>.md
-docs/reforge/               the Reforge workspace (docs_dir); not part of the new project
-  STATUS.md                 current phase and approvals
-  history/                  every exchange with the user, one file each
-    0001-<slug>.md
-  drivers.md                requirements the design answers to (Architecture)
-  improvements.md           what is fixed, improved or kept on purpose (Architecture)
-  roadmap.md                order of work and milestones (Plan)
-  architecture.md           target system and old-to-new feature map (Architecture)
-  features/
-    <feature>/
-      as-is.md              current state, written in Map
-      to-be.md              target state, written in Architecture
-      plan.md               issues with acceptance criteria, written in Plan
-  phases/
-    01-map/
-      README.md             review page: the one file the user reads to approve
-      progress.md           where the phase stands, for resuming
-      HANDOFF.md            what the next phase reads
-      APPROVAL.md           approval record
-    02-architecture/
-    03-plan/
-      issues.md             milestones and issues created in the tracker
-  .review/                  rendered HTML review pages (ignored by git)
 ```
+
+The workspace can also live inside a single source repository, and the new
+project inside the workspace; setup offers both.
 
 ## Development
 
 ```sh
-python3 -m unittest discover -s tests      # lint, gate and render tests
+python3 -m unittest discover -s tests      # lint, gate, render and layout tests
 python3 skills/reforge/scripts/lint.py <project>
 python3 skills/reforge/scripts/render.py <project> [phase]
 ```
@@ -125,7 +139,7 @@ python3 skills/reforge/scripts/render.py <project> [phase]
 ## This repository
 
 ```
-install.sh                      links the skill and agents into ~/.claude
+install.sh                      links the skill and agents into ~/.claude, adds the gate hook
 skills/reforge/
   SKILL.md                      /reforge entry point: reads state, runs a phase
   conventions.md                rules every Reforge document follows
@@ -133,6 +147,7 @@ skills/reforge/
   scripts/lint.py               documentation lint (Python 3, standard library)
   scripts/gate.py               phase gate, a PreToolUse hook
   scripts/render.py             renders the documents to an HTML review page
+  scripts/register.py           registers a workspace so the gate finds its sources and new project
   templates/                    document templates
 agents/                         subagents used by the phases (reforge-*)
 tests/                          lint and gate tests, fixture project

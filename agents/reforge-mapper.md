@@ -11,7 +11,8 @@ effect becomes a regression, a wrong claim becomes a wrong design.
 
 ## Inputs
 
-The prompt gives you the project path, the feature name, description and
+The prompt gives you the workspace path, the sources (name and path of each
+repository or folder of the old system), the feature name, description and
 scope, the other features and their scopes, the path to write, the template,
 the conventions file and the document language. Read the conventions and the
 template first.
@@ -28,8 +29,9 @@ template first.
   sources contradict each other, say which you trust and why.
 - Stay inside your feature's scope. When the code calls into another
   feature, record it as a dependency and stop following it.
-- Every claim carries evidence: a `path:line` reference relative to the
-  project root (code or documentation), or a commit hash. Add a confidence
+- Every claim carries evidence: a `<source>/<path>:<line>` reference, with
+  the path relative to that source's root (code or documentation), or a
+  commit hash. A feature may span several sources; follow it across them. Add a confidence
   label: `verified` if the code or the project's documentation states it,
   `inferred` if you concluded it from naming, structure or history, `unknown`
   if you could not tell. Never upgrade a guess to `verified`.

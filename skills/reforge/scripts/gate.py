@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Reforge phase gate: a Claude Code PreToolUse hook for Write, Edit and MultiEdit.
 
-Reads the hook input from stdin. Does nothing for files outside a Reforge
-project (no .reforge.yml above them). Inside one, it blocks:
+Reads the hook input from stdin. Finds the Reforge workspace of the edited
+file: the folder with .reforge.yml above it, or a registered workspace whose
+new project or sources contain it (see register.py). Does nothing for other
+files. It blocks:
 
+  - any write to the old system's sources, which are read-only;
   - documents of a phase whose previous phase is not approved;
   - project ADRs before the Map phase is approved;
   - other files in new_code_dir before the Plan phase is approved;
@@ -26,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lint  # noqa: E402
+import register  # noqa: E402
 
 PHASES = ["01-map", "02-architecture", "03-plan", "04-platform", "05-build", "06-review"]
 NAMES = {"01-map": "Map", "02-architecture": "Architecture", "03-plan": "Plan"}
@@ -47,6 +51,11 @@ def find_project(path: Path) -> Path | None:
     for parent in [path, *path.parents]:
         if (parent / ".reforge.yml").is_file():
             return parent
+    for ws in register.load():
+        p = lint.paths_of(Path(ws))
+        roots = [p.new_code, *p.sources.values()]
+        if any(path == root or root in path.parents for root in roots):
+            return Path(ws)
     return None
 
 
@@ -121,10 +130,20 @@ def check(target: Path, path: Path, content: str | None) -> None:
                           + FREEZE_HINT.format(name=name(phase), phase=phase))
         return
 
-    if path == new_code or new_code in path.parents:
+    in_docs = docs_dir in path.parents
+    in_new = path == new_code or new_code in path.parents
+    own = path.parent == target and path.name in (".reforge.yml", ".gitignore")
+    if not in_docs and not in_new and not own:
+        for src_name, src in p.sources.items():
+            if path == src or src in path.parents:
+                raise Blocked(f"{path} is in the source '{src_name}', the old system, which Reforge "
+                              "only reads. Write workspace documents under docs_dir and new code "
+                              "in the new project.")
+
+    if in_new:
         if not is_approved("03-plan"):
-            raise Blocked(f"{path.relative_to(target)} is in new_code_dir, which is built from the "
-                          "Platform phase on; the Plan phase is not approved yet.")
+            raise Blocked(f"{path} is in the new project, which is built from the Platform "
+                          "phase on; the Plan phase is not approved yet.")
         return
 
     if docs_dir not in path.parents:
@@ -144,7 +163,11 @@ def check(target: Path, path: Path, content: str | None) -> None:
     m = re.match(r"^phases/([^/]+)/APPROVAL\.md$", rel)
     if m:
         if content is not None and frontmatter_status(content) == "approved":
-            report = lint.lint(target)
+            try:
+                report = lint.lint(target)
+            except Exception as e:  # an approval is never recorded unchecked
+                raise Blocked(f"Cannot record the approval of {m.group(1)}: the lint failed ({e!r}). "
+                              "Report this as a Reforge bug.")
             # Approval marks this phase's ADRs accepted before APPROVAL.md exists.
             pending = f"phase '{m.group(1)}' has no approval"
             errors = [f for f in report.findings
@@ -182,7 +205,7 @@ def main() -> int:
         if not path.is_absolute():
             path = Path(data.get("cwd") or ".") / path
         path = path.resolve()
-        target = find_project(path.parent)
+        target = find_project(path)
         if not target:
             return 0
         check(target, path, new_content(tool, inp, path))

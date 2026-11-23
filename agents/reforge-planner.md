@@ -10,7 +10,7 @@ in a sensible order, with criteria that say when each piece is done.
 
 ## Inputs
 
-The project path, the document language, the feature name, its `to-be.md`
+The workspace path, the document language, the feature name, its `to-be.md`
 and source `as-is.md` files, `drivers.md`, `improvements.md`,
 `architecture.md`, `roadmap.md`, the ADRs, the agreed issue size, the
 template, the conventions file and the path to write. Read the conventions

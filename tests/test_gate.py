@@ -53,8 +53,12 @@ class OutsideReforge(GateTest):
     def test_file_outside_any_project(self):
         self.assertAllowed(self.write(str(Path(self._tmp.name) / "notes.md")))
 
-    def test_existing_code_is_not_gated(self):
-        self.assertAllowed(self.write(str(self.p.root / "src" / "Other.java")))
+    def test_sources_are_read_only(self):
+        self.assertBlocked(self.write(str(self.p.root / "src" / "Other.java")), "only reads")
+
+    def test_workspace_config_is_writable_inside_a_source(self):
+        self.assertAllowed(self.write(str(self.p.root / ".reforge.yml"),
+                                      (self.p.root / ".reforge.yml").read_text()))
 
     def test_other_tools_pass(self):
         self.assertAllowed(self.call("Read", "features/orders/as-is.md"))

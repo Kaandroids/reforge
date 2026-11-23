@@ -17,7 +17,7 @@ improvements.md                  what is fixed, improved or kept, from templates
 architecture.md                  target system overview and feature map, from templates/architecture.md
 history/NNNN-<slug>.md           one per exchange with the user, from templates/history.md
 
-and in the new project, <new_code_dir>/<adr_dir>/:
+and in the new project, <new_project>/<adr_dir>/:
 
 NNNN-<slug>.md                   one project ADR per decision about the new system
 README.md                        the ADR index, from templates/adr-index.md

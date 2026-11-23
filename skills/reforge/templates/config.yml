@@ -1,23 +1,43 @@
-# Reforge configuration for this project.
-# Written by /reforge on first run. Paths are relative to this file.
-# Change a value only before the phase that uses it has started.
+# Reforge configuration. Written by /reforge on first run; this file marks the
+# folder that holds it as the Reforge workspace. Relative paths are relative
+# to this folder.
 
 version: 1
 project_name: <name>
 
-# Where the rewritten system is built. Created in the Platform phase.
-new_code_dir: new
-
-# The Reforge workspace: history, status, maps, designs and plans. It is
-# not part of the new project and nothing in new_code_dir refers to it.
-docs_dir: docs/reforge
-
-# Where the new project keeps its ADRs, relative to new_code_dir. They belong
-# to the new project and stand on their own.
-adr_dir: docs/adr
-
 # Language of the documents: en, tr, ...
 doc_language: en
+
+# Where the workspace documents live: history, status, maps, designs, plans.
+# Nothing in the new project refers to them.
+docs_dir: docs/reforge
+
+# The old system: one entry per repository or folder, read-only. Documents
+# cite its code as <name>/<path>:<line>, for example backend/src/App.java:42.
+sources:
+  - name: <backend>
+    path: <../Old-Backend>
+    url: <https://github.com/owner/repo or none>
+    commit: <commit read at setup, or none>
+
+# The new project: its own folder, usually its own git repository.
+new_project: <../project-next>
+
+# Where the new project keeps its ADRs, relative to new_project.
+adr_dir: docs/adr
+
+# The branches Reforge commits to.
+workspace_branch: <branch>
+new_project_branch: <branch>
+
+# Model for each subagent: inherit (the session's model), or a model alias
+# the Agent tool accepts, such as sonnet or opus.
+models:
+  reforge-mapper: sonnet
+  reforge-map-verifier: opus
+  reforge-designer: sonnet
+  reforge-architecture-reviewer: opus
+  reforge-planner: sonnet
 
 # Where milestones and issues are created. Set in the Plan phase.
 # tracker: github | none

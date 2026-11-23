@@ -1,5 +1,15 @@
 version: 1
 project_name: fixture
-new_code_dir: new
-docs_dir: docs/reforge
 doc_language: en
+docs_dir: docs/reforge
+sources:
+  - name: app
+    path: .
+    url: none
+    commit: none
+new_project: new
+adr_dir: docs/adr
+workspace_branch: main
+new_project_branch: main
+models:
+  reforge-mapper: sonnet

@@ -22,8 +22,10 @@ documentation lint (`scripts/lint.py`) checks the ones marked **(lint)**.
 
 - The old system is read, never run. Its intent is established from the
   code, the project's own documentation, comments, tests and git history.
+- The sources (the old system) are read-only. **(gate)**
 - Every claim about the existing system carries a reference in the form
-  `path/to/File.java:42` (code or documentation) or a commit hash.
+  `<source>/path/to/File.java:42` (code or documentation), with the source
+  name from `.reforge.yml`, or a commit hash.
   **(lint: the file and line exist)**
 - Every finding carries a confidence label:
 
@@ -58,11 +60,11 @@ Reforge keeps two kinds of decision records, and they never mix.
 | | Project ADRs | History |
 |---|---|---|
 | What | Decisions about the new system | Every exchange between the agent and the user |
-| Where | `<new_code_dir>/<adr_dir>/NNNN-<slug>.md` | `<docs_dir>/history/NNNN-<slug>.md` |
+| Where | `<new_project>/<adr_dir>/NNNN-<slug>.md` | `<docs_dir>/history/NNNN-<slug>.md` |
 | Belongs to | The new project; exported with it | The Reforge workspace |
 | Read by | Developers, build and review agents | The user and their team, to see how decisions were reached |
 
-- **The new project never depends on Reforge.** Nothing in `new_code_dir`,
+- **The new project never depends on Reforge.** Nothing in the new project,
   project ADRs included, links to the workspace or uses its ids (behaviour
   rows `auth#B3`, improvements `I3`, drivers `D1`, history `H0003`) or its
   phases. **(lint, for ADRs)** Links go one way only: workspace documents

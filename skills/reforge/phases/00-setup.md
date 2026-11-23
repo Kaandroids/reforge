@@ -1,71 +1,141 @@
 # Setup
 
-Runs once per target project, the first time `/reforge` meets it. Creates
-`.reforge.yml` and the documentation structure. Changes nothing else.
+Runs once, the first time `/reforge` meets a project. It settles three places
+and how Reforge works in them, then creates the workspace:
 
-## Check the target
+- **Sources:** the old system, one or more repositories or folders. Read-only.
+- **Workspace:** the folder holding `.reforge.yml` and the Reforge documents
+  (history, status, maps, designs, plans).
+- **New project:** where the new system is built, with its own ADRs. It never
+  depends on the workspace.
 
-1. The target must be a git repository (`git -C <target> rev-parse`).
-   Approvals record commit hashes and the Build phase uses worktrees.
-   If it is not one, ask the user whether to run `git init` there. If they
-   decline, stop.
-2. If the working tree has uncommitted changes, tell the user. Mapping reads
-   the code as it is on disk, so the map may describe changes that are not
-   committed. Ask whether to continue.
+The three may be anywhere; the user decides. Ask in the order below, one
+topic at a time. Every question has a recommended option first and accepts
+any other answer. Write nothing until step 6.
 
-## Choose the settings
+## 1. Sources
 
-Detect a short project name from the directory name.
+Start from the path `/reforge` was given, or the current directory. If it is
+a git repository, propose it as the first source and show its remote and
+branch.
 
-Ask the user with one question whether to use the defaults or customize them.
-Show the defaults in the question:
+Ask whether the old system has more parts: a frontend and a backend in
+separate repositories, shared libraries, a documentation folder. For each
+one, take a local path or a git URL.
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `project_name` | directory name | used in document titles |
-| `new_code_dir` | `new` | where the rewritten system is built |
-| `docs_dir` | `docs/reforge` | the Reforge workspace; not part of the new project |
-| `adr_dir` | `docs/adr` | where the new project keeps its ADRs, inside `new_code_dir` |
-| `doc_language` | the language the user writes to you in | language of the documents |
+- A local path is used where it is.
+- A URL is cloned. Ask where to; recommend `<workspace>/sources/<name>`,
+  ignored by the workspace's git.
 
-If they choose to customize, ask about each setting, giving the default as the
-recommended option. The user can type any value.
+Give every source a short kebab-case name (`backend`, `frontend`). Documents
+cite code as `<name>/<path>:<line>`. Record each source's current commit, so
+the lint can warn when it moves after mapping. Never change a source.
 
-Validate the answers before writing anything:
+## 2. Workspace
 
-- Both directories are relative paths inside the target, without `..`.
-- `new_code_dir` and `docs_dir` are different and neither contains the other:
-  the new project must be exportable without the workspace.
-- `adr_dir` is a relative path inside `new_code_dir`.
-- If a directory already exists and is not empty, show what is in it and ask
-  whether to use it anyway or choose another name.
+Ask where the workspace goes. Options:
 
-## Write the configuration
+1. **A new folder next to the sources** (recommended):
+   `<parent of the first source>/<project>-reforge`, its own git repository.
+   No source repository is touched.
+2. **Inside the first source repository**, under `docs/reforge`. Only
+   sensible with a single source; Reforge then commits into that repository.
+3. **Another path** the user gives.
 
-Copy `templates/config.yml` to `<target>/.reforge.yml` and fill in the
-settings.
+## 3. New project
 
-## Create the documentation structure
+Ask where the new system is built. Options:
 
-Under `<target>/<docs_dir>/`:
+1. **A new folder next to the workspace** (recommended):
+   `<parent>/<project>-next`, its own git repository. It is standalone from
+   the start; nothing has to be exported later.
+2. **An existing repository** the user names, for example an empty one
+   already created on GitHub and cloned.
+3. **A folder inside the workspace**, such as `new`. Simple, but the new
+   project then shares the workspace's repository until it is moved out.
 
-```
-STATUS.md          from templates/status.md
-history/0001-setup.md   from templates/history.md: the settings the user chose
-features/          empty, add .gitkeep
-.gitignore         one line: .review/  (rendered HTML pages)
-phases/            empty, add .gitkeep
-```
+Whether a frontend and a backend become one repository or stay separate is
+a design decision about the new system: it is asked in Architecture, not
+here. If the user already knows, record it in the history entry so
+Architecture starts from it.
 
-In `STATUS.md`, set the current phase to Map, set Map to `in progress` and
-leave the features table empty.
+## 4. Branches
 
-Do not create `new_code_dir` yet. Architecture creates its ADR directory;
-the Platform phase creates the rest.
+For every repository Reforge will commit to (the workspace, the new
+project) that already exists, ask which branch to use:
+
+1. **A new branch** `reforge/<project>` (recommended for an existing
+   repository: its main branch stays untouched).
+2. **The current branch**, named in the question.
+3. **Another name** the user gives.
+
+A repository Reforge creates starts on `main`; do not ask.
+
+## 5. Language, name and models
+
+Ask once, showing the defaults, whether to keep them or change them:
+
+| Setting | Default |
+|---|---|
+| `project_name` | the first source's directory name |
+| `doc_language` | the language the user writes to you in |
+| `docs_dir` | `docs/reforge`, inside the workspace |
+| `adr_dir` | `docs/adr`, inside the new project |
+
+Then ask which models the subagents use:
+
+1. **Balanced** (recommended): the writers (`reforge-mapper`,
+   `reforge-designer`, `reforge-planner`) on `sonnet`; the checkers
+   (`reforge-map-verifier`, `reforge-architecture-reviewer`) on `opus`.
+2. **Same as this session** for all of them (`inherit`).
+3. **Economical:** all on `sonnet`.
+4. **Custom:** ask per agent.
+
+The user can change `models` in `.reforge.yml` at any time.
+
+## 6. Check and create
+
+Validate before writing anything:
+
+- Every source exists, and none lies inside the new project.
+- The workspace's `docs_dir` and the new project do not contain each other:
+  the new project must be usable without the workspace.
+- A folder that exists and is not empty is used only if the user confirms
+  it after seeing what is in it.
+
+Show the plan in one table (sources, workspace, new project, branches,
+models) and ask for a final yes. Then:
+
+1. Create the workspace and the new project folders that do not exist, and
+   run `git init -b main` in each new one. Clone URL sources. Create the
+   branches chosen in step 4.
+2. Write `<workspace>/.reforge.yml` from `templates/config.yml`.
+3. Under `<workspace>/<docs_dir>/` create:
+
+   ```
+   STATUS.md               from templates/status.md
+   history/0001-setup.md   from templates/history.md: every answer of this setup
+   features/               empty, add .gitkeep
+   phases/                 empty, add .gitkeep
+   .gitignore              one line: .review/  (rendered HTML pages)
+   ```
+
+   If sources were cloned into the workspace, add their folders to the
+   workspace's `.gitignore`.
+4. In `STATUS.md`, set the current phase to Map, set Map to `in progress`
+   and leave the features table empty.
+5. Register the workspace, so the phase gate recognises files in the new
+   project and the sources:
+   `python3 <this skill's base directory>/scripts/register.py <workspace>`.
+6. Run the lint; fix any setup error it reports.
+7. Ask whether to commit the setup in the workspace. Approvals refer to
+   commits, so a clean start helps. Commit only if the user agrees.
+
+Do not create anything else in the new project yet. Architecture adds its
+ADR directory; the Platform phase adds the rest.
 
 ## Finish
 
-1. Show what was created and the chosen settings in a short table.
-2. Ask whether to commit the setup. Approvals refer to commits, so a clean
-   start helps. Commit only if the user agrees.
-3. Continue with the Map phase.
+Tell the user where everything is, in a few lines, and that the next
+`/reforge` can be run from the workspace, a source or the new project.
+Continue with the Map phase.

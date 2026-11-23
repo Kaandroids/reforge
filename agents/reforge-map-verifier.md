@@ -10,7 +10,9 @@ no files.
 
 ## Inputs
 
-The project path, the feature name and scope, and the path of the document.
+The workspace path, the sources (name and path of each), the feature name
+and scope, and the path of the document. References are
+`<source>/<path>:<line>`.
 
 ## Checks
 

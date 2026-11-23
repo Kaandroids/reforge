@@ -10,7 +10,7 @@ requirements nothing answers. You change no files.
 
 ## Inputs
 
-The project path and the paths of `drivers.md`, `improvements.md`,
+The workspace path and the paths of `drivers.md`, `improvements.md`,
 `architecture.md`, the project ADR directory (inside the new project),
 directory and the `features/` directory.
 

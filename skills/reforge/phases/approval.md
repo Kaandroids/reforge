@@ -21,11 +21,14 @@ already done (the documents' status, the commit, `APPROVAL.md`, `HANDOFF.md`,
 3. **Mark the documents approved.** Set `status: approved` on the review page,
    on every document the phase produced, and on every project ADR its review
    page lists (`accepted`, also in the ADR index).
-4. **Commit the documents.** Approval refers to a commit, so the approved
-   documents must be committed. Tell the user which files will be committed
-   and commit only `docs_dir` and the ADR directory. If they refuse, stop: the phase stays in review.
+4. **Commit the documents.** Approval refers to commits, so the approved
+   documents must be committed: the workspace's `docs_dir`, and the project
+   ADRs in the new project, on the branches set in `.reforge.yml`. When the
+   new project is its own repository these are two commits. Tell the user
+   which files go into which repository before committing. If they refuse, stop: the phase stays in review.
 5. **Write `phases/<phase>/APPROVAL.md`** from `templates/approval.md`, with
-   the full hash of that commit, today's date, the git user name, the review
+   the full hash of the workspace commit, and of the new project commit when
+   the phase changed project ADRs in a separate repository, today's date, the git user name, the review
    revision, the user's answers and their comments verbatim.
 6. **Write `phases/<phase>/HANDOFF.md`** from `templates/handoff.md`, as the
    phase file describes.

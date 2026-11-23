@@ -14,7 +14,7 @@ Output, under `<docs_dir>`:
 roadmap.md                       order of work and milestones, from templates/roadmap.md
 features/<feature>/plan.md       one per target feature, from templates/plan.md
 history/NNNN-<slug>.md           one per exchange with the user
-<new_code_dir>/<adr_dir>/NNNN-<slug>.md   project ADRs for technical decisions
+<new_project>/<adr_dir>/NNNN-<slug>.md    project ADRs for technical decisions
 phases/03-plan/README.md         review page
 phases/03-plan/issues.md         after approval: what was created in the tracker
 ```
@@ -29,9 +29,10 @@ feature's `to-be.md`. Read an `as-is.md` only for a detail a plan needs.
 
 Ask the user, with a recommendation each:
 
-- **Tracker:** GitHub issues in the target's GitHub repository (detect it
-  from `git remote`), another repository, or none (the plans are the
-  tracker). Save the answer in `.reforge.yml` as `tracker` and
+- **Tracker:** GitHub issues in the new project's GitHub repository (detect
+  it from the new project's `git remote`; if it has none yet, offer to
+  create one with `gh repo create`, with the user's yes), another
+  repository, or none (the plans are the tracker). Save the answer in `.reforge.yml` as `tracker` and
   `tracker_repo`.
 - **Capacity and timeline:** who builds it and by when, if the drivers do
   not already say.
@@ -118,7 +119,7 @@ Follow `phases/approval.md`, then publish. The handoff goes from Plan to
 Platform:
 
 - **Goal of the next phase:** the project skeleton, CI/CD and environments
-  in `new_code_dir`, as `architecture.md` and its ADRs describe.
+  in the new project, as `architecture.md` and its ADRs describe.
 - **Binding decisions:** every accepted ADR, one line each.
 - **What to read:** `roadmap.md` for the order, the first milestone's
   issues, `architecture.md` for the stack and environments.

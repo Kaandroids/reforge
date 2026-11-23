@@ -109,7 +109,9 @@ function frontmatter(text) {
 function resolve(from, href) {
   const parts = from.split("/").slice(0, -1);
   for (const p of href.split("/")) {
-    if (p === "..") parts.pop(); else if (p !== "." && p !== "") parts.push(p);
+    if (p === "..") {
+      if (parts.length && parts[parts.length - 1] !== "..") parts.pop(); else parts.push("..");
+    } else if (p !== "." && p !== "") parts.push(p);
   }
   return parts.join("/");
 }
@@ -213,11 +215,13 @@ def render(target: Path, phase: str | None) -> Path:
     cfg = lint.read_config(target)
     p = lint.paths_of(target)
     docs_dir = p.docs_dir
-    docs_rel = docs_dir.relative_to(target).as_posix()
-    adr_rel = p.adr_dir.relative_to(target).as_posix()
-    # Keys are paths relative to the project root, so links between the
-    # workspace and the new project's ADRs resolve.
-    docs = {path.relative_to(target).as_posix(): path.read_text(encoding="utf-8", errors="replace")
+    import os
+    rel = lambda path: Path(os.path.relpath(path, target)).as_posix()  # noqa: E731
+    docs_rel = rel(docs_dir)
+    adr_rel = rel(p.adr_dir)
+    # Keys are paths relative to the workspace (with ".." for a new project
+    # outside it), so links between the workspace and the ADRs resolve.
+    docs = {rel(path): path.read_text(encoding="utf-8", errors="replace")
             for path in lint.load_docs(p)}
     start = f"{docs_rel}/phases/{phase}/README.md" if phase else f"{docs_rel}/STATUS.md"
     if start not in docs:

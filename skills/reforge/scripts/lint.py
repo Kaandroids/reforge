@@ -11,6 +11,7 @@ Exit status: 0 no errors, 1 errors found, 2 usage or setup problem.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -53,7 +54,7 @@ class Report:
     findings: list[Finding] = field(default_factory=list)
 
     def add(self, level: str, path: Path | str, line: int, rule: str, message: str) -> None:
-        rel = str(path.relative_to(self.root)) if isinstance(path, Path) else path
+        rel = os.path.relpath(path, self.root) if isinstance(path, Path) else path
         self.findings.append(Finding(level, rel, line, rule, message))
 
     def error(self, *args) -> None:
@@ -393,7 +394,7 @@ def check_links(r: Report, doc: Doc) -> None:
                 r.error(doc.path, n, "links", f"link target does not exist: {target}")
 
 
-def check_code_refs(r: Report, doc: Doc, project_root: Path) -> None:
+def check_code_refs(r: Report, doc: Doc, p: "Paths") -> None:
     cache: dict[Path, int | None] = {}
     for n, text in doc.visible_lines():
         _, spans = strip_inline_code(text)
@@ -404,7 +405,7 @@ def check_code_refs(r: Report, doc: Doc, project_root: Path) -> None:
             if "<" in span or span.startswith("path/"):
                 continue
             name = m.group(1)
-            file = project_root / name
+            file = resolve_ref(p, name)
             looks_like_path = "/" in name or re.search(r"\.[A-Za-z0-9]+$", name)
             if not looks_like_path and not file.is_file():
                 continue  # host:port, time stamps and the like
@@ -951,34 +952,41 @@ def check_approvals(r: Report, p: Paths, docs: dict[Path, Doc],
             continue
         approved_phases.add(phase)
         errors_before = sum(f.level == "error" for f in r.findings)
-        commit = None
+        # One commit per repository: the workspace's, and the new project's
+        # when its ADRs live in another repository.
+        commits: dict[str, tuple[int, str]] = {}
         for _, rows in tables_in(doc, doc.body_start, len(doc.lines)):
             for n, row in rows:
-                if row and plain(row[0]).lower() == "commit":
-                    commit = (n, plain(cell(row, 1)))
-        if not commit or not re.match(r"^[0-9a-f]{7,40}$", commit[1]):
-            r.error(path, commit[0] if commit else 1, "approval", "approval has no commit hash")
-            continue
+                label = plain(row[0]).lower() if row else ""
+                if label in ("commit", "new project commit"):
+                    commits[label] = (n, plain(cell(row, 1)))
         if not git_root:
-            r.warn(path, commit[0], "approval", "not a git repository; cannot check the approval")
-            continue
-        if git(git_root, "cat-file", "-e", f"{commit[1]}^{{commit}}").returncode != 0:
-            r.error(path, commit[0], "approval", f"commit {commit[1]} does not exist")
+            r.warn(path, 1, "approval", "the workspace is not a git repository; cannot check the approval")
             continue
         files = set()
         for pattern in PHASE_DOCS.get(phase, []):
             files.update(docs_dir.glob(pattern))
         files.update(d.path for num, d in adrs.items() if listed.get(num) == phase)
         for f in sorted(files):
-            rel = f.resolve().relative_to(git_root).as_posix()
-            old = git(git_root, "show", f"{commit[1]}:{rel}")
+            root = git_root_of(f.parent)
+            label = "commit" if root == git_root else "new project commit"
+            if label not in commits or not re.match(r"^[0-9a-f]{7,40}$", commits[label][1]):
+                r.error(path, commits.get(label, (1,))[0], "approval",
+                        f"approval has no '{label.capitalize()}' hash, needed for {f.name}")
+                break
+            line, commit = commits[label]
+            if git(root, "cat-file", "-e", f"{commit}^{{commit}}").returncode != 0:
+                r.error(path, line, "approval", f"commit {commit} does not exist in {root}")
+                break
+            rel = f.resolve().relative_to(root).as_posix()
+            old = git(root, "show", f"{commit}:{rel}")
             is_adr = f.parent == p.adr_dir
             if old.returncode != 0:
                 r.error(f, 1, "approval",
-                        f"added after phase {phase} was approved at {commit[1][:10]}; the approval is void")
+                        f"added after phase {phase} was approved at {commit[:10]}; the approval is void")
             elif normalise(old.stdout, is_adr) != normalise(f.read_text(encoding="utf-8"), is_adr):
                 r.error(f, 1, "approval",
-                        f"changed after phase {phase} was approved at {commit[1][:10]}; the approval is void")
+                        f"changed after phase {phase} was approved at {commit[:10]}; the approval is void")
         if sum(f.level == "error" for f in r.findings) == errors_before:
             valid.add(phase)
 
@@ -994,28 +1002,77 @@ def check_approvals(r: Report, p: Paths, docs: dict[Path, Doc],
 # --------------------------------------------------------------------------- #
 # Main
 
-def read_config(target: Path) -> dict[str, str]:
-    cfg = {}
-    for line in (target / ".reforge.yml").read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^([A-Za-z_][\w-]*):\s*(.*?)\s*(?:#.*)?$", line)
-        if m:
-            cfg[m.group(1)] = m.group(2).strip("'\"")
+def parse_config(text: str) -> dict:
+    """The subset of YAML .reforge.yml uses: scalars, one nested map level, and
+    lists of flat maps."""
+    cfg: dict = {}
+    key = None
+    item = None
+    for raw in text.splitlines():
+        line = re.sub(r"\s+#.*$", "", raw) if not raw.lstrip().startswith("#") else ""
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip())
+        m = re.match(r"^\s*(-\s+)?([A-Za-z_][\w-]*):\s*(.*?)\s*$", line)
+        if not m:
+            continue
+        dash, k, v = m.group(1), m.group(2), m.group(3).strip("'\"")
+        if indent == 0 and not dash:
+            key, item = k, None
+            cfg[k] = v if v else None
+        elif key and dash:
+            if not isinstance(cfg[key], list):
+                cfg[key] = []
+            item = {k: v}
+            cfg[key].append(item)
+        elif key and item is not None and isinstance(cfg[key], list):
+            item[k] = v
+        elif key:
+            if not isinstance(cfg[key], dict):
+                cfg[key] = {}
+            cfg[key][k] = v
     return cfg
+
+
+def read_config(target: Path) -> dict:
+    return parse_config((target / ".reforge.yml").read_text(encoding="utf-8"))
 
 
 @dataclass
 class Paths:
-    target: Path
+    target: Path                      # the workspace: the folder holding .reforge.yml
     docs_dir: Path
-    new_code: Path
+    new_code: Path                    # the new project
     adr_dir: Path
+    sources: dict[str, Path] = field(default_factory=dict)
+
+
+def resolve_from(base: Path, value: str) -> Path:
+    return (base / Path(value).expanduser()).resolve()
 
 
 def paths_of(target: Path) -> Paths:
     cfg = read_config(target)
-    new_code = (target / cfg.get("new_code_dir", "new")).resolve()
-    return Paths(target, (target / cfg.get("docs_dir", "docs/reforge")).resolve(), new_code,
-                 (new_code / cfg.get("adr_dir", "docs/adr")).resolve())
+    new_code = resolve_from(target, cfg.get("new_project") or "new")
+    sources = {}
+    for src in cfg.get("sources") or []:
+        if isinstance(src, dict) and src.get("name") and src.get("path"):
+            sources[src["name"]] = resolve_from(target, src["path"])
+    return Paths(target, resolve_from(target, cfg.get("docs_dir") or "docs/reforge"), new_code,
+                 (new_code / (cfg.get("adr_dir") or "docs/adr")).resolve(), sources)
+
+
+def resolve_ref(p: Paths, name: str) -> Path:
+    """<source>/<path> -> that source's file. Without a source prefix, a path is
+    looked up in the only source, then in the workspace."""
+    first, _, rest = name.partition("/")
+    if first in p.sources and rest:
+        return p.sources[first] / rest
+    if len(p.sources) == 1:
+        only = next(iter(p.sources.values())) / name
+        if only.exists():
+            return only
+    return p.target / name
 
 
 def adr_template_for(path: Path, adr_dir: Path) -> str | None:
@@ -1080,6 +1137,28 @@ def valid_approvals(target: Path) -> set[str]:
     return check_approvals(r, p, docs, adrs, git_root_of(target))
 
 
+def check_sources(r: Report, p: Paths) -> None:
+    cfg = read_config(p.target)
+    if not p.sources:
+        r.error(".reforge.yml", 1, "setup", "no sources: list the old system's repositories or folders")
+    for src in cfg.get("sources") or []:
+        if not isinstance(src, dict):
+            continue
+        name, path = src.get("name", ""), p.sources.get(src.get("name", ""))
+        if path is None or not path.exists():
+            r.error(".reforge.yml", 1, "setup", f"source '{name}' path does not exist: {src.get('path')}")
+            continue
+        if path == p.new_code or p.new_code in path.parents:
+            r.error(".reforge.yml", 1, "setup", f"source '{name}' is inside the new project")
+        recorded = src.get("commit", "")
+        if re.match(r"^[0-9a-f]{7,40}$", recorded or ""):
+            head = git(path, "rev-parse", "HEAD")
+            if head.returncode == 0 and not head.stdout.strip().startswith(recorded):
+                r.warn(".reforge.yml", 1, "sources",
+                       f"source '{name}' moved from {recorded[:10]} to {head.stdout.strip()[:10]} since "
+                       "it was mapped; the map may be out of date")
+
+
 def lint(target: Path) -> Report:
     p = paths_of(target)
     docs_dir = p.docs_dir
@@ -1093,6 +1172,7 @@ def lint(target: Path) -> Report:
 
     git_root = git_root_of(target)
     docs = load_docs(p)
+    check_sources(r, p)
 
     old: set[str] = set()
     behaviours: dict[str, list[tuple[str, str, int]]] = {}
@@ -1113,7 +1193,7 @@ def lint(target: Path) -> Report:
             check_structure(r, doc, tpl)
         check_placeholders(r, doc)
         check_links(r, doc)
-        check_code_refs(r, doc, target)
+        check_code_refs(r, doc, p)
         if tpl in ("adr.md", "adr-index.md"):
             check_adr_standalone(r, p, doc)
         if tpl == "feature-as-is.md":

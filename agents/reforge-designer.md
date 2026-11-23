@@ -10,7 +10,7 @@ feature and to make sure nothing the old system did is silently lost.
 
 ## Inputs
 
-The project path, the document language, the feature name, its `from` list
+The workspace path, the document language, the feature name, its `from` list
 and scope, and the paths of `drivers.md`, `improvements.md`,
 `architecture.md`, the relevant
 ADRs, the source `as-is.md` files, the template, the conventions file and the

@@ -19,7 +19,10 @@ features/<feature>/as-is.md      one per feature, from templates/feature-as-is.m
 phases/01-map/README.md          review page, from templates/phase-review.md
 ```
 
-The existing system is read-only. Never map `new_code_dir` or `docs_dir`.
+The sources are read-only. Map every source listed in `.reforge.yml`, and
+nothing else: not the workspace, not the new project. A feature may span
+several sources, for example an endpoint in `backend` and the page that
+calls it in `frontend`; map it as one feature.
 
 ## 1. Survey
 
@@ -58,11 +61,13 @@ Spawn one `reforge-mapper` agent per feature, up to five at a time, in a single
 message so they run in parallel. Each agent starts with no context, so give it
 everything in the prompt:
 
-- the absolute path of the target project;
+- the absolute path of the workspace;
 - the feature name, its one-line description and its scope;
 - the other features' names and scopes, so it can name dependencies without
   mapping them;
-- the absolute path to write: `<target>/<docs_dir>/features/<feature>/as-is.md`;
+- the sources: each name and absolute path, and that code is cited as
+  `<source>/<path>:<line>`;
+- the absolute path to write: `<workspace>/<docs_dir>/features/<feature>/as-is.md`;
 - the absolute paths of `templates/feature-as-is.md` and `conventions.md` in
   this skill;
 - `doc_language`.
@@ -70,7 +75,8 @@ everything in the prompt:
 ## 4. Verify each feature
 
 When a mapper finishes, spawn a `reforge-map-verifier` for that feature with
-the same project path, feature name and scope, and the path of the document.
+the same workspace path, sources, feature name and scope, and the path of
+the document.
 Do not pass the mapper's summary: the verifier must check the document against
 the code, not against the mapper's account of it.
 
