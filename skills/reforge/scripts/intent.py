@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reforge approval intent: a Claude Code UserPromptSubmit hook.
 
-When the user types `/reforge approve`, it records the time in
+When the user types `/reforge:approve`, it records the time in
 <claude config dir>/reforge/approve-intent.json. The phase gate lets an
 APPROVAL.md say "approved" only while that record is fresh, so an approval
 always follows the user's own command; the agent cannot approve by itself.
@@ -27,7 +27,9 @@ def intent_path() -> Path:
 
 
 def is_approve_command(prompt: str) -> bool:
-    return bool(re.match(r"^\s*/reforge(?::reforge)?\s+approve\b", prompt or ""))
+    """/reforge:approve, or /approve, which reaches the same skill when no other
+    command has that name."""
+    return bool(re.match(r"^\s*/(?:reforge:)?approve\b", prompt or ""))
 
 
 def record(data: dict) -> None:

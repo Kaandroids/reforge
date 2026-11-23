@@ -104,7 +104,7 @@ class ConnectApproval(unittest.TestCase):
     def approve(self, spec):
         self.p.path("connections.md").write_text(CONNECTIONS.format(spec=spec, required="yes"))
         commit = self.p.commit("connections")
-        say("/reforge approve")
+        say("/reforge:approve")
         payload = {"tool_name": "Write", "tool_input": {
             "file_path": str(self.p.docs / "phases" / "04-connect" / "APPROVAL.md"),
             "content": APPROVAL.replace("phase: 01-map", "phase: 04-connect").format(commit=commit)}}

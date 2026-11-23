@@ -1,6 +1,6 @@
 # Setup
 
-Runs once, the first time `/reforge` meets a project. It settles three places
+Runs once, the first time `/reforge:start` meets a project. It settles three places
 and how Reforge works in them, then creates the workspace:
 
 - **Sources:** the old system, one or more repositories or folders. Read-only.
@@ -15,7 +15,7 @@ any other answer. Write nothing until step 6.
 
 ## 1. Sources
 
-Start from the path `/reforge` was given, or the current directory, and look
+Start from the path `/reforge:start` was given, or the current directory, and look
 at what it is:
 
 - **An empty or new folder** (no code, no git history of its own): the user
@@ -40,7 +40,7 @@ the lint can warn when it moves after mapping. Never change a source.
 
 Ask where the workspace goes. Options:
 
-1. **The folder `/reforge` was started in**, when it is empty (recommended
+1. **The folder `/reforge:start` was started in**, when it is empty (recommended
    then): it becomes the workspace and its own git repository.
 2. **A new folder next to the sources** (recommended otherwise):
    `<parent of the first source>/<project>-reforge`, its own git repository.
@@ -137,11 +137,24 @@ models) and ask for a final yes. Then:
    the workspace.
 4. In `STATUS.md`, set the current phase to Map, set Map to `in progress`
    and leave the features table empty.
-5. Register the workspace, so the phase gate recognises files in the new
+5. **Give Claude Code access to the sources and the new project.** They lie
+   outside the workspace, so every read there would otherwise ask for
+   permission, and subagents would stall. With the user's yes, write
+   `<workspace>/.claude/settings.local.json` with:
+
+   ```json
+   { "permissions": { "additionalDirectories": ["<source path>", "<new project path>"] } }
+   ```
+
+   (absolute paths, one per source), merged into the file if it exists, and
+   add `.claude/settings.local.json` to the workspace's `.gitignore`. It
+   applies from the next session; for this one, ask the user to run
+   `/add-dir <path>` for each, or to restart Claude Code in the workspace.
+6. Register the workspace, so the phase gate recognises files in the new
    project and the sources:
    `python3 <skill dir>/scripts/register.py <workspace>`.
-6. Run the lint; fix any setup error it reports.
-7. Ask whether to commit the setup in the workspace. Approvals refer to
+7. Run the lint; fix any setup error it reports.
+8. Ask whether to commit the setup in the workspace. Approvals refer to
    commits, so a clean start helps. Commit only if the user agrees.
 
 Do not create anything else in the new project yet. Architecture adds its
@@ -150,5 +163,5 @@ ADR directory; the Platform phase adds the rest.
 ## Finish
 
 Tell the user where everything is, in a few lines, and that the next
-`/reforge` can be run from the workspace, a source or the new project.
+`/reforge:start` can be run from the workspace, a source or the new project.
 Continue with the Map phase.

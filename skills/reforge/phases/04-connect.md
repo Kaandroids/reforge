@@ -113,6 +113,6 @@ for that row before using it.
 
 ## Checking before every later phase
 
-From Platform on, every `/reforge` runs the doctor before doing anything
+From Platform on, every `/reforge:start` runs the doctor before doing anything
 else. If a required connection fails, stop and help the user restore it:
 logins expire, daemons stop.

@@ -1359,7 +1359,7 @@ def main(argv: list[str]) -> int:
         return 2
     target = Path(argv[1]).resolve()
     if not (target / ".reforge.yml").exists():
-        print(f"error: {target}/.reforge.yml not found; run /reforge there first", file=sys.stderr)
+        print(f"error: {target}/.reforge.yml not found; run /reforge:start there first", file=sys.stderr)
         return 2
     report = lint(target)
     order = {"error": 0, "warning": 1}

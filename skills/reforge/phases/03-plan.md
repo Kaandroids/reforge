@@ -130,7 +130,7 @@ Skip this when the tracker is `none`.
 
 1. Check access: `gh auth status` and `gh repo view <tracker_repo>`. If it
    fails, tell the user what to run (for example `! gh auth login`) and
-   stop; `/reforge` resumes publishing later.
+   stop; `/reforge:start` resumes publishing later.
 2. Show the user what will be created: the repository, the milestones, the
    number of issues per milestone and the labels (`reforge`,
    `feature:<name>`). Creating issues is visible to everyone with access to

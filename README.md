@@ -31,7 +31,7 @@ cannot start until the previous one is approved.
    claude
    ```
 
-   and type `/reforge`.
+   and type `/reforge:start`.
 
 3. **Answer the setup questions.** Each comes with a recommended option you can
    change:
@@ -45,7 +45,7 @@ cannot start until the previous one is approved.
    - **Language, names and the model of each subagent.**
 
 The answers are saved in `.reforge.yml` in the workspace. From then on, run
-`/reforge` again from the workspace, a source or the new project, and it
+`/reforge:start` again from the workspace, a source or the new project, and it
 continues where it stopped.
 
 **Requirements:** Claude Code, `git`, `python3` (standard library only). The
@@ -55,12 +55,10 @@ check and help set up whatever else your decisions need.
 ## Commands
 
 ```
-/reforge [path]      set up, or continue where it stopped
-/reforge status      show where the project stands, with a link to the HTML overview
-/reforge approve     approve the phase that is in review
+/reforge:start [path]   set up, or continue where it stopped
+/reforge:status         show where the project stands, with a link to the HTML overview
+/reforge:approve        approve the phase that is in review
 ```
-
-If another command is already called `reforge`, use `/reforge:reforge`.
 
 ## Phases
 
@@ -74,7 +72,7 @@ If another command is already called `reforge`, use `/reforge:reforge`.
 | 6 | Build | Milestone by milestone: a technical design, then each issue in its own worktree and pull request, reviewed by code and security reviewer subagents. | each milestone |
 | 7 | Review | Proof that every kept behaviour and chosen improvement is tested, a security review of the whole, and a cutover and rollback plan. | the release |
 
-Every phase records its progress, so `/reforge` resumes an interrupted phase
+Every phase records its progress, so `/reforge:start` resumes an interrupted phase
 without redoing work or asking answered questions again. Every review comes
 with an HTML page that renders the documents and diagrams.
 
@@ -100,7 +98,7 @@ with an HTML page that renders the documents and diagrams.
 
 ## What Reforge never does without you
 
-- **Approve a phase.** Only your own `/reforge approve` does; a hook refuses
+- **Approve a phase.** Only your own `/reforge:approve` does; a hook refuses
   approvals the agent writes by itself or a subagent writes, and approvals
   while the documentation checks fail.
 - **Change the old system.** Sources are read-only; a hook blocks writes.
@@ -192,15 +190,18 @@ python3 skills/reforge/scripts/doctor.py <workspace>     # check its connections
   plugin.json               the plugin manifest
   marketplace.json          this repository as a marketplace with one plugin
 hooks/hooks.json            the phase gate and the approval recorder
+skills/status/SKILL.md      /reforge:status
+skills/approve/SKILL.md     /reforge:approve
 skills/reforge/
-  SKILL.md                  /reforge: finds the workspace, runs the current phase
+  SKILL.md                  /reforge:start
+  router.md                 finds the workspace and runs the current phase, for all commands
   conventions.md            rules every Reforge document follows
   phases/                   instructions per phase: 00-setup, 01-map ... 07-review, approval
   templates/                document templates
   scripts/
     lint.py                 documentation checks
     gate.py                 phase gate (PreToolUse hook)
-    intent.py               records your /reforge approve (UserPromptSubmit hook)
+    intent.py               records your /reforge:approve (UserPromptSubmit hook)
     leaks.py                secret detection
     doctor.py               checks tools, logins, permissions and MCP servers
     register.py             lets the gate find a workspace's sources and new project

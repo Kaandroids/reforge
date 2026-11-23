@@ -1,6 +1,6 @@
 ---
 name: planner
-description: Drafts the plan of issues for one target feature in the Reforge Plan phase, from its to-be document and the accepted decisions. Used by the /reforge Plan phase.
+description: Drafts the plan of issues for one target feature in the Reforge Plan phase, from its to-be document and the accepted decisions. Used by the /reforge:start Plan phase.
 tools: Read, Grep, Glob, Bash, Write
 ---
 

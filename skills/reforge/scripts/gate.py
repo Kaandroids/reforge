@@ -14,7 +14,7 @@ files. It blocks:
     review page lists (an accepted ADR may only change its status line);
   - changes to a committed history entry;
   - content with a secret in it, anywhere in the workspace or the new project;
-  - an APPROVAL.md that says "approved" unless the user typed `/reforge approve`
+  - an APPROVAL.md that says "approved" unless the user typed `/reforge:approve`
     in the last 30 minutes (see intent.py), when a subagent writes it, or while
     the lint reports errors.
 
@@ -136,7 +136,7 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
     if path.parent == adr_dir:
         if not is_approved("01-map"):
             raise Blocked("project ADRs are written from the Architecture phase on, but the Map "
-                          "phase is not approved yet. Finish and approve Map first (/reforge approve).")
+                          "phase is not approved yet. Finish and approve Map first (/reforge:approve).")
         m = re.match(r"^(\d{4})-", path.name)
         if not m or not path.exists():
             return
@@ -186,11 +186,11 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
         if content is not None and frontmatter_status(content) == "approved":
             if agent_id:
                 raise Blocked("A subagent cannot record an approval. Only the main session does, "
-                              "after the user runs /reforge approve.")
+                              "after the user runs /reforge:approve.")
             if not intent.fresh():
-                raise Blocked("An approval is recorded only after the user types /reforge approve "
+                raise Blocked("An approval is recorded only after the user types /reforge:approve "
                               "(valid for 30 minutes). Do not approve on your own: ask the user to "
-                              "review the phase and run /reforge approve themselves.")
+                              "review the phase and run /reforge:approve themselves.")
             try:
                 report = lint.lint(target)
             except Exception as e:  # an approval is never recorded unchecked
@@ -223,7 +223,7 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
     if before and not is_approved(before):
         raise Blocked(f"{rel} belongs to the {name(phase)} phase, but the {name(before)} phase "
                       f"is not approved, or its approved documents changed since. Finish and "
-                      f"approve {name(before)} first (/reforge approve).")
+                      f"approve {name(before)} first (/reforge:approve).")
 
     if is_approved(phase):
         raise Blocked(f"{rel} was approved in the {name(phase)} phase and cannot change. "

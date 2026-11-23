@@ -1,6 +1,6 @@
 ---
 name: map-verifier
-description: Independently checks one Reforge as-is document against the code and reports wrong references, wrong claims and missed behaviour. Read-only. Used by the /reforge Map phase.
+description: Independently checks one Reforge as-is document against the code and reports wrong references, wrong claims and missed behaviour. Read-only. Used by the /reforge:start Map phase.
 tools: Read, Grep, Glob, Bash
 ---
 

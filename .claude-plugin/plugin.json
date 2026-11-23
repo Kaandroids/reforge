@@ -1,7 +1,7 @@
 {
   "name": "reforge",
   "description": "Rewrite an existing system as a new, standalone project through gated phases: map, architecture, plan, connect, platform, build, review.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "repository": "https://github.com/Kaandroids/reforge",
   "license": "UNLICENSED",
   "author": {
