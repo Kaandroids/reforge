@@ -24,7 +24,7 @@ flowchart LR
 
 <!-- At least one. -->
 
-- [ADR 0001](../../adr/0001-<slug>.md): <one line>
+- [ADR 0001](<path to the project ADR>): <one line>
 
 ## Origin
 
@@ -61,6 +61,6 @@ flowchart LR
 
 | Behaviour | Source | Verified by |
 |---|---|---|
-| | <old>#B<n> | characterization test / contract test / manual check |
+| | <old>#B<n> | acceptance test / contract test / unit test / manual check |
 
 ## Open questions

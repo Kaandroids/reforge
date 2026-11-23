@@ -20,8 +20,8 @@ and `architecture.md`, then the source `as-is.md` files.
 ## Rules
 
 - Stay within the ADRs and `architecture.md`. When the design needs a
-  decision they do not cover and that meets the ADR criteria in the
-  conventions, do not make it: write it under "Open questions" and report it.
+  decision about the new system they do not cover, do not make it: write it
+  under "Open questions" and report it.
 - Do not copy the old design. Design what the drivers and ADRs call for, and
   say in "Changes from the current state" what differs and why, citing driver
   ids and ADRs.

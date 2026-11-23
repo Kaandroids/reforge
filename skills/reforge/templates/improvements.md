@@ -10,9 +10,9 @@ date: <YYYY-MM-DD>
 
 ## Decisions
 
-| ID | Improvement | Kind | Source | Decision | Features | Log | ADR |
+| ID | Improvement | Kind | Source | Decision | Features | History | ADR |
 |---|---|---|---|---|---|---|---|
-| I1 | | fix / complete / harden / enhance / modernize | <feature>#B<n>, D<n> or proposed | adopt / keep / later / reject | | L0NN | |
+| I1 | | fix / complete / harden / enhance / modernize | <feature>#B<n>, D<n> or proposed | adopt / keep / later / reject | | [H0NNN](history/0NNN-<slug>.md) | <project ADR link> |
 
 <!-- Kind:
        fix        the old behaviour is a defect

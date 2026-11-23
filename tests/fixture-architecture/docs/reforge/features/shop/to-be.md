@@ -21,7 +21,7 @@ flowchart LR
 
 ## Related ADRs
 
-- [ADR 0001](../../adr/0001-merge-orders-into-shop.md): rename
+- [ADR 0001](../../../../new/docs/adr/0001-merge-orders-into-shop.md): rename
 
 ## Origin
 

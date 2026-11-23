@@ -15,7 +15,12 @@ Output, under `<docs_dir>`:
 drivers.md                       requirements the design answers to, from templates/drivers.md
 improvements.md                  what is fixed, improved or kept, from templates/improvements.md
 architecture.md                  target system overview and feature map, from templates/architecture.md
-adr/NNNN-<slug>.md               one per decision, from templates/adr.md
+history/NNNN-<slug>.md           one per exchange with the user, from templates/history.md
+
+and in the new project, <new_code_dir>/<adr_dir>/:
+
+NNNN-<slug>.md                   one project ADR per decision about the new system
+README.md                        the ADR index, from templates/adr-index.md
 features/<feature>/to-be.md      one per target feature, from templates/feature-to-be.md
 phases/02-architecture/README.md review page
 ```
@@ -45,8 +50,9 @@ based on the map wherever you have one. Cover:
   during migration.
 
 Write them to `drivers.md`, each with an id (`D1`, `D2`, ...) and its source:
-the user, or an `as-is.md` finding. Show the list and let the user correct it
-before designing anything.
+the user, or an `as-is.md` finding, and record the user's answers as history
+entries. Show the list and let the user correct it before designing
+anything.
 
 ## 3. Choose the improvements
 
@@ -79,9 +85,11 @@ decision: `adopt`, `keep`, `later` or `reject`.
   wrong. Clients may depend on it.
 - An adopted breaking change needs a compatibility note: who must change and
   when, in the migration strategy decided next.
-- An improvement gets an ADR only when it also meets the other ADR criteria
-  in `conventions.md` (expensive to reverse, or more than one feature).
-  `improvements.md` is the record for the rest.
+- Every decision is a history entry. `adopt` and `keep` decisions shape the
+  new system and are also project ADRs, linked from their row in
+  `improvements.md`; `later` and `reject` stay in history. Closely related
+  decisions the user made in one answer may share an ADR when they cannot be
+  reversed separately.
 
 Adopted improvements can change the drivers (for example, a test coverage
 target) and the system shape; take them into account in the next step.
@@ -108,10 +116,12 @@ For each one:
    that satisfies the drivers: do not propose services, queues or extra stores
    that no driver asks for.
 3. Ask the user to choose, with the recommendation as the first option.
-4. Write the ADR as `proposed` and add it to `adr/README.md`.
+4. Write the history entry, then the project ADR as `proposed`, and add it
+   to the ADR index. The ADR states the requirements behind it in words;
+   the driver ids stay in the history entry.
 
 Skip questions the drivers already settle, and record those choices as ADRs
-anyway when they meet the ADR criteria in `conventions.md`.
+anyway, citing the drivers that settle them.
 
 ## 5. Define the target features
 
@@ -152,7 +162,7 @@ rerun the affected designers.
 
 When the designers finish, spawn one `reforge-architecture-reviewer` with the
 target path and the paths of `drivers.md`, `improvements.md`,
-`architecture.md`, `adr/` and `features/`. It reports coverage gaps, missing parity requirements,
+`architecture.md`, the ADR directory and `features/`. It reports coverage gaps, missing parity requirements,
 contradictions with ADRs and drivers nothing answers. Fix what it finds; bring
 anything that needs a decision to the user. One extra review round at most;
 what remains goes to the review page.
@@ -175,7 +185,8 @@ Write `phases/02-architecture/README.md` from `templates/phase-review.md`:
 
 Set the documents to `status: in-review`, the phase to `in review` in
 `STATUS.md`, and add the target features to the features table. Run the lint
-and fix every error before submitting the page. Tell the user what to read and how to approve.
+and fix every error before submitting the page. Render the review page to HTML and give the user the link, what to read
+first and how to approve.
 
 ## Approval
 

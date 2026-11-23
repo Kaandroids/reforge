@@ -11,7 +11,8 @@ documentation lint (`scripts/lint.py`) checks the ones marked **(lint)**.
 - **One fact, one place.** A piece of information lives in exactly one document.
   Other documents link to it instead of repeating it.
 - **Frontmatter is required** when the template has one. Its `status` is
-  `draft`, `in-review` or `approved`; ADRs, approvals and the log use the
+  `draft`, `in-review` or `approved`; ADRs, approvals, history entries and
+  progress files use the
   values their templates list. **(lint)**
 - **No placeholders left.** Template placeholders such as `<name>` are
   replaced. **(lint)**
@@ -19,13 +20,16 @@ documentation lint (`scripts/lint.py`) checks the ones marked **(lint)**.
 
 ## Evidence
 
-- Every claim about existing code carries a reference in the form
-  `path/to/File.java:42`. **(lint: the file and line exist)**
+- The old system is read, never run. Its intent is established from the
+  code, the project's own documentation, comments, tests and git history.
+- Every claim about the existing system carries a reference in the form
+  `path/to/File.java:42` (code or documentation) or a commit hash.
+  **(lint: the file and line exist)**
 - Every finding carries a confidence label:
 
   | Label | Meaning |
   |---|---|
-  | `verified` | Read in the code or observed by running it |
+  | `verified` | Stated by the code or the project's documentation |
   | `inferred` | Concluded from naming, structure or indirect evidence |
   | `unknown` | Could not be determined; listed under open questions |
 
@@ -47,38 +51,55 @@ documentation lint (`scripts/lint.py`) checks the ones marked **(lint)**.
 - If an approved document changes after that commit, the approval is void and the
   phase must be reviewed again. **(lint)**
 
-## ADRs
+## Two records: project ADRs and history
 
-- Write an ADR when at least one of these is true:
-  - the decision is expensive to reverse;
-  - it affects more than one feature;
-  - the user chose between design alternatives. Keep, fix or improve choices
-    are recorded in `improvements.md` instead, unless one of the other two
-    criteria applies.
-- One decision per ADR.
+Reforge keeps two kinds of decision records, and they never mix.
+
+| | Project ADRs | History |
+|---|---|---|
+| What | Decisions about the new system | Every exchange between the agent and the user |
+| Where | `<new_code_dir>/<adr_dir>/NNNN-<slug>.md` | `<docs_dir>/history/NNNN-<slug>.md` |
+| Belongs to | The new project; exported with it | The Reforge workspace |
+| Read by | Developers, build and review agents | The user and their team, to see how decisions were reached |
+
+- **The new project never depends on Reforge.** Nothing in `new_code_dir`,
+  project ADRs included, links to the workspace or uses its ids (behaviour
+  rows `auth#B3`, improvements `I3`, drivers `D1`, history `H0003`) or its
+  phases. **(lint, for ADRs)** Links go one way only: workspace documents
+  may link project ADRs, never the reverse.
+- **Every question the user answers is a history entry.** So is every
+  correction the user makes and every phase status change.
+- **Every decision about the new system is also a project ADR**, from the
+  Architecture phase on: stack, structure, feature boundaries, behaviour
+  that is kept or changed on purpose, the technical approach of each feature
+  plan. The history entry links it. Decisions about the process (which
+  tracker, issue size, the feature split for mapping, approvals) stay in
+  history only. Map writes no ADRs; it describes.
+
+## Project ADRs
+
+- One decision per ADR. It states its context in words, so it reads
+  correctly after the project is exported.
 - An agent writes an ADR as `proposed`. It becomes `accepted` when the user
-  approves the phase that introduced it.
+  approves the phase whose review page lists it. **(lint)**
 - An accepted ADR is never edited. A changed decision is a new ADR; the old one
   is marked `superseded-by-<id>`. **(lint)**
-- `adr/README.md` lists every ADR and matches the files on disk. **(lint)**
-- Every `to-be.md` links to at least one ADR. **(lint)**
-- Every ADR cites the drivers (`D1`, ...) it serves.
+- The ADR index (`<adr_dir>/README.md`) lists every ADR and matches the files
+  on disk. **(lint)**
+- Every `to-be.md` and every `plan.md` links to at least one ADR. **(lint)**
 - Accepted ADRs are binding for build and review agents. Code that contradicts an
   accepted ADR is a review finding.
 
-## Decision log
+## History
 
-- `log.md` is the chronological record of the work between the agent and
-  the user: what was found, what was proposed, what the user said, what was
-  decided. Every question asked of the user produces an entry.
-- It is append-only: committed entries are never edited. **(lint)** Entries
-  are numbered `L001`, `L002`, ... without gaps. **(lint)** A changed
-  decision is a new entry with `Supersedes`.
-- Every `L0NN` cited anywhere exists in the log. **(lint)**
-- The log records that a decision was made and links to where it lives. It
-  does not replace ADRs or `improvements.md`: the reasoning and consequences
-  stay there.
-- Every ADR and every decided improvement links the log entry it came from.
+- One file per entry, numbered `0001`, `0002`, ... without gaps, from
+  `templates/history.md`. **(lint)** Other workspace documents cite an
+  entry as `H0003`. **(lint: it exists)**
+- A committed entry is never edited. **(lint)** A changed decision is a new
+  entry with `supersedes`.
+- An entry records that a decision was made, who made it and from which
+  options, and links to where it lives. The reasoning about the system stays
+  in the project ADR.
 
 ## Improvements
 
@@ -86,15 +107,14 @@ documentation lint (`scripts/lint.py`) checks the ones marked **(lint)**.
   Every row in an `as-is.md` "Implicit behaviour and risks" table has an id
   (`B1`, `B2`, ...) and a kind: `intended`, `defect`, `incomplete`, `risk`
   or `unclear`. **(lint)** Other documents cite a row as `<feature>#B<n>`.
-- `improvements.md` is the one place where keeping, fixing or improving is
-  decided. Every `defect`, `incomplete` and `risk` row is cited in its
-  Source column, with a decision. **(lint)**
+- `improvements.md` lists every keep, fix or improve decision. Every
+  `defect`, `incomplete` and `risk` row is cited in its Source column, with a
+  decision. **(lint)** Every decided row links its history entry; `adopt`
+  and `keep` rows also link their project ADR. **(lint)**
 - Every behaviour row of every `as-is.md` is cited in a `to-be.md` (parity
   requirement or change) or under "Dropped" in `architecture.md`. **(lint)**
 - A `to-be.md` changes behaviour only by citing an improvement id or an ADR.
   Everything else is a parity requirement.
-- An improvement needs an ADR only when it is expensive to reverse or
-  affects more than one feature.
 
 ## Feature map
 
@@ -106,7 +126,7 @@ documentation lint (`scripts/lint.py`) checks the ones marked **(lint)**.
 - Every entry point in every `as-is.md` belongs to exactly one target feature
   or is listed under "Dropped". The architecture reviewer checks this.
 - Dropping behaviour and changing feature boundaries are user decisions and
-  each one is an ADR.
+  each one is a project ADR.
 
 ## Diagrams
 

@@ -12,7 +12,7 @@ A modular monolith (D1).
 
 | Layer | Choice | ADR |
 |---|---|---|
-| App | Spring | [0001](adr/0001-merge-orders-into-shop.md) |
+| App | Spring | [0001](../../new/docs/adr/0001-merge-orders-into-shop.md) |
 
 ## System diagram
 
@@ -34,8 +34,8 @@ flowchart LR
 
 | Target feature | From | Scope | ADR |
 |---|---|---|---|
-| [shop](features/shop/to-be.md) | orders | orders API | [0001](adr/0001-merge-orders-into-shop.md) |
-| [notify](features/notify/to-be.md) | mail | mail | [0001](adr/0001-merge-orders-into-shop.md) |
+| [shop](features/shop/to-be.md) | orders | orders API | [0001](../../new/docs/adr/0001-merge-orders-into-shop.md) |
+| [notify](features/notify/to-be.md) | mail | mail | [0001](../../new/docs/adr/0001-merge-orders-into-shop.md) |
 
 ### Dropped
 

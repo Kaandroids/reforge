@@ -34,7 +34,7 @@ flowchart LR
 
 | ADR | Decision | Rejected alternative |
 |---|---|---|
-| [0001](../../adr/0001-<slug>.md) | | |
+| <project ADR link> | | |
 
 ## Questions for you
 

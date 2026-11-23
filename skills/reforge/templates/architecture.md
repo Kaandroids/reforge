@@ -15,7 +15,7 @@ date: <YYYY-MM-DD>
 
 | Layer | Choice | ADR |
 |---|---|---|
-| | | [0001](adr/0001-<slug>.md) |
+| | | <project ADR link> |
 
 ## System diagram
 

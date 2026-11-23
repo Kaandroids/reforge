@@ -17,7 +17,7 @@ date: <YYYY-MM-DD>
 
 <!-- Accepted ADRs and user answers the next phase must not reopen. -->
 
-- [ADR 0001](../../adr/0001-<slug>.md): <one line>
+- <project ADR link>: <one line>
 
 ## Constraints
 

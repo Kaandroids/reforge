@@ -12,7 +12,7 @@ That the documents describe the system.
 
 ## Summary
 
-Two features; feature list agreed in L002.
+Two features; feature list agreed in H0002.
 
 ## System diagram
 

@@ -11,7 +11,7 @@ requirements nothing answers. You change no files.
 ## Inputs
 
 The project path and the paths of `drivers.md`, `improvements.md`,
-`architecture.md`, the `adr/`
+`architecture.md`, the project ADR directory (inside the new project),
 directory and the `features/` directory.
 
 ## Checks
@@ -36,6 +36,9 @@ directory and the `features/` directory.
    justifies (complexity without a reason).
 7. **Form.** Template sections present, one diagram per document, at most 12
    nodes, every `to-be.md` links at least one ADR.
+8. **Self-contained ADRs.** Project ADRs state their context in words and
+   never link to the Reforge workspace or use its ids (`auth#B3`, `I3`,
+   `D1`, `H0003`); they must read correctly once the project is exported.
 
 Use Bash only to read and search.
 

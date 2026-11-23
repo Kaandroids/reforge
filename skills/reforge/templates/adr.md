@@ -2,16 +2,19 @@
 id: <NNNN>
 status: <proposed | accepted | superseded-by-NNNN>
 date: <YYYY-MM-DD>
-phase: <01-map | 02-architecture | 03-plan | ...>
 features: [<feature>, <feature>]
 supersedes: <NNNN or none>
-log: <L0NN, the decision log entry where the user decided>
 ---
 # <Decision stated as a short sentence>
 
+<!-- A project ADR belongs to the new system and must stand on its own when the
+     project is exported: state the context in words, link only to files inside
+     the new project, and never refer to Reforge documents or ids. -->
+
 ## Context
 
-<!-- The situation that forces a decision, with evidence references. -->
+<!-- The situation that forces a decision: the requirements and constraints
+     that matter, stated in words. -->
 
 ## Decision
 
