@@ -948,6 +948,39 @@ def normalise(text: str, is_adr: bool) -> str:
     return text.rstrip()
 
 
+def format_at(root: Path, commit: str, workspace: Path) -> int:
+    """The workspace format recorded in .reforge.yml at a commit (1 if absent)."""
+    import migrate
+    try:
+        rel = (workspace / ".reforge.yml").resolve().relative_to(root).as_posix()
+    except ValueError:
+        return 1
+    res = git(root, "show", f"{commit}:{rel}")
+    return migrate.workspace_version(parse_config(res.stdout)) if res.returncode == 0 else 1
+
+
+def migrated(text: str, rel: str, from_version: int) -> str:
+    import migrate
+    return migrate.migrate_text(rel, text, from_version)
+
+
+def check_format(r: Report, p: Paths) -> bool:
+    """False when the workspace needs a migration; the other checks would only
+    repeat what the migration fixes."""
+    import migrate
+    version, changes = migrate.plan(p.target)
+    if version > migrate.FORMAT:
+        r.error(".reforge.yml", 1, "format",
+                f"the workspace is format {version}, newer than this Reforge ({migrate.FORMAT}); update the plugin")
+        return False
+    if changes:
+        r.error(".reforge.yml", 1, "format",
+                f"the workspace is format {version}, this Reforge expects {migrate.FORMAT}: {len(changes)} "
+                f"document(s) need migrating. Run: python3 <skill dir>/scripts/migrate.py {p.target}")
+        return False
+    return True
+
+
 def check_approvals(r: Report, p: Paths, docs: dict[Path, Doc],
                     adrs: dict[str, Doc], git_root: Path | None) -> set[str]:
     """Checks every approval; returns the phases whose approval still holds."""
@@ -992,10 +1025,16 @@ def check_approvals(r: Report, p: Paths, docs: dict[Path, Doc],
             rel = f.resolve().relative_to(root).as_posix()
             old = git(root, "show", f"{commit}:{rel}")
             is_adr = f.parent == p.adr_dir
+            approved_text = old.stdout
+            if old.returncode == 0 and docs_dir in f.parents:
+                # A format migration since the approval changes form, not content:
+                # compare with the approved text migrated the same way.
+                approved_text = migrated(approved_text, f.relative_to(docs_dir).as_posix(),
+                                         format_at(root, commit, p.target))
             if old.returncode != 0:
                 r.error(f, 1, "approval",
                         f"added after phase {phase} was approved at {commit[:10]}; the approval is void")
-            elif normalise(old.stdout, is_adr) != normalise(f.read_text(encoding="utf-8"), is_adr):
+            elif normalise(approved_text, is_adr) != normalise(f.read_text(encoding="utf-8"), is_adr):
                 r.error(f, 1, "approval",
                         f"changed after phase {phase} was approved at {commit[:10]}; the approval is void")
         if sum(f.level == "error" for f in r.findings) == errors_before:
@@ -1296,6 +1335,8 @@ def lint(target: Path) -> Report:
                 "docs_dir and new_code_dir overlap; the new project must be exportable without the workspace")
 
     git_root = git_root_of(target)
+    if not check_format(r, p):
+        return r
     docs = load_docs(p)
     check_sources(r, p)
 

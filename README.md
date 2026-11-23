@@ -159,7 +159,10 @@ claude plugin marketplace update reforge-marketplace
 claude plugin update reforge@reforge-marketplace
 ```
 
-then `/reload-plugins` in a running session.
+then restart Claude Code, or run `/reload-plugins`. A workspace started with
+an older Reforge keeps working: when its document format is older, the next
+command offers to migrate it. A migration changes the form of the documents,
+never their content, so approvals stay valid.
 
 ## Development
 
@@ -205,6 +208,7 @@ skills/reforge/
     leaks.py                secret detection
     doctor.py               checks tools, logins, permissions and MCP servers
     register.py             lets the gate find a workspace's sources and new project
+    migrate.py              upgrades a workspace's documents to the current format
     render.py               renders the documents to an HTML page
 agents/                     the subagents, available as reforge:<name>
 tests/                      tests for the scripts, with fixture projects

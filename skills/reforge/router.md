@@ -38,7 +38,20 @@ Find the **workspace**: the folder holding `.reforge.yml`.
    Otherwise follow `phases/00-setup.md`, starting from this directory, then
    continue with step 3 below.
 
-Read `.reforge.yml`. Paths in it are relative to the workspace. Read
+Read `.reforge.yml`. Paths in it are relative to the workspace.
+
+**Check the format** before anything else: run
+`python3 <skill dir>/scripts/migrate.py <workspace>`.
+
+- "nothing to migrate": continue.
+- The workspace is newer than this Reforge: tell the user to update the
+  plugin, and stop.
+- Documents need migrating: the workspace was written by an older Reforge.
+  Tell the user in a few lines what changes (the documents listed, form only:
+  ids, texts and approvals stay) and ask whether to migrate now. On yes, run
+  it with `--apply`, show the diff summary, write a history entry, and commit
+  the workspace with the user's yes. On no, stop: the other commands would
+  only report the old format. Read
 `<docs_dir>/STATUS.md`; if it is missing, the setup was interrupted: follow
 `phases/00-setup.md` from step 6.
 

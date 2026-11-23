@@ -2,7 +2,8 @@
 # folder that holds it as the Reforge workspace. Relative paths are relative
 # to this folder.
 
-version: 1
+# Format of the workspace documents; migrate.py upgrades it.
+version: 2
 project_name: <name>
 
 # Language of the documents: en, tr, ...
