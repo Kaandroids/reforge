@@ -1,0 +1,15 @@
+# Reforge configuration for this project.
+# Written by /reforge on first run. Paths are relative to this file.
+# Change a value only before the phase that uses it has started.
+
+version: 1
+project_name: <name>
+
+# Where the rewritten system is built. Created in the Platform phase.
+new_code_dir: new
+
+# Where every Reforge document lives.
+docs_dir: docs/reforge
+
+# Language of the documents: en, tr, ...
+doc_language: en

@@ -7,8 +7,36 @@ Reforge moves a project through fixed phases. Each phase produces written
 documentation, stops at a human approval gate, and hands off to the next phase
 through files, never through conversation history.
 
-> Status: design in progress. The documentation templates and conventions exist;
-> skills, agents and hooks are not implemented yet.
+> Status: in progress. Setup and the `/reforge` entry point work; the phases
+> are being implemented one by one.
+
+## Install
+
+```sh
+git clone <this repository> reforge
+cd reforge
+./install.sh
+```
+
+Then open any project in Claude Code and run `/reforge`. Update with
+`git pull`; remove with `./install.sh --uninstall`.
+
+## Usage
+
+```
+/reforge [path]      set up the project, or continue where it stopped
+/reforge status      show the current phase
+/reforge approve     approve the phase that is in review
+```
+
+On first run Reforge asks whether to use the defaults or customize them and
+saves the answers in `.reforge.yml` at the project root:
+
+| Setting | Default |
+|---|---|
+| `new_code_dir` | `new` |
+| `docs_dir` | `docs/reforge` |
+| `doc_language` | the language you write in |
 
 ## Principles
 
@@ -37,10 +65,12 @@ through files, never through conversation history.
 Interactive phases run in the main session because subagents cannot talk to the
 user.
 
-## Documentation layout in a target project
+## Layout in a target project
 
 ```
-docs/reforge/
+.reforge.yml                settings chosen on first run
+new/                        the rewritten system (new_code_dir)
+docs/reforge/               (docs_dir)
   STATUS.md                 current phase and approvals
   adr/
     README.md               index of all ADRs
@@ -62,6 +92,11 @@ docs/reforge/
 ## This repository
 
 ```
-docs/conventions.md         rules every Reforge document follows
-templates/                  document templates used by the skills
+install.sh                      links the skill and agents into ~/.claude
+skills/reforge/
+  SKILL.md                      /reforge entry point: reads state, runs a phase
+  conventions.md                rules every Reforge document follows
+  phases/                       instructions per phase (00-setup, 01-map, ...)
+  templates/                    document templates
+agents/                         subagents used by the phases
 ```
