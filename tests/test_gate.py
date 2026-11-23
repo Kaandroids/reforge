@@ -122,14 +122,14 @@ class Approval(GateTest):
     def test_approval_needs_the_users_command(self):
         commit = self.p.commit("clean")
         self.assertBlocked(self.write("phases/01-map/APPROVAL.md", self.approval(commit)),
-                           "/reforge:reforge approve")
+                           "/reforge approve")
 
     def test_other_prompts_do_not_count(self):
         commit = self.p.commit("clean")
         for prompt in ("approve it", "onaylıyorum", "/reforge status", "please /reforge approve"):
             say(prompt)
         self.assertBlocked(self.write("phases/01-map/APPROVAL.md", self.approval(commit)),
-                           "/reforge:reforge approve")
+                           "/reforge approve")
 
     def test_approval_allowed_after_the_command(self):
         commit = self.p.commit("clean")
@@ -149,7 +149,7 @@ class Approval(GateTest):
         data["time"] -= 31 * 60
         path.write_text(json.dumps(data))
         self.assertBlocked(self.write("phases/01-map/APPROVAL.md", self.approval(commit)),
-                           "/reforge:reforge approve")
+                           "/reforge approve")
 
     def test_subagent_cannot_approve(self):
         commit = self.p.commit("clean")

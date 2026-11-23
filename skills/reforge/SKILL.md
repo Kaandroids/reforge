@@ -1,6 +1,6 @@
 ---
 name: reforge
-description: Rewrite an existing project on a new tech stack through gated phases (Map, Architecture, Plan, Platform, Build, Review). Use only when the user runs /reforge:reforge.
+description: Rewrite an existing project on a new tech stack through gated phases (Map, Architecture, Plan, Platform, Build, Review). Use only when the user runs /reforge.
 argument-hint: "[path | status | approve]"
 disable-model-invocation: true
 ---
@@ -31,7 +31,7 @@ Arguments: `$ARGUMENTS`
 | `status` | start from the current working directory; show status only, change nothing |
 | `approve` | start from the current working directory; approve the phase in review |
 
-If the arguments are none of these, say what `/reforge:reforge` accepts and stop.
+If the arguments are none of these, say what `/reforge` accepts and stop.
 
 ## 2. Find the project state
 
@@ -63,7 +63,7 @@ Take the current phase and its status from `STATUS.md`.
 | `approve` | anything else | Say there is nothing to approve and what the current state is. Stop. |
 | empty or path | not started | Run the phase file from the start. |
 | empty or path | in progress | Resume the phase (see "Resuming"). |
-| empty or path | in review | Link the review page, ask the user to read it and either run `/reforge:reforge approve` or say what to change. On change requests, revise the documents and the "Changes since last review" section. |
+| empty or path | in review | Link the review page, ask the user to read it and either run `/reforge approve` or say what to change. On change requests, revise the documents and the "Changes since last review" section. |
 | empty or path | approved | Start the next phase: set it to `in progress` in `STATUS.md`, then run its phase file. |
 | any | `done` (after Review) | Say the project is complete, where the new project is, and render the overview. Change nothing. |
 
@@ -115,7 +115,7 @@ Never ask the user a question the history already answers.
 
 ## Review pages for the user
 
-After writing or revising a review page, and on `/reforge:reforge status`, render
+After writing or revising a review page, and on `/reforge status`, render
 the documents to HTML:
 
 `python3 ${CLAUDE_SKILL_DIR}/scripts/render.py <workspace> <phase>`
@@ -163,7 +163,7 @@ commands. It blocks:
   its review page lists, except an accepted ADR's status line;
 - changes to a committed history entry;
 - an `APPROVAL.md` with `status: approved` unless the user typed
-  `/reforge:reforge approve` in the last 30 minutes, when a subagent writes it, or
+  `/reforge approve` in the last 30 minutes, when a subagent writes it, or
   while the lint reports errors;
 - content with a secret in it, in the workspace or the new project.
 
@@ -181,7 +181,7 @@ Only when the user explicitly asks to change an approved phase:
    History line with the reason.
 3. Write a history entry. Set the phase to `in review` in `STATUS.md`.
 4. Make the changes, update "Changes since last review" on the review page,
-   and approve again with `/reforge:reforge approve`.
+   and approve again with `/reforge approve`.
 
 ## Rules for every phase
 
@@ -204,7 +204,7 @@ Only when the user explicitly asks to change an approved phase:
     links to it, no Reforge ids, the context stated in words.
 - The new project never depends on Reforge. Nothing in it refers to the
   workspace, its ids or its phases.
-- Never mark a phase approved yourself. Only the user's own `/reforge:reforge
+- Never mark a phase approved yourself. Only the user's own `/reforge
   approve` does that; the gate enforces it. If the user approves in other
-  words ("looks good, approve it"), ask them to type `/reforge:reforge approve`.
+  words ("looks good, approve it"), ask them to type `/reforge approve`.
 - Never write a secret anywhere: name the variable and where it is read.

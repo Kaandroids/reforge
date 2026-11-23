@@ -124,7 +124,7 @@ submitting the page.
 Render the review page to HTML (see "Review pages for the user" in
 `SKILL.md`). Tell the user in a few lines what was found, give the HTML link,
 and say
-that `/reforge:reforge approve` approves the phase and any other reply is taken as a
+that `/reforge approve` approves the phase and any other reply is taken as a
 change request.
 
 ## Approval

@@ -1,6 +1,6 @@
 # Setup
 
-Runs once, the first time `/reforge:reforge` meets a project. It settles three places
+Runs once, the first time `/reforge` meets a project. It settles three places
 and how Reforge works in them, then creates the workspace:
 
 - **Sources:** the old system, one or more repositories or folders. Read-only.
@@ -15,7 +15,7 @@ any other answer. Write nothing until step 6.
 
 ## 1. Sources
 
-Start from the path `/reforge:reforge` was given, or the current directory, and look
+Start from the path `/reforge` was given, or the current directory, and look
 at what it is:
 
 - **An empty or new folder** (no code, no git history of its own): the user
@@ -40,7 +40,7 @@ the lint can warn when it moves after mapping. Never change a source.
 
 Ask where the workspace goes. Options:
 
-1. **The folder `/reforge:reforge` was started in**, when it is empty (recommended
+1. **The folder `/reforge` was started in**, when it is empty (recommended
    then): it becomes the workspace and its own git repository.
 2. **A new folder next to the sources** (recommended otherwise):
    `<parent of the first source>/<project>-reforge`, its own git repository.
@@ -150,5 +150,5 @@ ADR directory; the Platform phase adds the rest.
 ## Finish
 
 Tell the user where everything is, in a few lines, and that the next
-`/reforge:reforge` can be run from the workspace, a source or the new project.
+`/reforge` can be run from the workspace, a source or the new project.
 Continue with the Map phase.

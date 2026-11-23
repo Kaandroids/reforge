@@ -1,6 +1,6 @@
 ---
 name: mapper
-description: Maps one feature of an existing system into an as-is document for Reforge. Used by the /reforge:reforge Map phase; give it the project path, the feature and its scope, and the document path.
+description: Maps one feature of an existing system into an as-is document for Reforge. Used by the /reforge Map phase; give it the project path, the feature and its scope, and the document path.
 tools: Read, Grep, Glob, Bash, Write
 ---
 
