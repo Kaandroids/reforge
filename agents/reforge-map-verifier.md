@@ -24,16 +24,21 @@ The project path, the feature name and scope, and the path of the document.
 4. **Lost behaviour.** Look in the scope for side effects, transactions,
    configuration-driven branches and error handling the document does not
    mention.
-5. **Form.** All template sections present, one diagram, at most 12 nodes,
+5. **Intent.** The "Intent" section is backed by the cited documentation,
+   comments or history, and every place where the code departs from it has
+   a `defect` or `incomplete` row.
+6. **Form.** All template sections present, one diagram, at most 12 nodes,
    shapes per the conventions.
 
-Use Bash only to read and search.
+Use Bash only to read and search. Never run the system, its tests or its
+build.
 
 ## Report
 
 Return a list of findings, most serious first. For each:
 
-- **Kind:** wrong reference, wrong claim, overstated confidence, missing, form.
+- **Kind:** wrong reference, wrong claim, overstated confidence, missing,
+  intent, form.
 - **Where:** the section of the document, and the code `path:line`.
 - **What:** what the document says and what the code shows.
 - **Fix:** the corrected text or the row to add.

@@ -11,6 +11,17 @@ date: <YYYY-MM-DD>
 
 <!-- Behaviour from the user's or caller's point of view, in a few lines. -->
 
+## Intent
+
+<!-- What the feature is meant to do, and the evidence for it: documentation,
+     names, comments, commit messages, tests, UI texts. Where the code does not
+     do what was intended, say so here and add a behaviour row of kind defect
+     or incomplete. -->
+
+| Intent | Evidence | Confidence |
+|---|---|---|
+| | `README.md:12`, commit `abc1234`, `path/File.java:42` | verified |
+
 ## Diagram
 
 <!-- One diagram, at most 12 nodes, shapes per conventions.md in the Reforge skill. -->

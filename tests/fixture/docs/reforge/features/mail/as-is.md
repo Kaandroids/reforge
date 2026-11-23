@@ -11,6 +11,12 @@ date: 2026-11-23
 
 Handles mail.
 
+## Intent
+
+| Intent | Evidence | Confidence |
+|---|---|---|
+| Accept requests from signed-in users | `src/OrderController.java:2` | verified |
+
 ## Diagram
 
 ```mermaid

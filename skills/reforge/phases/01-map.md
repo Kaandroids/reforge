@@ -1,8 +1,16 @@
 # Phase 1: Map
 
-Describe the existing system as it is, feature by feature, with evidence. The
-map is the specification the rewrite is checked against, so a wrong or missing
-fact here becomes a bug later.
+Describe the existing system feature by feature: what it was meant to do,
+and how the code does it, with evidence. Whether the old system runs, or runs
+correctly, does not matter; the map captures its intent. That intent is the
+specification the rewrite is built from, so a wrong or missing fact here
+becomes a bug later.
+
+Evidence comes from reading, never from running: source code, the project's
+own documentation (README, docs, API specifications, comments, examples),
+configuration, database migrations, existing tests, and the git history
+(commit messages, how a file evolved). Never start the system, its tests or
+its build.
 
 Output, under `<docs_dir>`:
 
@@ -15,13 +23,17 @@ The existing system is read-only. Never map `new_code_dir` or `docs_dir`.
 
 ## 1. Survey
 
-Get an overview before splitting the work. Read the build files, the top-level
-layout, the configuration and the entry points (routes, controllers, scheduled
-jobs, message listeners, CLI commands). For a large codebase, delegate the
-sweep to an Explore agent and keep only its conclusions.
+Get an overview before splitting the work. Read the project's documentation
+first (README, docs, API specifications), then the build files, the top-level
+layout, the configuration and the entry points (routes, controllers,
+scheduled jobs, message listeners, CLI commands). Skim the git log for the
+project's history and intent. For a large codebase, delegate the sweep to an
+Explore agent and keep only its conclusions.
 
-Note: languages and frameworks, how the system is built and run, the data
-stores, the external systems, and roughly how many entry points there are.
+Note: what the product is for, languages and frameworks, the data stores, the
+external systems, roughly how many entry points there are, and which
+documentation exists and how far it can be trusted (current, outdated,
+contradicting the code).
 
 ## 2. Agree on the feature list
 
@@ -37,7 +49,7 @@ that is out of scope.
 
 Show the list to the user as a table (name, one-line description, scope) and
 ask them to confirm it or change it. A wrong split is expensive to fix after
-mapping, so do not skip this. Then add the features to the features table in
+mapping, so do not skip this. Write the answer as a history entry, then add the features to the features table in
 `STATUS.md`.
 
 ## 3. Map each feature
@@ -86,7 +98,8 @@ Write `phases/01-map/README.md` from `templates/phase-review.md`:
   shared data stores and external systems. Same shapes as in `conventions.md`.
 - **Features:** one row per feature, linking to its `as-is.md`, with its
   lowest confidence label.
-- **Decisions:** Map proposes no ADRs; write `None.`
+- **Decisions:** Map proposes no project ADRs; write `None.` The feature
+  list and other answers are history entries.
 - **Questions for you:** questions about facts only the user can answer
   (is this behaviour intended, is this code used, what is the business rule),
   each with a recommendation. Do not ask whether to keep or fix something:
@@ -102,7 +115,9 @@ Set every `as-is.md` and the review page to `status: in-review`. Set Map to
 Run the lint (see "Lint" in `SKILL.md`) and fix every error before
 submitting the page.
 
-Tell the user in a few lines what was found, link the review page, and say
+Render the review page to HTML (see "Review pages for the user" in
+`SKILL.md`). Tell the user in a few lines what was found, give the HTML link,
+and say
 that `/reforge approve` approves the phase and any other reply is taken as a
 change request.
 
