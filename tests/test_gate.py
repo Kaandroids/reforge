@@ -144,6 +144,29 @@ class Shell(GateTest):
                     "mvn test > build.log"):
             self.assertAllowed(self.sh(cmd))
 
+    def test_more_writes_to_documents_are_blocked(self):
+        for cmd in ("find docs/reforge -name x.md -delete",
+                    "ls docs/reforge | xargs rm",
+                    "grep -rn foo src > docs/reforge/notes.md",
+                    "python3 -c \"open('docs/reforge/x.md', 'w').write('x')\""):
+            self.assertBlocked(self.sh(cmd), "Write or Edit tool")
+
+    def test_searching_the_sources_is_not_a_write(self):
+        """From a trial run: read-only searches were refused for words in
+        their quoted pattern."""
+        src = Path(self._tmp.name) / "old"   # a source outside the workspace: protected
+        src.mkdir()
+        cfg = self.p.root / ".reforge.yml"
+        cfg.write_text(cfg.read_text().replace("path: .", f"path: {src}"))
+        self.assertBlocked(self.sh(f"echo x > {src}/App.java"), "source 'app'")
+        self.assertBlocked(self.sh(f"rm -rf {src}/x"), "source 'app'")
+        for cmd in (f'grep -rn "length() > 500" {src}',
+                    f'grep -rnE "rm -rf|cp " {src}',
+                    f"grep -rn install {src}",
+                    f"grep -rn token {src} > /tmp/hits.txt",
+                    f"find {src} -name '*.java'"):
+            self.assertAllowed(self.sh(cmd))
+
     def test_git_commands_that_change_files_are_blocked(self):
         for cmd in ("git checkout -- docs/reforge/STATUS.md",
                     "git restore docs/reforge/STATUS.md",

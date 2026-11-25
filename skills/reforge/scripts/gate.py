@@ -242,12 +242,25 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
 # --------------------------------------------------------------------------- #
 # Shell commands
 
-# Operations that write files. Redirections to /dev/null and between file
-# descriptors are removed before looking.
-WRITES_SHELL = re.compile(
-    r"(?<![<>&\d])>>?(?!&)|\btee\b|\bsed\s+(-[a-zA-Z]*\s+)*-[a-zA-Z]*i|\bperl\s+-[a-zA-Z]*i|\bcp\b|\bmv\b|"
-    r"\brm\b|\btouch\b|\btruncate\b|\bdd\b|\bln\b|\binstall\b|\brsync\b|"
-    r"write_text|write_bytes|\.write\(|open\([^)]*['\"][wa+]")
+# How a shell command writes files. Quoted text is masked first, so a search
+# pattern such as grep "length() > 500" or grep "rm -rf" is not a write.
+# A redirection writes only to its target.
+REDIRECT = re.compile(r"(?<![<>&\d])>>?(?!&)\s*")
+# A writing program counts only where a command starts: at the beginning, after
+# a pipe or subshell, or run by xargs, sudo, env or find -exec.
+COMMAND_START = r"(?:^|[|&;(]|\bxargs\s+(?:-\S+\s+)*|\bsudo\s+|\benv\s+|-exec(?:dir)?\s+)\s*"
+WRITING_PROGRAM = re.compile(
+    COMMAND_START + r"(?:tee|cp|mv|rm|touch|truncate|dd|ln|install|rsync|unlink|"
+    r"sed\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*i|perl\s+-[a-zA-Z]*i)\b|\s-delete\b")
+# Script code that writes, in python3 -c "..." or a heredoc: read unmasked.
+WRITING_CODE = re.compile(r"write_text|write_bytes|\.write\(|open\([^)]*['\"][wa+]")
+
+
+def mask_quotes(text: str) -> str:
+    """The text with the inside of every quoted string replaced by x, so
+    positions stay the same."""
+    return re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", lambda m: m.group(0)[0] + "x" * (len(m.group(0)) - 2)
+                  + m.group(0)[-1], text)
 # Reforge's own scripts, run from this folder, are always fine.
 SCRIPTS_DIR = Path(__file__).resolve().parent
 OWN_SCRIPTS = {"lint", "render", "register", "migrate", "doctor", "leaks", "intent", "gate"}
@@ -316,8 +329,17 @@ def shell_writes_protected(target: Path, command: str, cwd: Path) -> str | None:
         if re.match(r"^\s*git\b", part):
             continue  # reading, the index, history: fine
         cleaned = re.sub(r"&>\s*/dev/null|\d*>\s*/dev/null|\d*>&\d+", " ", part)
-        if not WRITES_SHELL.search(cleaned):
-            continue
+        masked = mask_quotes(cleaned)
+        if WRITING_PROGRAM.search(masked) or WRITING_CODE.search(cleaned):
+            written = cleaned  # the program may write to any path it names
+        else:
+            targets = []
+            for m in REDIRECT.finditer(masked):
+                end = re.match(r"[^\s;&|<>]*", masked[m.end():]).end()
+                targets.append(cleaned[m.end():m.end() + end].strip("'\""))
+            if not targets:
+                continue
+            written = " ".join(t if t.startswith("/") else f" {t}" for t in targets)
         for label, place in places.items():
             mentions = [str(place)]
             try:
@@ -326,11 +348,11 @@ def shell_writes_protected(target: Path, command: str, cwd: Path) -> str | None:
                     mentions.append(rel)
             except ValueError:
                 pass
-            if any(re.search(rf"(?<![\w/.-]){re.escape(m)}(?![\w-])", cleaned) for m in mentions):
+            if any(re.search(rf"(?<![\w/.-]){re.escape(m)}(?![\w-])", written) for m in mentions):
                 return label
             # Absolute paths in the command, resolved (symlinks such as /tmp or
             # /var on macOS), inside the protected place.
-            for token in re.findall(r"(?<![\w.-])(/[^\s'\"<>|;&()]+)", cleaned):
+            for token in re.findall(r"(?<![\w.-])(/[^\s'\"<>|;&()]+)", written):
                 try:
                     resolved = Path(token).resolve()
                 except (OSError, RuntimeError):
