@@ -143,6 +143,13 @@ reviewers. When it is a number, count the agents still running before
 spawning more, and start the next one only when one finishes. `none`, or no
 setting, leaves the limit to each phase.
 
+A reviewer's finding is a claim, not a correction: the writer, or you,
+settles each one against the code or the documents before anything changes,
+and records it as applied (with the `path:line` read), rejected (with the
+evidence) or unsettled. This holds for every check: map verifier, architecture
+reviewer, code and security reviewers. An unsettled finding is reported to the
+user, never silently applied or dropped.
+
 Give a subagent the Reforge files it needs, a template or `conventions.md`,
 as their content pasted into its prompt, not as paths: the plugin's folder
 is outside the workspace, and a subagent may not be allowed to read it.

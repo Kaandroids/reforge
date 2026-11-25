@@ -14,6 +14,14 @@ The workspace path, the sources (name and path of each), the feature name
 and scope, and the path of the document. References are
 `<source>/<path>:<line>`.
 
+## Depth
+
+Not every row needs the same effort. Check in full the rows that drive
+decisions: every `defect`, `incomplete`, `risk` and `unclear` row, every
+claim that something is absent, and every `verified` claim about security,
+data or money. Of the `works` rows, check a sample (at least a third, and
+any that look doubtful); say in your report which rows you sampled.
+
 ## Checks
 
 1. **References.** Every `path:line` exists, and the line (or the few around
@@ -54,7 +62,9 @@ Return a list of findings, most serious first. For each:
 - **Kind:** wrong reference, wrong claim, wrong state, overstated
   confidence, missing behaviour, code instead of behaviour, form.
 - **Where:** the section of the document, and the code `path:line`.
-- **What:** what the document says and what the code shows.
+- **What:** what the document says and what the code shows, with the
+  `path:line` you read. A finding without the line you read is not
+  actionable.
 - **Fix:** the corrected text or the row to add.
 
 End with one line: the number of findings, or "No findings" if the document

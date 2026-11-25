@@ -89,17 +89,24 @@ the document.
 Do not pass the mapper's summary: the verifier must check the document against
 the code, not against the mapper's account of it.
 
-For each finding the verifier reports:
+A finding is a claim too: the verifier can be wrong. Every finding is
+settled against the code before the document changes:
 
-- a wrong reference or wrong claim: correct it in `as-is.md`;
-- a missed entry point, store or dependency: add it;
-- a claim that cannot be settled: lower its confidence and add it to the
-  feature's open questions.
+- **Up to five findings:** settle them yourself. Read the cited line, then
+  correct the document, add what was missed, or reject the finding.
+- **More than five:** spawn a new `reforge:mapper` (a fresh agent, not the
+  one that wrote the document: resuming it reloads its whole context) with
+  the document path, the findings and the same inputs, and the instruction
+  to settle each finding (see "Answering findings" in its instructions).
 
-Make the corrections yourself when they are few. When a document needs broad
-rework, run the mapper again with the verifier's findings. Run at most one
-extra verification round per feature; whatever is still unsettled goes to
-"Not verified" on the review page.
+Each finding ends as one of: **applied**, with the `path:line` read to
+confirm it; **rejected**, with the evidence; or **unsettled**: the claim's
+confidence is lowered and it goes to the feature's open questions. An
+answer without a `path:line` is not settled: send it back once, then treat
+it as unsettled.
+
+Run at most one extra verification round per feature; whatever is still
+unsettled goes to "Not verified" on the review page.
 
 ## 5. Write the review page
 

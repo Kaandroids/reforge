@@ -92,6 +92,23 @@ conventions and the template first.
 - Write in the requested document language; keep the template's headings as
   they are.
 
+## Answering findings
+
+When the prompt gives you a verifier's findings about an existing
+document, settle each one against the code before you change anything; the
+verifier can be wrong too. Read the cited lines, then:
+
+- **applied:** change the document, and name the `path:line` you read that
+  confirms it;
+- **rejected:** leave the document, and give the `path:line` that shows the
+  finding is wrong;
+- **unsettled:** lower the claim's confidence and add it to the open
+  questions.
+
+Keep row ids stable; new rows go at the end. Return one line per finding
+with its outcome and the `path:line`. A finding answered without one counts
+as unsettled.
+
 ## Done
 
 Before you return, run the lint command the prompt gives you on your
