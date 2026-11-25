@@ -1155,6 +1155,24 @@ def parse_config(text: str) -> dict:
     return cfg
 
 
+def check_settings(r: Report, target: Path) -> None:
+    """Settings the phases read and nothing else checks."""
+    cfg = read_config(target)
+    limit = cfg.get("max_agents")
+    if limit not in (None, "none") and not (str(limit).isdigit() and int(limit) > 0):
+        r.error(".reforge.yml", 1, "settings",
+                f"max_agents is '{limit}': a whole number of 1 or more, or none")
+    models = cfg.get("models")
+    if isinstance(models, dict):
+        cheap = [n for n in ("map-verifier", "architecture-reviewer", "code-reviewer",
+                             "security-reviewer", "parity-reviewer")
+                 if str(models.get(n, "")).lower() in ("haiku", "sonnet")]
+        if len(cheap) == 5:
+            r.warn(".reforge.yml", 1, "settings",
+                   "every checking agent runs on a smaller model; errors they miss reach later "
+                   "phases. Prefer a lower max_agents to save usage")
+
+
 def read_config(target: Path) -> dict:
     return parse_config((target / ".reforge.yml").read_text(encoding="utf-8"))
 
@@ -1447,6 +1465,7 @@ def lint(target: Path) -> Report:
     docs = load_docs(p)
     check_sources(r, p)
     check_backup(r, p)
+    check_settings(r, target)
 
     old: set[str] = set()
     behaviours: dict[str, list[tuple[str, str, int]]] = {}

@@ -85,7 +85,9 @@ claims the lint cannot check, not for broken references.
 
 Then spawn a `reforge:map-verifier` for that feature with
 the same workspace path, sources, feature name and scope, and the path of
-the document.
+the document. Use a strong model for the verifier (see `models` in
+`.reforge.yml`): it is where the map's errors are caught, and a weak check
+lets them through to every later phase.
 Do not pass the mapper's summary: the verifier must check the document against
 the code, not against the mapper's account of it.
 

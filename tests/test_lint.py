@@ -229,6 +229,13 @@ class MapPhase(LintTest):
         self.p.edit("features/orders/as-is.md", "Handles orders.", "Handles <name>.")
         self.assertRule("placeholder", level="warning")
 
+    def test_max_agents_must_be_a_number_or_none(self):
+        cfg = self.p.root / ".reforge.yml"
+        cfg.write_text(cfg.read_text() + "max_agents: two\n")
+        self.assertRule("settings", text="max_agents")
+        cfg.write_text(cfg.read_text().replace("max_agents: two", "max_agents: 3"))
+        self.assertClean()
+
     def test_quoted_text_is_not_a_placeholder(self):
         """From the first real run: messages and UI texts quoted in a row."""
         self.p.edit("features/orders/as-is.md", "Handles orders.",

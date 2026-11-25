@@ -112,8 +112,15 @@ Then ask which models the subagents use:
    `reforge:tech-designer`, `reforge:code-reviewer`,
    `reforge:security-reviewer`, `reforge:parity-reviewer`) on `opus`.
 2. **Same as this session** for all of them (`inherit`).
-3. **Economical:** all on `sonnet`.
-4. **Custom:** ask per agent.
+3. **Custom:** ask per agent.
+
+Do not offer every agent on a cheap model. The agents that check
+(`reforge:map-verifier` and the reviewers) are where errors are caught; on a
+weak model the errors reach every later phase. In a trial run, about a third
+of the rows a `sonnet` mapper wrote were wrong and only the verifier found
+them. If the user wants to spend less, recommend a lower `max_agents` (the
+same work, spread over time) or fewer, coarser features, not weaker checks.
+For a custom choice that puts a checking agent on a weaker model, say so.
 
 Then ask whether to limit how many subagents run at the same time. Map,
 Architecture, Plan and Build run several in parallel, and each uses its own
