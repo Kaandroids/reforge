@@ -46,9 +46,15 @@ technical layer ("controllers", "database"). Each feature must fit in one
 diagram of at most 12 nodes; split anything larger.
 
 Give every feature a short kebab-case name and its scope: the directories,
-packages or entry points that belong to it. Every entry point found in the
-survey belongs to exactly one feature, or is listed as shared infrastructure
-that is out of scope.
+packages, pages and entry points that belong to it. Every entry point found
+in the survey belongs to exactly one feature, or is listed as shared
+infrastructure that is out of scope. The scope is the index the mapper and
+the verifier start from, so they do not each rediscover the code: list the
+entry points (routes, pages, jobs) by name, not only the folders.
+
+Size the split to the system. A small system (roughly under 150 source
+files) needs few, coarse features, often three to six; a feature per
+controller only multiplies agents, prompts and cross-references.
 
 Show the list to the user as a table (name, one-line description, scope) and
 ask them to confirm it or change it. A wrong split is expensive to fix after
