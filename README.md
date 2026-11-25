@@ -190,6 +190,7 @@ when it changes.
 ```sh
 python3 -m unittest discover -s tests                    # all tests
 python3 skills/reforge/scripts/lint.py <workspace>       # check a workspace's documents
+python3 skills/reforge/scripts/lint.py <workspace> --file <doc>  # only one document
 python3 skills/reforge/scripts/render.py <workspace> [phase]
 python3 skills/reforge/scripts/doctor.py <workspace>     # check its connections
 ```

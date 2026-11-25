@@ -5,6 +5,9 @@ Checks the rules marked (lint) in conventions.md on a target project's Reforge
 documents. Standard library only.
 
     python3 lint.py <target>          target = project root containing .reforge.yml
+    python3 lint.py <target> --file <document>
+                                      only the findings in that document, e.g. a
+                                      mapper checking its own as-is.md
 
 Exit status: 0 no errors, 1 errors found, 2 usage or setup problem.
 """
@@ -1502,19 +1505,32 @@ def lint(target: Path) -> Report:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 2 or argv[1] in ("-h", "--help"):
+    args = argv[1:]
+    only = None
+    if "--file" in args:
+        i = args.index("--file")
+        if i + 1 >= len(args):
+            print(__doc__.strip(), file=sys.stderr)
+            return 2
+        only = args[i + 1]
+        del args[i:i + 2]
+    if len(args) != 1 or args[0] in ("-h", "--help"):
         print(__doc__.strip(), file=sys.stderr)
         return 2
-    target = Path(argv[1]).resolve()
+    target = Path(args[0]).resolve()
     if not (target / ".reforge.yml").exists():
         print(f"error: {target}/.reforge.yml not found; run /reforge:start there first", file=sys.stderr)
         return 2
     report = lint(target)
+    findings = report.findings
+    if only is not None:
+        rel = os.path.relpath(Path(only).resolve(), target)
+        findings = [f for f in findings if f.path == rel]
     order = {"error": 0, "warning": 1}
-    for f in sorted(report.findings, key=lambda f: (order[f.level], f.path, f.line)):
+    for f in sorted(findings, key=lambda f: (order[f.level], f.path, f.line)):
         print(f"{f.level:7}  {f.path}:{f.line}  [{f.rule}] {f.message}")
-    errors = sum(f.level == "error" for f in report.findings)
-    warnings = len(report.findings) - errors
+    errors = sum(f.level == "error" for f in findings)
+    warnings = len(findings) - errors
     print(f"\n{errors} error(s), {warnings} warning(s)")
     return 1 if errors else 0
 

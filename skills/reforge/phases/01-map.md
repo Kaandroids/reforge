@@ -74,7 +74,13 @@ everything in the prompt:
 
 ## 4. Verify each feature
 
-When a mapper finishes, spawn a `reforge:map-verifier` for that feature with
+When a mapper finishes, run
+`python3 <skill dir>/scripts/lint.py <workspace> --file <document>` on its
+document first. If it reports errors, send them back to that mapper (or fix
+them yourself when they are few) and run it again: a verifier's time is for
+claims the lint cannot check, not for broken references.
+
+Then spawn a `reforge:map-verifier` for that feature with
 the same workspace path, sources, feature name and scope, and the path of
 the document.
 Do not pass the mapper's summary: the verifier must check the document against

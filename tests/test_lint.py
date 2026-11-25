@@ -235,6 +235,15 @@ class MapPhase(LintTest):
                     'Returns "Letter not found: <id>" and greets with „Willkommen, <ad>“.')
         self.assertClean()
 
+    def test_file_option_shows_one_document(self):
+        self.p.edit("features/orders/as-is.md", "Handles orders.", "Handles <name>.")
+        lint = [sys.executable, str(LINT), str(self.p.root), "--file"]
+        res = subprocess.run([*lint, str(self.p.path("features/orders/as-is.md"))],
+                             capture_output=True, text=True)
+        self.assertIn("[placeholder]", res.stdout)
+        res = subprocess.run([*lint, str(self.p.path("STATUS.md"))], capture_output=True, text=True)
+        self.assertNotIn("[placeholder]", res.stdout)
+
     def test_placeholder_in_frontmatter_is_an_error(self):
         self.p.edit("features/orders/as-is.md", "date: 2026-11-23", "date: <YYYY-MM-DD>")
         self.assertRule("placeholder")

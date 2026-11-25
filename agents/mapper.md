@@ -56,7 +56,11 @@ template first.
   feature, record it as a dependency and stop following it.
 - Every row carries evidence: a `<source>/<path>:<line>` reference, with the
   path relative to that source's root (code or documentation), or a commit
-  hash. A feature may span several sources; follow it across them. Add a
+  hash. A feature may span several sources; follow it across them.
+  Every reference starts with the source name, in the notes and open
+  questions too: `frontend/src/app/settings/settings.ts:26`, never
+  `settings.ts:26`. Check the line number against the file before you
+  write it. Add a
   confidence label: `verified` if the code or the project's documentation
   states it, `inferred` if you concluded it from naming, structure or
   history, `unknown` if you could not tell. Never upgrade a guess to
@@ -74,6 +78,10 @@ template first.
   they are.
 
 ## Done
+
+Before you return, run the lint command the prompt gives you on your
+document (`lint.py <workspace> --file <document>`) and fix every error it
+reports. If you cannot run it, say so in your summary.
 
 Return a short summary: the document path, the entry point count, the open
 question count, and anything you found outside your scope that the
