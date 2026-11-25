@@ -1038,6 +1038,10 @@ def check_format(r: Report, p: Paths) -> bool:
                 f"the workspace is format {version}, this Reforge expects {migrate.FORMAT}: {len(changes)} "
                 f"document(s) need migrating. Run: python3 <skill dir>/scripts/migrate.py {p.target}")
         return False
+    if version < migrate.FORMAT:
+        r.warn(".reforge.yml", 1, "format",
+               f"the workspace says format {version}, this Reforge writes {migrate.FORMAT}; no document "
+               f"needs changing. Record it: python3 <skill dir>/scripts/migrate.py {p.target} --apply")
     return True
 
 

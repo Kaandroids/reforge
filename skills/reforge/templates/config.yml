@@ -3,7 +3,7 @@
 # to this folder.
 
 # Format of the workspace documents; migrate.py upgrades it.
-version: 2
+version: 3
 project_name: <name>
 
 # Language of the documents: en, tr, ...

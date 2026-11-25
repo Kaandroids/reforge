@@ -146,6 +146,17 @@ class Workspace(LintTest):
         out = migrate.migrate_text("architecture.md", "## Cross-cutting concerns\n\nx\n\n## Data migration\n", 2)
         self.assertIn("## Migration and coexistence\n\nNone.\n\n## Data migration", out)
 
+    def test_old_version_without_changes_is_a_warning(self):
+        self.set_version(2)
+        self.assertRule("format", level="warning", text="Record it")
+        self.run_migrate("--apply")
+        self.assertClean()
+
+    def test_config_template_is_the_current_format(self):
+        """From the first real run: setup wrote format 2 while Reforge was at 3."""
+        template = SCRIPTS.parent / "templates" / "config.yml"
+        self.assertIn(f"\nversion: {migrate.FORMAT}\n", template.read_text())
+
     def test_newer_workspace_needs_a_newer_plugin(self):
         self.set_version(99)
         self.assertRule("format", text="newer than this Reforge")
