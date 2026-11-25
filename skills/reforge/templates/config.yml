@@ -46,6 +46,11 @@ models:
   security-reviewer: opus
   parity-reviewer: opus
 
+# Most Reforge subagents running at the same time, of every kind together.
+# Each one uses its own share of the plan's usage limit; lower this on a plan
+# with a tight limit. none: no limit.
+max_agents: none
+
 # How Build works. Set in the Platform phase.
 # build:
 #   merge: pr-user          # pr-user | pr-auto | develop

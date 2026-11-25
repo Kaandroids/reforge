@@ -57,8 +57,9 @@ mapping, so do not skip this. Write the answer as a history entry, then add the 
 
 ## 3. Map each feature
 
-Spawn one `reforge:mapper` agent per feature, up to five at a time, in a single
-message so they run in parallel. Each agent starts with no context, so give it
+Spawn one `reforge:mapper` agent per feature, up to five at a time and within
+`max_agents` (see "Subagents and models" in `router.md`), in a single message
+so they run in parallel. Each agent starts with no context, so give it
 everything in the prompt:
 
 - the absolute path of the workspace;

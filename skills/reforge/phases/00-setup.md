@@ -115,7 +115,18 @@ Then ask which models the subagents use:
 3. **Economical:** all on `sonnet`.
 4. **Custom:** ask per agent.
 
-The user can change `models` in `.reforge.yml` at any time.
+Then ask whether to limit how many subagents run at the same time. Map,
+Architecture, Plan and Build run several in parallel, and each uses its own
+share of the plan's usage limit: ten agents at once can use up a five-hour
+limit in minutes.
+
+1. **No limit** (recommended on a plan without a tight usage limit): agents
+   run as many in parallel as the phase allows.
+2. **A limit:** at most N agents at once, of every kind together (for example
+   3). Slower, but the usage is spread out.
+
+Write the answer as `max_agents` (`none` or the number). The user can change
+`models` and `max_agents` in `.reforge.yml` at any time.
 
 ## 6. Check and create
 

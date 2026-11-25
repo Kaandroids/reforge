@@ -127,7 +127,7 @@ The recommended layout, for an old system with two repositories:
 Old-Backend/                source "backend" (read-only)
 Old-Frontend/               source "frontend" (read-only)
 my-project-reforge/         the workspace, its own repository
-  .reforge.yml              sources, locations, branches, models, build settings
+  .reforge.yml              sources, locations, branches, models, agent limit, build settings
   docs/reforge/
     STATUS.md               where the project stands
     history/                every exchange with you, one file each

@@ -179,8 +179,8 @@ rather than restating them.
 
 ## 6. Write the target features
 
-Spawn one `reforge:designer` agent per target feature, up to five at a time,
-in parallel. Give each, with absolute paths:
+Spawn one `reforge:designer` agent per target feature, up to five at a time
+and within `max_agents`, in parallel. Give each, with absolute paths:
 
 - the target project path and `doc_language`;
 - the feature name, its `from` list and its scope from the feature map;

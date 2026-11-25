@@ -74,8 +74,8 @@ feature for them.
 
 ## 4. Draft the feature plans
 
-Spawn one `reforge:planner` agent per target feature, up to five at a time,
-in parallel. Give each, with absolute paths:
+Spawn one `reforge:planner` agent per target feature, up to five at a time
+and within `max_agents`, in parallel. Give each, with absolute paths:
 
 - the target project path and `doc_language`;
 - the feature name, its `to-be.md`, the `as-is.md` files in its `from` list;

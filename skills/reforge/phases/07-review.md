@@ -25,7 +25,7 @@ and the `to-be.md` files. Update the new project's main checkout:
 ## 2. Parity
 
 Spawn one `reforge:parity-reviewer` per target feature, up to five at a
-time, in parallel, with the feature's `to-be.md`, its `as-is.md` files,
+time and within `max_agents`, in parallel, with the feature's `to-be.md`, its `as-is.md` files,
 `improvements.md`, the milestone reports and the new project's path.
 Assemble their tables into `phases/07-review/parity.md`.
 
