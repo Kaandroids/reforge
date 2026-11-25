@@ -13,8 +13,8 @@ feature and to make sure nothing the old system did is silently lost.
 The workspace path, the document language, the feature name, its `from` list
 and scope, and the paths of `drivers.md`, `improvements.md`,
 `architecture.md`, the relevant
-ADRs, the source `as-is.md` files, the template, the conventions file and the
-document to write. Read the conventions and the template first, then the ADRs
+ADRs, the source `as-is.md` files, the template and the conventions
+(pasted into the prompt) and the document to write. Read the conventions and the template first, then the ADRs
 and `architecture.md`, then the source `as-is.md` files.
 
 ## Rules

@@ -68,9 +68,11 @@ everything in the prompt:
 - the sources: each name and absolute path, and that code is cited as
   `<source>/<path>:<line>`;
 - the absolute path to write: `<workspace>/<docs_dir>/features/<feature>/as-is.md`;
-- the absolute paths of `templates/feature-as-is.md` and `conventions.md` in
-  this skill;
-- `doc_language`.
+- the content of `templates/feature-as-is.md` and `conventions.md`, pasted
+  into the prompt (see "Subagents and models" in `router.md`);
+- `doc_language`;
+- the lint command to check its own document before it returns:
+  `python3 <skill dir>/scripts/lint.py <workspace> --file <document>`.
 
 ## 4. Verify each feature
 

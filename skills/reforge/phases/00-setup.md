@@ -163,6 +163,12 @@ models) and ask for a final yes. Then:
    add `.claude/settings.local.json` to the workspace's `.gitignore`. It
    applies from the next session; for this one, ask the user to run
    `/add-dir <path>` for each, or to restart Claude Code in the workspace.
+
+   This access is required, not a convenience: without it the mappers
+   cannot list or search the sources and the Map phase stalls. If the user
+   declines or the write is refused, do not go on to Map. Show the user the
+   paths and ask them to run `/add-dir <path>` for each, or to add them to
+   the settings file themselves, and wait until they say it is done.
 6. Register the workspace, so the phase gate recognises files in the new
    project and the sources:
    `python3 <skill dir>/scripts/register.py <workspace>`.

@@ -137,6 +137,11 @@ for example `reforge:mapper`; pass that as the Agent tool's `subagent_type`.
 Pass the model `.reforge.yml` sets under `models.<name>` as the Agent tool's
 `model`, and nothing when the value is `inherit` or the agent is not listed.
 
+Give a subagent the Reforge files it needs, a template or `conventions.md`,
+as their content pasted into its prompt, not as paths: the plugin's folder
+is outside the workspace, and a subagent may not be allowed to read it.
+Paths into the workspace, the sources and the new project stay paths.
+
 ## Lint
 
 `python3 <skill dir>/scripts/lint.py <workspace>` checks the

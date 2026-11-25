@@ -13,8 +13,9 @@ in a sensible order, with criteria that say when each piece is done.
 The workspace path, the document language, the feature name, its `to-be.md`
 and source `as-is.md` files, `drivers.md`, `improvements.md`,
 `architecture.md`, `roadmap.md`, the ADRs, the agreed issue size, the
-template, the conventions file and the path to write. Read the conventions
-and the template first, then the `to-be.md`, then the rest.
+template and the conventions (pasted into the prompt) and the path to
+write. Read the conventions and the template first, then the `to-be.md`, then
+the rest.
 
 ## Rules
 

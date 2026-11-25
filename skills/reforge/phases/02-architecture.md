@@ -186,7 +186,9 @@ in parallel. Give each, with absolute paths:
 - the feature name, its `from` list and its scope from the feature map;
 - the paths of `drivers.md`, `improvements.md`, `architecture.md`, the
   relevant ADRs and every `as-is.md` in its `from` list;
-- the path to write, `templates/feature-to-be.md` and `conventions.md`.
+- the path to write;
+- the content of `templates/feature-to-be.md` and `conventions.md`, pasted
+  into the prompt.
 
 A designer that finds a decision it cannot make within the ADRs reports it
 instead of making it. Bring those to the user, record the answers as ADRs and

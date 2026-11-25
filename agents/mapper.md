@@ -14,9 +14,9 @@ missed behaviour becomes a regression, a wrong one becomes a wrong design.
 
 The prompt gives you the workspace path, the sources (name and path of each
 repository or folder of the old system), the feature name, description and
-scope, the other features and their scopes, the path to write, the template,
-the conventions file and the document language. Read the conventions and the
-template first.
+scope, the other features and their scopes, the path to write, the template and
+the conventions (pasted into the prompt) and the document language. Read the
+conventions and the template first.
 
 ## Rules
 

@@ -82,7 +82,9 @@ in parallel. Give each, with absolute paths:
 - `drivers.md`, `improvements.md`, `architecture.md`, `roadmap.md`, the
   accepted ADRs and the ADRs of this phase;
 - the issue size agreed in step 2;
-- the path to write, `templates/plan.md` and `conventions.md`.
+- the path to write;
+- the content of `templates/plan.md` and `conventions.md`, pasted into the
+  prompt.
 
 A planner leaves decisions it cannot make under "Open questions" and reports
 them.
