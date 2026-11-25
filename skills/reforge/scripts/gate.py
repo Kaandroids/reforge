@@ -15,8 +15,9 @@ files. It blocks:
   - changes to a committed history entry;
   - content with a secret in it, anywhere in the workspace or the new project;
   - an APPROVAL.md that says "approved" unless the user typed `/reforge:approve`
-    in the last 30 minutes (see intent.py), when a subagent writes it, or while
-    the lint reports errors.
+    in this session in the last 30 minutes and has not used it for another
+    phase (see intent.py), when a subagent writes it, or while the lint
+    reports errors.
 
 Exit 0 allows the call; exit 2 blocks it and tells Claude why on stderr.
 Internal failures exit 1, which shows a warning and does not block.
@@ -110,7 +111,8 @@ FREEZE_HINT = ("If the user wants to change it, ask them to confirm reopening {n
                "again.")
 
 
-def check(target: Path, path: Path, content: str | None, agent_id: str | None = None) -> None:
+def check(target: Path, path: Path, content: str | None, agent_id: str | None = None,
+          session_id: str | None = None) -> None:
     p = lint.paths_of(target)
     docs_dir, new_code, adr_dir = p.docs_dir, p.new_code, p.adr_dir
     approved = None  # computed lazily: it runs git
@@ -187,10 +189,15 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
             if agent_id:
                 raise Blocked("A subagent cannot record an approval. Only the main session does, "
                               "after the user runs /reforge:approve.")
-            if not intent.fresh():
+            if not intent.fresh(session_id=session_id):
                 raise Blocked("An approval is recorded only after the user types /reforge:approve "
-                              "(valid for 30 minutes). Do not approve on your own: ask the user to "
-                              "review the phase and run /reforge:approve themselves.")
+                              "in this session (valid for 30 minutes). Do not approve on your own: "
+                              "ask the user to review the phase and run /reforge:approve themselves.")
+            other = intent.used_for(str(path))
+            if other:
+                raise Blocked(f"The user's /reforge:approve was already used for {other}. One "
+                              "command approves one phase: ask the user to review this phase and "
+                              "run /reforge:approve again.")
             try:
                 report = lint.lint(target)
             except Exception as e:  # an approval is never recorded unchecked
@@ -213,6 +220,7 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
                 more = f"\n  ... and {len(errors) - 15} more" if len(errors) > 15 else ""
                 raise Blocked(f"Cannot record the approval of {m.group(1)}: the lint reports "
                               f"{len(errors)} error(s). Fix them first.\n{listing}{more}")
+            intent.use(str(path))
         return
 
     phase = phase_of(rel)
@@ -314,7 +322,7 @@ def main() -> int:
         target = find_project(path)
         if not target:
             return 0
-        check(target, path, new_content(tool, inp, path), data.get("agent_id"))
+        check(target, path, new_content(tool, inp, path), data.get("agent_id"), data.get("session_id"))
         return 0
     except Blocked as b:
         print(f"Reforge gate: {b}", file=sys.stderr)

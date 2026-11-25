@@ -19,9 +19,10 @@ GATE = SCRIPTS / "gate.py"
 INTENT = SCRIPTS / "intent.py"
 
 
-def say(prompt):
+def say(prompt, session_id=None):
     """The user submits a prompt; the UserPromptSubmit hook sees it."""
-    subprocess.run([sys.executable, str(INTENT)], input=json.dumps({"prompt": prompt}),
+    data = {"prompt": prompt, **({"session_id": session_id} if session_id else {})}
+    subprocess.run([sys.executable, str(INTENT)], input=json.dumps(data),
                    capture_output=True, text=True, check=True)
 
 
@@ -39,12 +40,14 @@ class GateTest(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def call(self, tool, rel, agent_id=None, **inp):
+    def call(self, tool, rel, agent_id=None, session_id=None, **inp):
         path = rel if rel.startswith("/") else str(self.p.docs / rel)
         payload = {"tool_name": tool, "cwd": str(self.p.root),
                    "tool_input": {"file_path": path, **inp}}
         if agent_id:
             payload["agent_id"] = agent_id
+        if session_id:
+            payload["session_id"] = session_id
         res = subprocess.run([sys.executable, str(GATE)], input=json.dumps(payload),
                              capture_output=True, text=True)
         return res.returncode, res.stderr
@@ -184,6 +187,38 @@ class Approval(GateTest):
         path.write_text(json.dumps(data))
         self.assertBlocked(self.write("phases/01-map/APPROVAL.md", self.approval(commit)),
                            "/reforge:approve")
+
+    def test_command_from_another_session_does_not_count(self):
+        commit = self.p.commit("clean")
+        say("/reforge:approve", session_id="other")
+        res = self.call("Write", "phases/01-map/APPROVAL.md", session_id="this",
+                        content=self.approval(commit))
+        self.assertBlocked(res, "in this session")
+        res = self.call("Write", "phases/01-map/APPROVAL.md", session_id="other",
+                        content=self.approval(commit))
+        self.assertAllowed(res)
+
+    def test_one_command_approves_one_phase(self):
+        commit = self.p.commit("clean")
+        say("/reforge:approve")
+        self.assertAllowed(self.write("phases/01-map/APPROVAL.md", self.approval(commit)))
+        # The same approval may be written again, e.g. after an interruption.
+        self.assertAllowed(self.write("phases/01-map/APPROVAL.md", self.approval(commit)))
+        self.assertBlocked(self.write("phases/02-architecture/APPROVAL.md", self.approval(commit)),
+                           "already used")
+        say("/reforge:approve")
+        res = self.write("phases/02-architecture/APPROVAL.md", self.approval(commit))
+        self.assertNotIn("already used", res[1])
+
+    def test_blocked_approval_does_not_use_the_command(self):
+        say("/reforge:approve")
+        broken = self.p.docs / "features" / "orders" / "as-is.md"
+        good = broken.read_text()
+        broken.write_text("broken\n")
+        self.assertBlocked(self.write("phases/01-map/APPROVAL.md", self.approval()), "lint reports")
+        broken.write_text(good)
+        res = self.write("phases/02-architecture/APPROVAL.md", self.approval())
+        self.assertNotIn("already used", res[1])
 
     def test_subagent_cannot_approve(self):
         commit = self.p.commit("clean")

@@ -2,7 +2,8 @@
 
 Runs on `/reforge:approve`, typed by the user, when the current phase is
 `in review`. The gate accepts an approval only within 30 minutes of that
-command; if it expires, ask the user to run it again. The phase
+command, in the session it was typed in, and for one phase only; if it
+expires, ask the user to run it again. The phase
 file says what its handoff contains.
 
 If an earlier `/reforge:approve` was interrupted, check which steps below are

@@ -178,7 +178,8 @@ commands. It blocks:
   its review page lists, except an accepted ADR's status line;
 - changes to a committed history entry;
 - an `APPROVAL.md` with `status: approved` unless the user typed
-  `/reforge:approve` in the last 30 minutes, when a subagent writes it, or
+  `/reforge:approve` in this session in the last 30 minutes, when that
+  command was already used for another phase, when a subagent writes it, or
   while the lint reports errors;
 - content with a secret in it, in the workspace or the new project.
 

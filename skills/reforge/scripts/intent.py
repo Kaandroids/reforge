@@ -6,6 +6,11 @@ When the user types `/reforge:approve`, it records the time in
 APPROVAL.md say "approved" only while that record is fresh, so an approval
 always follows the user's own command; the agent cannot approve by itself.
 
+One command approves one phase, in the session it was typed in: the gate
+binds the record to the first APPROVAL.md it lets through (see use()), so
+the same APPROVAL.md may be written again, for example after an
+interruption, but no other phase or workspace.
+
 Silent: prints nothing and never blocks the prompt.
 """
 
@@ -39,12 +44,38 @@ def record(data: dict) -> None:
                                 "cwd": data.get("cwd")}))
 
 
-def fresh(now: float | None = None) -> bool:
+def load() -> dict | None:
     try:
         data = json.loads(intent_path().read_text())
-        return (now or time.time()) - float(data["time"]) <= VALID_FOR
+        float(data["time"])
+        return data
     except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def fresh(now: float | None = None, session_id: str | None = None) -> bool:
+    """A record from the last 30 minutes, typed in this session when both
+    sessions are known."""
+    data = load()
+    if not data or (now or time.time()) - float(data["time"]) > VALID_FOR:
         return False
+    return not (session_id and data.get("session_id") and data["session_id"] != session_id)
+
+
+def used_for(approval: str) -> str | None:
+    """The approval the record is bound to already, if another one: None when
+    the record is free or bound to this approval."""
+    data = load() or {}
+    used = data.get("used_for")
+    return used if used and used != approval else None
+
+
+def use(approval: str) -> None:
+    """Bind the record to one approval (an APPROVAL.md path)."""
+    data = load()
+    if data is not None and not data.get("used_for"):
+        data["used_for"] = approval
+        intent_path().write_text(json.dumps(data))
 
 
 def main() -> int:
