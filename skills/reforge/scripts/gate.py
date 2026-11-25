@@ -28,6 +28,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -247,8 +248,46 @@ WRITES_SHELL = re.compile(
     r"(?<![<>&\d])>>?(?!&)|\btee\b|\bsed\s+(-[a-zA-Z]*\s+)*-[a-zA-Z]*i|\bperl\s+-[a-zA-Z]*i|\bcp\b|\bmv\b|"
     r"\brm\b|\btouch\b|\btruncate\b|\bdd\b|\bln\b|\binstall\b|\brsync\b|"
     r"write_text|write_bytes|\.write\(|open\([^)]*['\"][wa+]")
-# Commands that are always fine: Reforge's own scripts, and git.
-SHELL_ALLOWED = re.compile(r"^\s*(git\b|python3?\s+\S*/scripts/(lint|render|register|migrate|doctor|leaks|intent|gate)\.py)")
+# Reforge's own scripts, run from this folder, are always fine.
+SCRIPTS_DIR = Path(__file__).resolve().parent
+OWN_SCRIPTS = {"lint", "render", "register", "migrate", "doctor", "leaks", "intent", "gate"}
+# git subcommands that change the files of the repository they run in.
+GIT_WRITES = {"checkout", "restore", "reset", "stash", "clean", "apply", "am", "rm", "mv",
+              "cherry-pick", "revert", "merge", "rebase", "pull", "switch"}
+
+
+def own_script(part: str, cwd: Path) -> bool:
+    m = re.match(r"^\s*python3?\s+(\S+)", part)
+    if not m:
+        return False
+    script = (cwd / m.group(1)).resolve()
+    return script.parent == SCRIPTS_DIR and script.stem in OWN_SCRIPTS
+
+
+def git_repo_written(part: str, cwd: Path) -> Path | None:
+    """The folder a git command changes files in, or None: for git commands
+    that only read, or write history, the index or a new branch."""
+    try:
+        words = shlex.split(part)
+    except ValueError:
+        words = part.split()
+    if not words or words[0] != "git":
+        return None
+    repo, i = cwd, 1
+    while i < len(words) and words[i].startswith("-"):
+        if words[i] == "-C" and i + 1 < len(words):
+            repo = (repo / words[i + 1]).resolve()
+            i += 2
+        elif words[i] == "-c":
+            i += 2
+        else:
+            i += 1
+    if i >= len(words) or words[i] not in GIT_WRITES:
+        return None
+    rest = words[i + 1:]
+    if words[i] in ("checkout", "switch") and rest and rest[0] in ("-b", "-c") and len(rest) <= 2:
+        return None  # a new branch at HEAD: no file changes
+    return repo
 
 
 def shell_writes_protected(target: Path, command: str, cwd: Path) -> str | None:
@@ -257,15 +296,25 @@ def shell_writes_protected(target: Path, command: str, cwd: Path) -> str | None:
     A heuristic, on purpose simple: a part of the command that writes anything
     and names the workspace documents or a source (by absolute path, or by a
     path relative to the working directory) is refused, so that documents are
-    written through Write/Edit and this gate. Reading, git and Reforge's own
-    scripts pass."""
+    written through Write/Edit and this gate. Reading, git commands that
+    leave the files alone, and Reforge's own scripts pass; a git command that
+    changes files (checkout, reset, stash, pull, ...) is refused in a
+    repository holding the documents or in a source."""
     p = lint.paths_of(target)
     places = {"the Reforge documents": p.docs_dir}
     places.update({f"the source '{n}'": d for n, d in p.sources.items()
                    if d != p.target and d not in p.target.parents})  # a source holding the workspace: too broad
     for part in re.split(r"&&|\|\||;|\n", command):
-        if not part.strip() or SHELL_ALLOWED.match(part):
+        if not part.strip() or own_script(part, cwd):
             continue
+        repo = git_repo_written(part, cwd)
+        if repo is not None:
+            for label, place in places.items():
+                if repo == place or place in repo.parents or repo in place.parents:
+                    return label
+            continue
+        if re.match(r"^\s*git\b", part):
+            continue  # reading, the index, history: fine
         cleaned = re.sub(r"&>\s*/dev/null|\d*>\s*/dev/null|\d*>&\d+", " ", part)
         if not WRITES_SHELL.search(cleaned):
             continue
@@ -301,8 +350,10 @@ def check_shell(data: dict) -> None:
         if label:
             raise Blocked(f"this shell command seems to write to {label}. Write Reforge documents "
                           "with the Write or Edit tool, so this gate can check them (phase order, "
-                          "approved documents, secrets); sources are read-only. Reading, git and "
-                          "Reforge's own scripts are fine in the shell.")
+                          "approved documents, secrets); sources are read-only. Reading, git commits "
+                          "and Reforge's own scripts are fine in the shell; git commands that change "
+                          "files (checkout, reset, stash, pull, ...) are not, in the workspace or a "
+                          "source.")
 
 
 def main() -> int:

@@ -208,7 +208,8 @@ Only when the user explicitly asks to change an approved phase:
 - Write and edit Reforge documents only with the Write and Edit tools, never
   with shell commands (redirections, `sed -i`, heredocs, scripts): only those
   tools pass through the gate. The gate refuses shell commands that write to
-  the documents or a source. If a phase is not open yet, do not write its
+  the documents or a source, including git commands that change files there
+  (`checkout`, `restore`, `reset`, `stash`, `pull`, ...). If a phase is not open yet, do not write its
   documents anywhere else: note pending answers in `progress.md` and write
   them once the phase opens.
 - Keep shell commands simple: one command per call, with absolute paths.

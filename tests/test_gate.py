@@ -144,6 +144,24 @@ class Shell(GateTest):
                     "mvn test > build.log"):
             self.assertAllowed(self.sh(cmd))
 
+    def test_git_commands_that_change_files_are_blocked(self):
+        for cmd in ("git checkout -- docs/reforge/STATUS.md",
+                    "git restore docs/reforge/STATUS.md",
+                    "git stash",
+                    "git reset --hard HEAD~1",
+                    f"git -C {self.p.root} apply /tmp/x.patch",
+                    "git status && git checkout main"):
+            self.assertBlocked(self.sh(cmd), "Write or Edit tool")
+
+    def test_git_commands_that_leave_files_alone_pass(self):
+        for cmd in ("git -C . log --oneline", "git diff HEAD", "git checkout -b reforge/next",
+                    "git push origin main", f"git -C {self.p.root / 'new'} pull"):  # the new project
+            self.assertAllowed(self.sh(cmd))
+
+    def test_only_reforges_own_scripts_are_trusted(self):
+        fake = Path(self._tmp.name) / "scripts" / "lint.py"
+        self.assertBlocked(self.sh(f"python3 {fake} > docs/reforge/STATUS.md"), "Write or Edit tool")
+
     def test_outside_any_workspace_passes(self):
         payload = {"tool_name": "Bash", "cwd": self._tmp.name,
                    "tool_input": {"command": "echo x > notes.md"}}
