@@ -6,7 +6,7 @@ that it does what the old one was meant to do, plus the improvements the
 user chose; reviews its security as a whole; checks the non-functional
 requirements against production evidence; and confirms the old system no
 longer serves anything. The last approval hands the project over. Run the
-doctor first (see `SKILL.md`).
+doctor first (see `router.md`).
 
 Output:
 

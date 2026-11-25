@@ -145,11 +145,11 @@ Write `phases/01-map/README.md` from `templates/phase-review.md`:
 Set every `as-is.md` and the review page to `status: in-review`. Set Map to
 `in review` in `STATUS.md`.
 
-Run the lint (see "Lint" in `SKILL.md`) and fix every error before
+Run the lint (see "Lint" in `router.md`) and fix every error before
 submitting the page.
 
 Render the review page to HTML (see "Review pages for the user" in
-`SKILL.md`). Tell the user in a few lines what was found, give the HTML link,
+`router.md`). Tell the user in a few lines what was found, give the HTML link,
 and say
 that `/reforge:approve` approves the phase and any other reply is taken as a
 change request.

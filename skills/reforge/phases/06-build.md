@@ -6,7 +6,7 @@ a technical design, then every issue is built in its own worktree and reaches
 the main branch through the workflow decided in Platform (`build` in
 `.reforge.yml`). Each increment ends with its own review and go-live, while
 the old system keeps serving what has not moved yet. A big bang is a single
-increment. Run the doctor first (see `SKILL.md`).
+increment. Run the doctor first (see `router.md`).
 
 Output:
 

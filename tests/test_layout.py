@@ -6,6 +6,7 @@ are three folders, each its own git repository.
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -174,3 +175,26 @@ class SeparateLayout(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SectionReferences(unittest.TestCase):
+    """Instructions that send the reader to a section ("Lint" in `router.md`)
+    point to a section that exists. A trial run found phases still sending
+    readers to sections moved out of SKILL.md."""
+
+    def test_every_section_reference_resolves(self):
+        root = Path(__file__).resolve().parent.parent
+        skill = root / "skills" / "reforge"
+        homes = [skill, skill / "templates", skill / "phases", root / "agents"]
+        files = [*root.glob("agents/*.md"), *skill.rglob("*.md")]
+        missing = []
+        for f in files:
+            text = f.read_text(encoding="utf-8")
+            for m in re.finditer(r'"([^"\n]{3,60})"\s+in\s+`([\w./-]+\.md)`', text):
+                section, name = m.group(1), m.group(2)
+                target = next((h / name for h in homes if (h / name).is_file()), None)
+                headings = re.findall(r"^#+\s+(.*)$", target.read_text(encoding="utf-8"), re.M) if target else []
+                if not any(section in h for h in headings):
+                    line = text.count("\n", 0, m.start()) + 1
+                    missing.append(f"{f.relative_to(root)}:{line}: \"{section}\" in {name}")
+        self.assertEqual(missing, [])

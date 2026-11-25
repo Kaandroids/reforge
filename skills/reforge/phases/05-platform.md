@@ -6,7 +6,7 @@ code and observability. After this phase, an empty but deployable project
 exists and every change to it goes through the agreed workflow.
 
 This phase is interactive and runs in the main session. Run the doctor first
-(see `SKILL.md`).
+(see `router.md`).
 
 Output:
 

@@ -109,7 +109,7 @@ Go through the features in roadmap order, one at a time. For each:
 
 If the user wants to move a feature boundary or change a design decision,
 that belongs to Architecture: explain that it means reopening it (see
-"Reopening an approved phase" in `SKILL.md`) and ask how to proceed.
+"Reopening an approved phase" in `router.md`) and ask how to proceed.
 
 ## 6. Write the review page
 

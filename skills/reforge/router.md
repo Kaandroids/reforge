@@ -240,7 +240,7 @@ Only when the user explicitly asks to change an approved phase:
     links to it, no Reforge ids, the context stated in words.
 - The new project never depends on Reforge. Nothing in it refers to the
   workspace, its ids or its phases.
-- Never mark a phase approved yourself. Only the user's own `/reforge:start
-  approve` does that; the gate enforces it. If the user approves in other
+- Never mark a phase approved yourself. Only the user's own `/reforge:approve`
+  does that; the gate enforces it. If the user approves in other
   words ("looks good, approve it"), ask them to type `/reforge:approve`.
 - Never write a secret anywhere: name the variable and where it is read.

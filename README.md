@@ -187,6 +187,23 @@ an installed one of the same name. Bump `version` in
 `.claude-plugin/plugin.json` for every release; installed copies update only
 when it changes.
 
+### Trying a change end to end
+
+The tests cover the scripts; the phases themselves only show their
+behaviour on a real system. Hooks and the `reforge:*` agents come from the
+plugin Claude Code loaded at startup, so a change is tried only in a session
+started with `--plugin-dir` (or after the release is installed); a session
+running the marketplace copy still runs the old gate and agents.
+
+1. Start `claude --plugin-dir /path/to/reforge` in an empty folder next to
+   a small system, and run `/reforge:start`.
+2. Answer the setup questions as a user would; keep the checking agents on
+   a strong model and use `max_agents` to limit usage.
+3. Approve each phase yourself with `/reforge:approve`: the agent cannot,
+   by design, so a trial past Map needs you at every review page.
+4. Afterwards, compare the verifiers' findings with how they were settled,
+   and the gate's refusals with what was actually attempted.
+
 ```sh
 python3 -m unittest discover -s tests                    # all tests
 python3 skills/reforge/scripts/lint.py <workspace>       # check a workspace's documents
