@@ -34,6 +34,9 @@ BEHAVIOUR_REF = re.compile(r"\b([a-z0-9]+(?:-[a-z0-9]+)*)#B(\d+)\b")
 CODE_REF = re.compile(r"^([\w./@+-]+):(\d+)(?:-(\d+))?$")
 LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(([^)\s]+)\)")
 PLACEHOLDER = re.compile(r"<([A-Za-z][^<>\n]{0,60})>")
+# Quoted text is content, not a template placeholder: a message such as
+# "Letter not found: <id>" or a UI text such as "Willkommen, <ad>".
+QUOTED = re.compile(r'"[^"\n]*"|“[^”\n]*”|„[^“”\n]*[“”]|«[^»\n]*»')
 
 
 # --------------------------------------------------------------------------- #
@@ -398,6 +401,7 @@ def check_tables(r: Report, doc: Doc) -> None:
 def check_placeholders(r: Report, doc: Doc) -> None:
     for n, text in doc.visible_lines():
         stripped, _ = strip_inline_code(text)
+        stripped = QUOTED.sub("", stripped)
         for m in PLACEHOLDER.finditer(stripped):
             tag = m.group(1).split()[0].strip("/").lower()
             if tag in HTML_TAGS:

@@ -229,6 +229,12 @@ class MapPhase(LintTest):
         self.p.edit("features/orders/as-is.md", "Handles orders.", "Handles <name>.")
         self.assertRule("placeholder", level="warning")
 
+    def test_quoted_text_is_not_a_placeholder(self):
+        """From the first real run: messages and UI texts quoted in a row."""
+        self.p.edit("features/orders/as-is.md", "Handles orders.",
+                    'Returns "Letter not found: <id>" and greets with „Willkommen, <ad>“.')
+        self.assertClean()
+
     def test_placeholder_in_frontmatter_is_an_error(self):
         self.p.edit("features/orders/as-is.md", "date: 2026-11-23", "date: <YYYY-MM-DD>")
         self.assertRule("placeholder")
