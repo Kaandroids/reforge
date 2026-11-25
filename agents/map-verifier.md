@@ -32,10 +32,13 @@ and scope, and the path of the document. References are
    observable behaviour, and rows whose State does not match the evidence.
 6. **Secrets.** The document holds no secret value; report any as a
    finding, quoting only its location, never the value.
-7. **Evidence of intent.** Each row's expectation is backed by its cited
+7. **Absence and mixed rows.** A claim that something does not exist was
+   searched for: search yourself. A row that states an expectation and
+   contradicts it in the same sentence should be two rows.
+8. **Evidence of intent.** Each row's expectation is backed by its cited
    documentation, UI text, validation, test or history, and every place where
    the code departs from it has a `defect` or `incomplete` state.
-8. **Form.** All template sections present, one diagram, at most 12 nodes,
+9. **Form.** All template sections present, one diagram, at most 12 nodes,
    shapes per the conventions.
 
 Use Bash only to read and search. Never run the system, its tests or its

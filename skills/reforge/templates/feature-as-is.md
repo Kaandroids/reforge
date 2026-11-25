@@ -20,6 +20,9 @@ date: <YYYY-MM-DD>
      This table is the specification of the rewrite: every later phase decides,
      plans and tests against these rows.
 
+     One expectation per row: when the UI and the API differ, write two rows.
+     A claim that something is absent names what was searched where.
+
      ID: B1, B2, ... unique in this document. Other documents cite a row as
      <feature>#B<n>, for example letters#B3.
      Type: capability (who can do what), rule (limits, validation, permissions,

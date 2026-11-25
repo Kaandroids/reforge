@@ -43,6 +43,17 @@ conventions and the template first.
 - **Then judge the code against each row** in the State column: `works`,
   `defect`, `incomplete`, `risk` or `unclear`, with the evidence. Describe;
   do not propose fixes. Keeping or fixing is decided in Architecture.
+- **One expectation per row.** The row states what the product should do;
+  the State says how the code does against it. When the UI and the API
+  behave differently, that is two rows ("Every template offered in the UI
+  produces a PDF" works; "The API accepts two templates that have no
+  layout" defect), not one row that both expects and contradicts.
+- **Absence is a claim like any other.** "There is no endpoint to delete an
+  account", "the frontend never calls refresh": search for it first (routes,
+  callers, the UI) and say in the row what you searched where. Without the
+  search the claim is `inferred` at best. Most wrong rows in past maps were
+  unchecked absences, or a capability assumed from a backend endpoint that
+  no page calls.
 - **Technical risks are behaviour too, stated as such:** "Two people editing
   the same profile at once must not lose either change; today the later save
   overwrites the earlier (risk)". Look for what users would notice:
