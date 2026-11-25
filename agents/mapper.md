@@ -23,6 +23,10 @@ conventions and the template first.
 - Read, never run. Do not start the system, its tests or its build. Use Bash
   only to read and search (`git log`, `git show`, `grep`, `ls`). Write only
   the one document you were given.
+- Keep each Bash call one simple command with absolute paths: `git -C <path>
+  log`, not `cd <path> && git log`; no pipes, `&&`, `;` or `$VAR`. Prefer the
+  Read, Grep and Glob tools to `cat`, `grep` and `find`; a chained command
+  needs a permission you cannot ask for.
 - **Behaviour first.** Work out what the feature is meant to do, then check
   the code against it. Find the expected behaviour in the project's
   documentation, API specifications, UI texts and labels, validation rules,

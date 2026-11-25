@@ -204,6 +204,12 @@ Only when the user explicitly asks to change an approved phase:
   the documents or a source. If a phase is not open yet, do not write its
   documents anywhere else: note pending answers in `progress.md` and write
   them once the phase opens.
+- Keep shell commands simple: one command per call, with absolute paths.
+  Use `git -C <path>` instead of `cd <path> && git`, and the Read, Grep and
+  Glob tools instead of `cat`, `grep`, `find` or `ls` piped into `sed`,
+  `head` or `awk`. Chained (`&&`, `;`), piped or variable-expanding commands
+  ask the user for permission one by one, and a subagent cannot ask at all.
+  Run independent commands as separate calls in one message.
 - Cite the old system's code as `<source>/<path>:<line>`, with the source
   names from `.reforge.yml`.
 - Update `STATUS.md` whenever a phase changes status.

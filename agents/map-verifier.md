@@ -39,7 +39,10 @@ and scope, and the path of the document. References are
    shapes per the conventions.
 
 Use Bash only to read and search. Never run the system, its tests or its
-build.
+build. Keep each Bash call one simple command with absolute paths: `git -C <path>
+log`, not `cd <path> && git log`; no pipes, `&&`, `;` or `$VAR`. Prefer the
+Read, Grep and Glob tools to `cat`, `grep` and `find`; a chained command
+needs a permission you cannot ask for.
 
 ## Report
 
