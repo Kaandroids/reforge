@@ -63,7 +63,9 @@ Ask, recommendation first:
 - **Review rules:** approvals required, CODEOWNERS, a pull request template,
   branch naming (`issue/<number>-<slug>`), commit message style.
 - **How many issues are built in parallel**, each in its own worktree
-  (recommended: 2 or 3; more makes reviewing harder).
+  (recommended: 2 or 3; more makes reviewing harder). When `max_agents` is
+  set, say that it still applies: each issue in review runs two reviewers
+  at once.
 - **Technical design approval:** whether the user approves the technical
   design at the start of every milestone (recommended: yes; it can be
   skipped for small milestones).

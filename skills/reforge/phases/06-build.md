@@ -74,7 +74,10 @@ Run every milestone of the increment as below, then close the increment
 Repeat until every issue of the milestone is merged:
 
 1. **Pick** the issues whose dependencies are merged, at most `parallel` at
-   a time, in plan order.
+   a time, in plan order. `max_agents` still caps the agents (see "Subagents
+   and models" in `router.md`): one issue runs an implementer, then two
+   reviewers at once, so an issue waits when starting its agents would go
+   over the limit.
 2. **Implement:** for each, create a worktree on
    `issue/<tracker number or plan id>-<slug>` and spawn `reforge:implementer`
    with the worktree, the issue (its details and acceptance criteria from
