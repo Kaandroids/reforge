@@ -1457,6 +1457,25 @@ def check_waiting(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
                    "question; set it to None. once the answer is logged")
 
 
+def check_issue_sizes(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
+    """Many small issues multiply reviews and agent runs; M is the default."""
+    for path, doc in docs.items():
+        if path.name != "plan.md" or path.parent.parent != docs_dir / "features":
+            continue
+        sec = section(doc, "Issues")
+        if not sec:
+            continue
+        sizes = []
+        for header, rows in tables_in(doc, sec[0], sec[1]):
+            col = column(header, "Size")
+            sizes += [plain(cell(row, col)).upper() for _, row in rows if any(row)]
+        small = sizes.count("S")
+        if len(sizes) >= 6 and small * 10 > len(sizes) * 4:
+            r.warn(path, sec[0], "issue-size",
+                   f"{small} of {len(sizes)} issues are S; fold small work into the issue it belongs "
+                   "to and aim for M")
+
+
 def check_increment_reports(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
     build = docs_dir / "phases" / "06-build"
     for path, doc in docs.items():
@@ -1581,6 +1600,7 @@ def lint(target: Path) -> Report:
     check_parity(r, docs_dir, docs, to_be)
     check_findings(r, docs_dir, docs)
     check_waiting(r, docs_dir, docs)
+    check_issue_sizes(r, docs_dir, docs)
     check_history(r, docs_dir, docs, git_root)
     check_secrets(r, p, docs)
     check_approvals(r, p, docs, adrs, git_root)

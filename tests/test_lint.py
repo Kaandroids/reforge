@@ -495,6 +495,12 @@ class PlanPhase(LintTest):
     def test_valid_plan_is_clean(self):
         self.assertClean()
 
+    def test_mostly_small_issues_is_a_warning(self):
+        rows = "".join(f"| shop-{n} | Part {n} | M2 | orders#B2 | - | S |\n" for n in range(3, 9))
+        self.p.edit("features/shop/plan.md", "| shop-2 | Rules | M2 | orders#B2 | shop-1, notify-1 | M |\n",
+                    "| shop-2 | Rules | M2 | orders#B2 | shop-1, notify-1 | M |\n" + rows)
+        self.assertRule("issue-size", level="warning", text="aim for M")
+
     def test_behaviour_not_covered(self):
         self.p.edit("features/shop/plan.md", "| orders#B2 |", "| |")
         self.assertRule("plan-coverage", text="orders#B2")

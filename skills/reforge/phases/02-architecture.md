@@ -137,6 +137,14 @@ For each one:
 Skip questions the drivers already settle, and record those choices as ADRs
 anyway, citing the drivers that settle them.
 
+**An ADR is for a decision that shapes the system:** one a developer must
+know before changing the code, that is costly to reverse, or that rules out
+an alternative someone will propose again. A rule of one feature (a field's
+format, a default, a message text, a limit) is a row of that feature's
+`to-be.md`, cited by the improvement or history entry that decided it, not an
+ADR. A small system usually needs ten to fifteen ADRs; thirty means feature
+rules have become ADRs.
+
 ### Migration and coexistence
 
 Recommend big bang only when the system is small, its users can accept one
@@ -191,8 +199,10 @@ and within `max_agents`, in parallel. Give each, with absolute paths:
   into the prompt.
 
 A designer that finds a decision it cannot make within the ADRs reports it
-instead of making it. Bring those to the user, record the answers as ADRs and
-rerun the affected designers.
+instead of making it. Collect the questions of all designers first, bring
+them to the user together, record the answers (as ADRs only when they shape
+the system, see step 4), and then revise each affected `to-be.md` once. A
+revision per answer multiplies agent runs without improving the documents.
 
 ## 7. Review the design
 

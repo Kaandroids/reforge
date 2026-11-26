@@ -25,6 +25,11 @@ the rest.
 - Every issue is one reviewable piece of work of the agreed size, with
   observable acceptance criteria and the tests that prove it, taken from the
   parity requirements of the `to-be.md`.
+- Aim for M. Fold small work into the issue it belongs to: a notification
+  email into the action that sends it, a message text into its page, the
+  contract test, OpenAPI entry and data-deletion hook of an endpoint into
+  that endpoint's issue. Do not make an issue per cross-cutting chore per
+  feature. An S issue is the exception and stands alone.
 - Never narrow, extend or reinterpret an accepted ADR in an open question or
   a proposal. If the plan needs a different decision, propose a new ADR that
   supersedes the old one.

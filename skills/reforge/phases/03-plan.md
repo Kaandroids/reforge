@@ -36,8 +36,13 @@ Ask the user, with a recommendation each:
   `tracker_repo`.
 - **Capacity and timeline:** who builds it and by when, if the drivers do
   not already say.
-- **Issue size:** what one issue should be (for example, one reviewable pull
-  request of at most a day's work).
+- **Issue size:** what one issue should be. Recommend **M** as the default:
+  one reviewable pull request of one to two days' work that delivers a
+  behaviour end to end (endpoint, rules, tests, and the page when it belongs
+  to it). S only for work that truly stands alone; L only when it cannot be
+  split without leaving a half-built behaviour. Small issues multiply
+  reviews, branches and agent runs: in a trial on a small system, 176 issues
+  with 42 % S were planned where about half as many M issues would have done.
 
 These are process decisions: each answer is a history entry, not a project
 ADR.
@@ -95,6 +100,8 @@ Go through the features in roadmap order, one at a time. For each:
 
 1. Show the plan in a compact form: the approach, the issues with their
    milestones and sizes, and every open decision with your recommendation.
+   If many issues are S, merge them into the issues they belong to before
+   showing the plan.
 2. Ask the user to approve it or say what to change. Questions with clear
    alternatives go as options, recommendation first.
 3. Record every answer as a history entry. Every technical decision (the
