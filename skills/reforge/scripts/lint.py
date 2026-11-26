@@ -1476,6 +1476,51 @@ def check_issue_sizes(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
                    "to and aim for M")
 
 
+def stems(text: str) -> set[str]:
+    """Five-letter prefixes of the words of a cell: crude, but enough to tell
+    two rows about different things apart across inflections."""
+    return {w[:5] for w in re.findall(r"[^\W\d_]{4,}", plain(text).lower())}
+
+
+def behaviour_texts(doc: Doc) -> dict[str, str]:
+    sec = section(doc, "Expected behaviour")
+    out: dict[str, str] = {}
+    if not sec:
+        return out
+    for header, rows in tables_in(doc, sec[0], sec[1]):
+        id_col, text_col = column(header, "ID"), column(header, "Expected behaviour")
+        if id_col is None or text_col is None:
+            continue
+        for _, row in rows:
+            out[plain(cell(row, id_col))] = cell(row, text_col)
+    return out
+
+
+def check_citations(r: Report, docs_dir: Path, docs: dict[Path, Doc], to_be: dict[str, Doc]) -> None:
+    """A parity row that cites exactly one behaviour row should talk about the
+    same thing: no shared word at all usually means the wrong row number."""
+    texts = {p.parent.name: behaviour_texts(d) for p, d in docs.items()
+             if p.name == "as-is.md" and p.parent.parent == docs_dir / "features"}
+    for doc in to_be.values():
+        sec = section(doc, "Parity requirements")
+        if not sec:
+            continue
+        for header, rows in tables_in(doc, sec[0], sec[1]):
+            b_col, s_col = column(header, "Behaviour"), column(header, "Source")
+            if b_col is None or s_col is None:
+                continue
+            for n, row in rows:
+                refs = list(BEHAVIOUR_REF.finditer(cell(row, s_col)))
+                if len(refs) != 1:
+                    continue
+                old, num = refs[0].group(1), refs[0].group(2)
+                cited = texts.get(old, {}).get(f"B{num}")
+                mine = stems(cell(row, b_col))
+                if cited and len(mine) >= 3 and len(stems(cited)) >= 3 and not (mine & stems(cited)):
+                    r.warn(doc.path, n, "citation",
+                           f"{old}#B{num} shares no word with this row; is it the right behaviour row?")
+
+
 def check_increment_reports(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
     build = docs_dir / "phases" / "06-build"
     for path, doc in docs.items():
@@ -1601,6 +1646,7 @@ def lint(target: Path) -> Report:
     check_findings(r, docs_dir, docs)
     check_waiting(r, docs_dir, docs)
     check_issue_sizes(r, docs_dir, docs)
+    check_citations(r, docs_dir, docs, to_be)
     check_history(r, docs_dir, docs, git_root)
     check_secrets(r, p, docs)
     check_approvals(r, p, docs, adrs, git_root)

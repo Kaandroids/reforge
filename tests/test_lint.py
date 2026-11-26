@@ -364,6 +364,12 @@ class ArchitecturePhase(LintTest):
                             "## Waiting for the user\n\nSix questions wait for answers.\n")
         self.assertRule("waiting", level="warning", text="still holds a question")
 
+    def test_parity_row_citing_an_unrelated_behaviour(self):
+        """From a trial run: a to-be cited B36 (microphone errors) for a stuck request."""
+        self.p.edit("features/shop/to-be.md", "| Trims input | orders#B2 |",
+                    "| Trims input before storing it | orders#B1 |")
+        self.assertRule("citation", level="warning", text="orders#B1")
+
     def test_as_is_changed_after_approval(self):
         self.p.edit("features/orders/as-is.md", "Handles orders.", "Handles all orders.")
         self.assertRule("approval", text="changed after phase 01-map")
