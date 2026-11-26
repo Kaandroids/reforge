@@ -354,6 +354,16 @@ class ArchitecturePhase(LintTest):
     def test_valid_architecture_is_clean(self):
         self.assertClean()
 
+    def test_answered_question_left_waiting_after_approval(self):
+        """From a trial run: approved phases still listed answered questions."""
+        progress = self.p.path("phases/01-map/progress.md")
+        progress.write_text(progress.read_text().replace("None.", "Six questions wait for answers.")
+                            if progress.exists() else
+                            "---\nphase: 01-map\nstatus: done\nupdated: 2026-11-26 10:00\n---\n"
+                            "# Map: progress\n\n## Steps\n\nNone.\n\n## Work items\n\nNone.\n\n"
+                            "## Waiting for the user\n\nSix questions wait for answers.\n")
+        self.assertRule("waiting", level="warning", text="still holds a question")
+
     def test_as_is_changed_after_approval(self):
         self.p.edit("features/orders/as-is.md", "Handles orders.", "Handles all orders.")
         self.assertRule("approval", text="changed after phase 01-map")

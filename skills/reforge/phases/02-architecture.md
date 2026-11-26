@@ -205,6 +205,9 @@ it in `phases/02-architecture/findings.md` (from `templates/findings.md`);
 bring anything that needs a decision to the user. One extra review round at
 most; what remains goes to the review page, which links `findings.md`.
 
+Before the review ends, every agent of this phase has finished: do not end
+your turn with a designer or the reviewer still running in the background
+(see "Progress and resuming" in `router.md`).
 
 ## 8. Write the review page
 

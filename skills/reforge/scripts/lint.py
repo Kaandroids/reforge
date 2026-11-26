@@ -1437,6 +1437,26 @@ def check_findings(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
                    f"no phases/{phase}/findings.md: how {who}' findings were settled is not recorded")
 
 
+def check_waiting(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
+    """An approved phase waits for nothing: an answered question left under
+    'Waiting for the user' is asked again on resume."""
+    for path, doc in docs.items():
+        if path.name != "progress.md" or path.parent.parent != docs_dir / "phases":
+            continue
+        approval = docs.get(path.parent / "APPROVAL.md")
+        if not approval or approval.frontmatter.get("status") != "approved":
+            continue
+        sec = section(doc, "Waiting for the user")
+        if not sec:
+            continue
+        # section() gives line indexes; visible_lines() numbers from 1.
+        text = " ".join(s.strip() for n, s in doc.visible_lines() if sec[0] < n <= sec[1] and s.strip())
+        if text and text != "None.":
+            r.warn(path, sec[0], "waiting",
+                   f"phase {path.parent.name} is approved but 'Waiting for the user' still holds a "
+                   "question; set it to None. once the answer is logged")
+
+
 def check_increment_reports(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
     build = docs_dir / "phases" / "06-build"
     for path, doc in docs.items():
@@ -1560,6 +1580,7 @@ def lint(target: Path) -> Report:
     check_increment_reports(r, docs_dir, docs)
     check_parity(r, docs_dir, docs, to_be)
     check_findings(r, docs_dir, docs)
+    check_waiting(r, docs_dir, docs)
     check_history(r, docs_dir, docs, git_root)
     check_secrets(r, p, docs)
     check_approvals(r, p, docs, adrs, git_root)

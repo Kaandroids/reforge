@@ -98,7 +98,16 @@ Create it when the phase starts, with one row per numbered step of the phase
 file. Update it after every step and every work item, before moving on: mark
 a subagent's item `running` before spawning it and `done` when its output is
 written. When you ask the user something, put the question under "Waiting
-for the user" and clear it once the answer is logged.
+for the user"; once the answer is in a history entry, set the section back
+to `None.` in the same step. A question left there after it was answered is
+asked again on resume. When the phase is approved the section is `None.`
+**(lint)**
+
+Run the agents a step depends on in the foreground, or wait for their
+results, before ending your turn. When you must end a turn while agents
+still run in the background (to ask the user something), say so and keep
+their items `running`: if the session ends, those agents end with it, and
+resuming runs them again.
 
 ### Resuming
 
