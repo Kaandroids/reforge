@@ -44,14 +44,17 @@ NAMES = {"01-map": "Map", "02-architecture": "Architecture", "03-plan": "Plan", 
 
 # Documents written by each phase, relative to docs_dir.
 WRITES = {
-    "01-map": ["features/*/as-is.md", "phases/01-map/README.md"],
+    "01-map": ["features/*/as-is.md", "phases/01-map/README.md", "phases/01-map/findings.md"],
     "02-architecture": ["drivers.md", "improvements.md", "architecture.md",
-                        "features/*/to-be.md", "phases/02-architecture/README.md"],
+                        "features/*/to-be.md", "phases/02-architecture/README.md",
+                        "phases/02-architecture/findings.md"],
     "03-plan": ["roadmap.md", "features/*/plan.md", "phases/03-plan/README.md"],
     "04-connect": ["phases/04-connect/README.md"],
     "05-platform": ["phases/05-platform/README.md"],
-    "06-build": ["phases/06-build/README.md", "phases/06-build/M*.md", "phases/06-build/R*.md"],
-    "07-review": ["phases/07-review/README.md", "phases/07-review/parity.md"],
+    "06-build": ["phases/06-build/README.md", "phases/06-build/M*.md", "phases/06-build/R*.md",
+                 "phases/06-build/findings.md"],
+    "07-review": ["phases/07-review/README.md", "phases/07-review/parity.md",
+                  "phases/07-review/findings.md"],
 }
 
 

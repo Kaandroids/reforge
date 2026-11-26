@@ -35,6 +35,9 @@ documentation lint (`scripts/lint.py`) checks the ones marked **(lint)**.
   | `inferred` | Concluded from naming, structure or indirect evidence |
   | `unknown` | Could not be determined; listed under open questions |
 
+- Every reviewer finding (map verifier, architecture reviewer, code and
+  security reviewers) is recorded with its outcome and the evidence read to
+  settle it in `phases/<phase>/findings.md`. **(lint)**
 - Uncertainty is never hidden in prose. It goes in the "Not verified" section of
   the review page and the "Open questions" section of the feature document.
 

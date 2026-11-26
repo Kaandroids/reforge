@@ -17,6 +17,7 @@ Output, under `<docs_dir>`:
 ```
 features/<feature>/as-is.md      one per feature, from templates/feature-as-is.md
 phases/01-map/README.md          review page, from templates/phase-review.md
+phases/01-map/findings.md        the verifiers' findings and how each was settled
 ```
 
 The sources are read-only. Map every source listed in `.reforge.yml`, and
@@ -113,6 +114,11 @@ confidence is lowered and it goes to the feature's open questions. An
 answer without a `path:line` is not settled: send it back once, then treat
 it as unsettled.
 
+Record every finding and its outcome in `phases/01-map/findings.md`
+(from `templates/findings.md`), one row each, as you settle it. Counts in
+`progress.md` are not a record: a reader must be able to check which line
+confirmed each change.
+
 Run at most one extra verification round per feature; whatever is still
 unsettled goes to "Not verified" on the review page.
 
@@ -141,6 +147,7 @@ Write `phases/01-map/README.md` from `templates/phase-review.md`:
 - **Not verified:** every `inferred` or `unknown` item, collected from the
   feature documents, with what would verify it.
 - **Out of scope:** shared infrastructure and anything deliberately skipped.
+- Link `findings.md` from the summary, with the counts per outcome.
 
 Set every `as-is.md` and the review page to `status: in-review`. Set Map to
 `in review` in `STATUS.md`.

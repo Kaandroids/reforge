@@ -278,7 +278,8 @@ def template_for(rel: Path) -> str | None:
             return "increment.md"
         return {"README.md": "phase-review.md", "APPROVAL.md": "approval.md",
                 "HANDOFF.md": "handoff.md", "progress.md": "progress.md",
-                "issues.md": "issues.md", "parity.md": "parity.md"}.get(name)
+                "issues.md": "issues.md", "parity.md": "parity.md",
+                "findings.md": "findings.md"}.get(name)
     return None
 
 
@@ -998,14 +999,17 @@ def check_history(r: Report, docs_dir: Path, docs: dict[Path, Doc], git_root: Pa
 # Approvals
 
 PHASE_DOCS = {
-    "01-map": ["features/*/as-is.md", "phases/01-map/README.md"],
+    "01-map": ["features/*/as-is.md", "phases/01-map/README.md", "phases/01-map/findings.md"],
     "02-architecture": ["drivers.md", "improvements.md", "architecture.md",
-                        "features/*/to-be.md", "phases/02-architecture/README.md"],
+                        "features/*/to-be.md", "phases/02-architecture/README.md",
+                        "phases/02-architecture/findings.md"],
     "03-plan": ["roadmap.md", "features/*/plan.md", "phases/03-plan/README.md"],
     "04-connect": ["phases/04-connect/README.md"],
     "05-platform": ["phases/05-platform/README.md"],
-    "06-build": ["phases/06-build/README.md", "phases/06-build/M*.md", "phases/06-build/R*.md"],
-    "07-review": ["phases/07-review/README.md", "phases/07-review/parity.md"],
+    "06-build": ["phases/06-build/README.md", "phases/06-build/M*.md", "phases/06-build/R*.md",
+                 "phases/06-build/findings.md"],
+    "07-review": ["phases/07-review/README.md", "phases/07-review/parity.md",
+                  "phases/07-review/findings.md"],
 }
 
 
@@ -1395,6 +1399,44 @@ def check_parity(r: Report, docs_dir: Path, docs: dict[Path, Doc], to_be: dict[s
         r.error(path, 1, "parity", f"{key} has no row in the parity report")
 
 
+FINDING_OUTCOMES = {"applied", "rejected", "unsettled"}
+EVIDENCE = re.compile(r"[\w./-]+\.\w+:\d+|\b[a-z0-9]+(?:-[a-z0-9]+)*#B\d+\b|\bADR\s*\d{4}\b|"
+                      r"\b[0-9a-f]{7,40}\b|[\w./-]+\.md\b")
+# Phases whose reviewers' findings must be recorded before the review page.
+FINDINGS_PHASES = {"01-map": "the map verifiers", "02-architecture": "the architecture reviewer"}
+
+
+def check_findings(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
+    """Every finding has an outcome, and an applied or rejected one the
+    evidence read to settle it."""
+    for path, doc in docs.items():
+        if path.name != "findings.md" or path.parent.parent != docs_dir / "phases":
+            continue
+        for header, rows in tables_in(doc, doc.body_start, len(doc.lines)):
+            out_col, ev_col, id_col = column(header, "Outcome"), column(header, "Evidence"), column(header, "ID")
+            if out_col is None or ev_col is None:
+                continue
+            for n, row in rows:
+                if not any(row):
+                    continue
+                fid = plain(cell(row, id_col)) or f"line {n}"
+                outcome = plain(cell(row, out_col)).lower()
+                evidence = cell(row, ev_col)
+                if outcome not in FINDING_OUTCOMES:
+                    r.error(path, n, "findings",
+                            f"{fid}: outcome '{outcome}' is not one of applied, rejected, unsettled")
+                elif outcome != "unsettled" and not EVIDENCE.search(evidence):
+                    r.error(path, n, "findings",
+                            f"{fid}: {outcome} without evidence; name the path:line, row, ADR or "
+                            "document read to settle it, or mark it unsettled")
+    for phase, who in FINDINGS_PHASES.items():
+        review = docs.get(docs_dir / "phases" / phase / "README.md")
+        if review and review.frontmatter.get("status") in ("in-review", "approved") \
+                and (docs_dir / "phases" / phase / "findings.md") not in docs:
+            r.warn(review.path, 1, "findings",
+                   f"no phases/{phase}/findings.md: how {who}' findings were settled is not recorded")
+
+
 def check_increment_reports(r: Report, docs_dir: Path, docs: dict[Path, Doc]) -> None:
     build = docs_dir / "phases" / "06-build"
     for path, doc in docs.items():
@@ -1517,6 +1559,7 @@ def lint(target: Path) -> Report:
     check_milestones(r, docs_dir, docs)
     check_increment_reports(r, docs_dir, docs)
     check_parity(r, docs_dir, docs, to_be)
+    check_findings(r, docs_dir, docs)
     check_history(r, docs_dir, docs, git_root)
     check_secrets(r, p, docs)
     check_approvals(r, p, docs, adrs, git_root)

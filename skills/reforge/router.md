@@ -146,7 +146,8 @@ setting, leaves the limit to each phase.
 A reviewer's finding is a claim, not a correction: the writer, or you,
 settles each one against the code or the documents before anything changes,
 and records it as applied (with the `path:line` read), rejected (with the
-evidence) or unsettled. This holds for every check: map verifier, architecture
+evidence) or unsettled, one row per finding in `phases/<phase>/findings.md`
+(from `templates/findings.md`). This holds for every check: map verifier, architecture
 reviewer, code and security reviewers. An unsettled finding is reported to the
 user, never silently applied or dropped.
 

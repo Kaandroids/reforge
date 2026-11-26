@@ -144,6 +144,24 @@ class MapPhase(LintTest):
     def test_valid_map_is_clean(self):
         self.assertClean()
 
+    def test_finding_needs_evidence(self):
+        self.p.edit("phases/01-map/findings.md", "| applied | `src/OrderController.java:5` |",
+                    "| applied | checked |")
+        self.assertRule("findings", text="without evidence")
+
+    def test_unsettled_finding_needs_no_evidence(self):
+        self.p.edit("phases/01-map/findings.md", "| applied | `src/OrderController.java:5` |",
+                    "| unsettled | only visible at runtime |")
+        self.assertClean()
+
+    def test_finding_outcome_is_checked(self):
+        self.p.edit("phases/01-map/findings.md", "| applied |", "| done |")
+        self.assertRule("findings", text="not one of")
+
+    def test_missing_findings_record_is_a_warning(self):
+        self.p.path("phases/01-map/findings.md").unlink()
+        self.assertRule("findings", level="warning", text="not recorded")
+
     def test_missing_section(self):
         self.p.edit("features/orders/as-is.md", "## Open questions\n\nNone.\n", "")
         self.assertRule("sections", text="Open questions")

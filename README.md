@@ -143,6 +143,7 @@ my-project-reforge/         the workspace, its own repository
     phases/<phase>/
       README.md             review page: the one document to read before approving
       progress.md           where the phase stands, for resuming
+      findings.md           every reviewer finding and how it was settled, with evidence
       HANDOFF.md            what the next phase reads
       APPROVAL.md           the approval, with commit hashes
     phases/06-build/M1.md   milestone report: pull requests, which test proves which behaviour

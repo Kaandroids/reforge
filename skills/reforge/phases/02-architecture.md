@@ -199,9 +199,12 @@ rerun the affected designers.
 When the designers finish, spawn one `reforge:architecture-reviewer` with the
 target path and the paths of `drivers.md`, `improvements.md`,
 `architecture.md`, the ADR directory and `features/`. It reports coverage gaps, missing parity requirements,
-contradictions with ADRs and drivers nothing answers. Fix what it finds; bring
-anything that needs a decision to the user. One extra review round at most;
-what remains goes to the review page.
+contradictions with ADRs and drivers nothing answers. Settle each finding
+against the documents (see "Subagents and models" in `router.md`) and record
+it in `phases/02-architecture/findings.md` (from `templates/findings.md`);
+bring anything that needs a decision to the user. One extra review round at
+most; what remains goes to the review page, which links `findings.md`.
+
 
 ## 8. Write the review page
 
