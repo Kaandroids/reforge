@@ -19,6 +19,10 @@ and `architecture.md`, then the source `as-is.md` files.
 
 ## Rules
 
+- Never narrow, extend or reinterpret an accepted ADR. If the design needs a
+  different decision, report it: the coordinator brings it to the user, and a
+  new ADR supersedes the old one.
+
 - Stay within the ADRs and `architecture.md`. When the design needs a
   decision about the new system they do not cover, do not make it: write it
   under "Open questions" and report it.

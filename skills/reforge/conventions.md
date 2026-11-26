@@ -104,7 +104,12 @@ Reforge keeps two kinds of decision records, and they never mix.
 - An agent writes an ADR as `proposed`. It becomes `accepted` when the user
   approves the phase whose review page lists it. **(lint)**
 - An accepted ADR is never edited. A changed decision is a new ADR; the old one
-  is marked `superseded-by-<id>`. **(lint)**
+  is marked `superseded-by-<id>`. **(lint)** Narrowing, extending or making an
+  exception to an accepted ADR is a change too: the new ADR restates the whole
+  decision and supersedes the old one, so two ADRs never say different things
+  about the same question.
+- An ADR is for a decision that shapes the system. A rule of a single feature
+  is a row of its `to-be.md`.
 - The ADR index (`<adr_dir>/README.md`) lists every ADR and matches the files
   on disk. **(lint)**
 - Every `to-be.md` and every `plan.md` links to at least one ADR. **(lint)**

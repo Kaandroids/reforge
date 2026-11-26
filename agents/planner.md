@@ -25,6 +25,9 @@ the rest.
 - Every issue is one reviewable piece of work of the agreed size, with
   observable acceptance criteria and the tests that prove it, taken from the
   parity requirements of the `to-be.md`.
+- Never narrow, extend or reinterpret an accepted ADR in an open question or
+  a proposal. If the plan needs a different decision, propose a new ADR that
+  supersedes the old one.
 - Use the milestones in `roadmap.md`; do not invent new ones. Order issues
   so dependencies come first; an issue may depend on another feature's
   issue by its id.
