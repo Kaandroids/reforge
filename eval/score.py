@@ -145,6 +145,8 @@ def score(workspace: Path) -> dict:
                 continue
             if any(u in text for u in x.get("unless", [])):
                 continue
+            if x.get("any") and not any(a in text for a in x["any"]):
+                continue
             if x.get("types") and r["type"] not in x["types"]:
                 continue
             if x.get("cites") and not any(path.startswith(x["cites"]) for path, _ in r["refs"]):

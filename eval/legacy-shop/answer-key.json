@@ -623,6 +623,13 @@
         "does not",
         "isn't",
         "without"
+      ],
+      "any": [
+        "new access token",
+        "renew",
+        "expires",
+        "/auth/refresh",
+        "stay logged in"
       ]
     },
     {
