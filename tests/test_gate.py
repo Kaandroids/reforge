@@ -193,6 +193,28 @@ class Shell(GateTest):
         self.assertEqual(res.returncode, 0, res.stderr)
 
 
+class OwnFiles(GateTest):
+    """From a trial run: an agent blocked by the gate edited the gate to pass."""
+
+    def test_workspace_session_cannot_edit_reforge(self):
+        res = self.call("Write", str(GATE), content="# nothing\n")
+        self.assertBlocked(res, "Reforge's own files")
+
+    def test_workspace_session_cannot_edit_reforge_in_the_shell(self):
+        payload = {"tool_name": "Bash", "cwd": str(self.p.root),
+                   "tool_input": {"command": f"sed -i '' 's/a/b/' {GATE}"}}
+        res = subprocess.run([sys.executable, str(GATE)], input=json.dumps(payload),
+                             capture_output=True, text=True)
+        self.assertBlocked((res.returncode, res.stderr), "Reforge's own files")
+
+    def test_reforge_can_be_developed_outside_a_workspace(self):
+        payload = {"tool_name": "Write", "cwd": self._tmp.name,
+                   "tool_input": {"file_path": str(GATE), "content": "# nothing\n"}}
+        res = subprocess.run([sys.executable, str(GATE)], input=json.dumps(payload),
+                             capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+
 class Approval(GateTest):
     def approval(self, commit="0" * 40):
         return APPROVAL.format(commit=commit)

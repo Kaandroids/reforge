@@ -14,6 +14,7 @@ files. It blocks:
     review page lists (an accepted ADR may only change its status line);
   - changes to a committed history entry;
   - content with a secret in it, anywhere in the workspace or the new project;
+  - any change to Reforge's own files from a session working in a workspace;
   - an APPROVAL.md that says "approved" unless the user typed `/reforge:approve`
     in this session in the last 30 minutes and has not used it for another
     phase (see intent.py), when a subagent writes it, or while the lint
@@ -282,6 +283,9 @@ def mask_quotes(text: str) -> str:
                   + m.group(0)[-1], text)
 # Reforge's own scripts, run from this folder, are always fine.
 SCRIPTS_DIR = Path(__file__).resolve().parent
+# The plugin itself: skills/reforge/scripts sits three levels below its root.
+PLUGIN_ROOT = SCRIPTS_DIR.parent.parent.parent
+OWN_FILES = "Reforge's own files"
 OWN_SCRIPTS = {"lint", "render", "register", "migrate", "doctor", "leaks", "intent", "gate"}
 # git subcommands that change the files of the repository they run in.
 GIT_WRITES = {"checkout", "restore", "reset", "stash", "clean", "apply", "am", "rm", "mv",
@@ -322,7 +326,8 @@ def git_repo_written(part: str, cwd: Path) -> Path | None:
     return repo
 
 
-def shell_writes_protected(target: Path, command: str, cwd: Path) -> str | None:
+def shell_writes_protected(target: Path, command: str, cwd: Path,
+                           extra: dict[str, Path] | None = None) -> str | None:
     """The protected place a shell command seems to write to, or None.
 
     A heuristic, on purpose simple: a part of the command that writes anything
@@ -336,6 +341,7 @@ def shell_writes_protected(target: Path, command: str, cwd: Path) -> str | None:
     places = {"the Reforge documents": p.docs_dir}
     places.update({f"the source '{n}'": d for n, d in p.sources.items()
                    if d != p.target and d not in p.target.parents})  # a source holding the workspace: too broad
+    places.update(extra or {})
     for part in re.split(r"&&|\|\||;|\n", command):
         if not part.strip() or own_script(part, cwd):
             continue
@@ -387,7 +393,10 @@ def check_shell(data: dict) -> None:
     target = find_project(cwd)
     candidates = [target] if target else [Path(w) for w in register.load()]
     for ws in candidates:
-        label = shell_writes_protected(ws, command, cwd)
+        # Inside a workspace, Reforge itself is read-only too (see check_own_files).
+        label = shell_writes_protected(ws, command, cwd, {OWN_FILES: PLUGIN_ROOT} if target else None)
+        if label == OWN_FILES:
+            raise Blocked(OWN_FILES_MESSAGE)
         if label:
             raise Blocked(f"this shell command seems to write to {label}. Write Reforge documents "
                           "with the Write or Edit tool, so this gate can check them (phase order, "
@@ -395,6 +404,20 @@ def check_shell(data: dict) -> None:
                           "and Reforge's own scripts are fine in the shell; git commands that change "
                           "files (checkout, reset, stash, pull, ...) are not, in the workspace or a "
                           "source.")
+
+
+OWN_FILES_MESSAGE = (
+    "a Reforge session cannot change Reforge's own files (its gate, lint, scripts, phase "
+    "instructions or agents). If Reforge seems wrong, stop and tell the user what blocked you "
+    "and why; they decide whether Reforge needs a fix.")
+
+
+def check_own_files(data: dict, path: Path) -> None:
+    """A session working in a Reforge workspace must not edit the plugin: in a trial
+    run, an agent blocked by the gate changed the gate to let its approval through."""
+    cwd = Path(data.get("cwd") or ".").resolve()
+    if (path == PLUGIN_ROOT or PLUGIN_ROOT in path.parents) and find_project(cwd):
+        raise Blocked(OWN_FILES_MESSAGE)
 
 
 def main() -> int:
@@ -411,6 +434,7 @@ def main() -> int:
         if not path.is_absolute():
             path = Path(data.get("cwd") or ".") / path
         path = path.resolve()
+        check_own_files(data, path)
         target = find_project(path)
         if not target:
             return 0
