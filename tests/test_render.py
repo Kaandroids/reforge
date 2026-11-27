@@ -57,6 +57,17 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(html.count("</script>"), 5)  # data block and four script tags
         self.assertIn("</script><b>", self.data(html)["docs"]["docs/reforge/features/orders/as-is.md"])
 
+    def test_html_comments_in_documents_keep_the_data_valid(self):
+        """Every template has HTML comments; escaping them as <\\!-- broke the
+        embedded JSON, and every real review page rendered empty."""
+        self.p.edit("features/orders/as-is.md", "Handles orders.", "Handles orders.\n\n<!-- a note -->")
+        self.render("01-map")
+        html = (self.p.docs / ".review" / "01-map.html").read_text()
+        d = self.data(html)
+        self.assertIn("<!-- a note -->", d["docs"]["docs/reforge/features/orders/as-is.md"])
+        payload = re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S).group(1)
+        self.assertNotIn("<!--", payload)
+
     def test_render_does_not_trip_the_lint(self):
         self.render("01-map")
         res = subprocess.run([sys.executable, str(RENDER.parent / "lint.py"), str(self.p.root)],

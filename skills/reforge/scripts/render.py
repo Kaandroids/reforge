@@ -235,7 +235,9 @@ def render(target: Path, phase: str | None) -> Path:
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
         "docs": docs,
     }
-    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\!--")
+    # "<" only occurs inside JSON strings; as \u003c it can neither close the script
+    # element nor open a comment, and it stays valid JSON ("<\\!--" was not).
+    payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     title = f"{data['project']} review" if phase else f"{data['project']} docs"
     html = PAGE.replace("__TITLE__", title).replace("__DATA__", payload)
 
