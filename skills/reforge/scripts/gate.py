@@ -209,8 +209,24 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
                               "Report this as a Reforge bug.")
             # Approval marks this phase's ADRs accepted before APPROVAL.md exists.
             pending = f"phase '{m.group(1)}' has no approval"
+
+            def links_to_this_approval(f) -> bool:
+                # Documents of the approval (history entries, the handoff) may link
+                # APPROVAL.md before it exists; the file being written resolves them.
+                prefix = "link target does not exist: "
+                if f.rule != "links" or not f.message.startswith(prefix):
+                    return False
+                link = f.message[len(prefix):].strip().split("#")[0]
+                source = (target / f.path).parent
+                try:
+                    return (source / link).resolve() == path.resolve()
+                except OSError:
+                    return False
+
             errors = [f for f in report.findings
-                      if f.level == "error" and not (f.rule == "adr" and pending in f.message)]
+                      if f.level == "error"
+                      and not (f.rule == "adr" and pending in f.message)
+                      and not links_to_this_approval(f)]
             if not errors and m.group(1) == "04-connect":
                 import doctor
                 failing = [(spec, r) for spec, req in doctor.rows_from(target)

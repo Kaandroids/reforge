@@ -261,6 +261,16 @@ class Approval(GateTest):
         res = self.write("phases/02-architecture/APPROVAL.md", self.approval())
         self.assertNotIn("already used", res[1])
 
+    def test_documents_may_link_the_approval_being_written(self):
+        """From a trial run: history entries linked APPROVAL.md before it existed,
+        and the lint's broken-link errors blocked the approval itself."""
+        entry = (self.p.docs / "history" / "0001-setup.md").read_text()
+        (self.p.docs / "history" / "0001-setup.md").write_text(
+            entry.rstrip() + "\n\nSee [the approval](../phases/01-map/APPROVAL.md).\n")
+        commit = self.p.commit("clean")
+        say("/reforge:approve")
+        self.assertAllowed(self.write("phases/01-map/APPROVAL.md", self.approval(commit)))
+
     def test_subagent_cannot_approve(self):
         commit = self.p.commit("clean")
         say("/reforge:approve")
