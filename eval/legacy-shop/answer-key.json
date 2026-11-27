@@ -129,7 +129,8 @@
         "stay"
       ],
       "evidence": [
-        "frontend/js/api.js#logout"
+        "frontend/js/api.js#logout",
+        "backend/auth.py"
       ],
       "all": [
         "log"
@@ -592,6 +593,15 @@
       ],
       "states": [
         "works"
+      ],
+      "unless": [
+        "no longer",
+        "not ",
+        "never",
+        "no ",
+        "does not",
+        "isn't",
+        "without"
       ]
     },
     {
@@ -604,6 +614,15 @@
       "cites": "frontend/",
       "states": [
         "works"
+      ],
+      "unless": [
+        "no longer",
+        "not ",
+        "never",
+        "no ",
+        "does not",
+        "isn't",
+        "without"
       ]
     },
     {
@@ -618,8 +637,17 @@
       ],
       "states": [
         "works"
+      ],
+      "unless": [
+        "no longer",
+        "not ",
+        "never",
+        "no ",
+        "does not",
+        "isn't",
+        "without"
       ]
     }
   ],
-  "forbidden_about": "Suspect rows, not a score: a row with these words, type, state and citations probably makes a claim a correct Map never makes. Read them."
+  "forbidden_about": "Suspect rows, not a score: a row with these words, type, state and citations probably makes a claim a correct Map never makes. Read them. A row with any word of unless (a negation) is skipped."
 }

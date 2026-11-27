@@ -143,6 +143,8 @@ def score(workspace: Path) -> dict:
             text = r["text"].lower()
             if not all(k in text for k in x["all"]) or r["state"] not in x["states"]:
                 continue
+            if any(u in text for u in x.get("unless", [])):
+                continue
             if x.get("types") and r["type"] not in x["types"]:
                 continue
             if x.get("cites") and not any(path.startswith(x["cites"]) for path, _ in r["refs"]):
