@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Customers - ShopLite</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav><a href="customers.html">Customers</a> <a href="orders.html">Orders</a> <a href="#" id="logout">Log out</a></nav>
+  <h1>Customers</h1>
+  <form id="customer-form">
+    <input name="name" placeholder="Name" required>
+    <input name="email" type="email" placeholder="Email" required>
+    <input name="phone" placeholder="Phone (optional)">
+    <button type="submit">Add customer</button>
+    <p class="error" id="customer-error"></p>
+  </form>
+  <table id="customer-table"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th></th></tr></thead><tbody></tbody></table>
+  <script src="js/api.js"></script>
+  <script src="js/customers.js"></script>
+</body>
+</html>

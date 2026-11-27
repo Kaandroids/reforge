@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Orders - ShopLite</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav><a href="customers.html">Customers</a> <a href="orders.html">Orders</a> <a href="#" id="logout">Log out</a></nav>
+  <h1>Orders</h1>
+  <form id="order-form">
+    <select name="customer_id" id="customer-select" required></select>
+    <div id="items">
+      <div class="item">
+        <input name="product" placeholder="Product" required>
+        <input name="quantity" type="number" min="1" value="1" required>
+        <input name="unit_price" type="number" min="0" step="0.01" placeholder="Unit price" required>
+      </div>
+    </div>
+    <button type="button" id="add-item">Add item</button>
+    <p>Orders of 100 EUR or more get 10 % off.</p>
+    <button type="submit">Create order</button>
+  </form>
+  <table id="order-table"><thead><tr><th>Date</th><th>Customer</th><th>Total</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+  <script src="js/api.js"></script>
+  <script src="js/orders.js"></script>
+</body>
+</html>

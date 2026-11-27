@@ -1,0 +1,25 @@
+{
+  "author": "ShopLite Dev <dev@shoplite.example>",
+  "backend": [
+    {"date": "2019-03-04T10:00:00", "message": "Initial ShopLite API: staff accounts and customers",
+     "files": ["README.md", "requirements.txt", "config.py", "schema.sql", "db.py", "auth.py", "customers.py", "app.py"]},
+    {"date": "2019-04-15T14:30:00", "message": "Orders with items; 10 % discount for orders of 100 EUR or more",
+     "files": ["orders.py", "tests/test_orders.py"]},
+    {"date": "2019-06-02T09:10:00", "message": "CSV export of all orders for the accountant",
+     "files": ["legacy_export.py"]},
+    {"date": "2020-01-20T16:45:00", "message": "Refresh tokens so staff stay logged in all day (backend part, web client to follow)",
+     "files": []},
+    {"date": "2020-09-08T11:00:00", "message": "Drop the CSV export from the app: the accountant uses the monthly report now",
+     "files": []},
+    {"date": "2021-02-11T13:20:00", "message": "Monthly sales report, behind a flag while two shops test it",
+     "files": ["reports.py"]}
+  ],
+  "frontend": [
+    {"date": "2019-03-06T10:00:00", "message": "Login, registration and customer pages",
+     "files": ["README.md", "index.html", "customers.html", "css/style.css", "js/api.js", "js/auth.js", "js/customers.js"]},
+    {"date": "2019-04-17T15:00:00", "message": "Orders page: create, cancel, ship",
+     "files": ["orders.html", "js/orders.js"]},
+    {"date": "2019-11-25T09:30:00", "message": "Invoice link on shipped orders (PDF endpoint in the API is next)",
+     "files": []}
+  ]
+}
