@@ -107,7 +107,9 @@ Run the agents a step depends on in the foreground, or wait for their
 results, before ending your turn. When you must end a turn while agents
 still run in the background (to ask the user something), say so and keep
 their items `running`: if the session ends, those agents end with it, and
-resuming runs them again.
+resuming runs them again. In a non-interactive session (`claude -p`, a
+script, CI) every turn ends the process, so there run every agent in the
+foreground and never end a turn while one runs.
 
 ### Resuming
 

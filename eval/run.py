@@ -58,7 +58,9 @@ TURNS = {
         "and take your recommendation on everything else. Continue to the review page."
     ),
 }
-NUDGE = "Continue, taking your recommendation on any open question, until the review page is written."
+NUDGE = ("Continue, taking your recommendation on any open question, until the review page is written. "
+         "This session is non-interactive: agents left running when your last turn ended have stopped, "
+         "so run every work item still marked running again, in the foreground, and wait for it.")
 LIMIT = ("hit your", "usage limit", "rate limit")
 
 
@@ -120,7 +122,7 @@ def main(argv: list[str]) -> int:
     stopped = None
     for phase in PHASES[:PHASES.index(until) + 1]:
         turn(workspace, session, False, TURNS[phase], budget - spent(), add, log)
-        for _ in range(3):
+        for _ in range(5):
             if review_ready(workspace, phase) or spent() >= budget or limited():
                 break
             turn(workspace, session, False, NUDGE, budget - spent(), add, log)
