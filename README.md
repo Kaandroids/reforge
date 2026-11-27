@@ -10,7 +10,9 @@ files, never through conversation history. Hooks enforce the order: a phase
 cannot start until the previous one is approved.
 
 > Status: every phase is written, and the lint, gate and scripts are covered by
-> tests. The phase instructions have not yet run end to end on a real project.
+> tests. Setup, Map, Architecture and Plan have run on real systems and are
+> measured by the eval (`eval/`); Connect, Platform, Build and Review have not
+> yet run end to end.
 
 ## Quick start
 
@@ -43,7 +45,11 @@ cannot start until the previous one is approved.
    - **New project:** where the new system is built. Recommended: a new
      repository next to the workspace, standalone from the start.
    - **Branches** in the repositories Reforge commits to.
-   - **Language, names and the model of each subagent.**
+   - **Language, names and the model of each subagent.** The agents that
+     check (verifiers and reviewers) stay on a strong model: they catch the
+     errors every later phase would build on.
+   - **How many subagents run at once**, or no limit. A limit spreads the
+     same work over time, so a plan with a usage limit lasts.
 
 The answers are saved in `.reforge.yml` in the workspace. From then on, run
 `/reforge:start` again from the workspace, a source or the new project, and it
@@ -102,9 +108,13 @@ with an HTML page that renders the documents and diagrams.
 
 ## What Reforge never does without you
 
-- **Approve a phase.** Only your own `/reforge:approve` does; a hook refuses
-  approvals the agent writes by itself or a subagent writes, and approvals
-  while the documentation checks fail.
+- **Approve a phase.** Only your own `/reforge:approve` does, for one phase,
+  in the session you typed it in; a hook refuses approvals the agent writes by
+  itself or a subagent writes, and approvals while the documentation checks
+  fail.
+- **Change Reforge itself.** A session working in a workspace cannot edit
+  Reforge's gate, lint, scripts or instructions; when Reforge seems wrong, the
+  agent tells you instead.
 - **Change the old system.** Sources are read-only; a hook blocks writes.
 - **Handle credentials.** Logins are yours; Reforge gives you the command.
 - **Write documents behind the gate's back.** Shell commands that write to
@@ -196,6 +206,16 @@ plugin Claude Code loaded at startup, so a change is tried only in a session
 started with `--plugin-dir` (or after the release is installed); a session
 running the marketplace copy still runs the old gate and agents.
 
+For a repeatable measurement, run the eval instead (see `eval/README.md`):
+it builds ShopLite, a small legacy system with planted traps, runs Reforge on
+it headless and scores Map, Architecture and Plan against an answer key.
+
+```sh
+python3 eval/run.py /tmp/eval-1 --until plan     # about 25 USD on 0.5.4
+```
+
+By hand, on a system of your own:
+
 1. Start `claude --plugin-dir /path/to/reforge` in an empty folder next to
    a small system, and run `/reforge:start`.
 2. Answer the setup questions as a user would; keep the checking agents on
@@ -239,4 +259,5 @@ skills/reforge/
     render.py               renders the documents to an HTML page
 agents/                     the subagents, available as reforge:<name>
 tests/                      tests for the scripts, with fixture projects
+eval/                       ShopLite, its answer key, and the scripts that run and score Reforge on it
 ```
