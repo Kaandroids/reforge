@@ -59,6 +59,7 @@ TURNS = {
     ),
 }
 NUDGE = "Continue, taking your recommendation on any open question, until the review page is written."
+LIMIT = ("hit your", "usage limit", "rate limit")
 
 
 def review_ready(workspace: Path, phase: str) -> bool:
@@ -112,20 +113,30 @@ def main(argv: list[str]) -> int:
     turn(workspace, session, True, "/reforge:start", budget, add, log)
     turn(workspace, session, False, SETUP.format(backend=repos["backend"], frontend=repos["frontend"],
                                                  next=new), budget - spent(), add, log)
+    def limited() -> bool:
+        return any(w in log[-1]["result"].lower() for w in LIMIT)
+
+    reached = []
+    stopped = None
     for phase in PHASES[:PHASES.index(until) + 1]:
         turn(workspace, session, False, TURNS[phase], budget - spent(), add, log)
         for _ in range(3):
-            if review_ready(workspace, phase) or spent() >= budget:
+            if review_ready(workspace, phase) or spent() >= budget or limited():
                 break
             turn(workspace, session, False, NUDGE, budget - spent(), add, log)
         if not review_ready(workspace, phase):
-            print(f"stopped: {phase} did not reach its review page", file=sys.stderr)
+            stopped = f"{phase} did not reach its review page" + (" (usage limit)" if limited() else "")
+            print(f"stopped: {stopped}", file=sys.stderr)
             break
+        reached.append(phase)
 
-    result = {"until": until, "session": session, "cost_usd": spent(), "turns": log}
+    result = {"until": until, "session": session, "cost_usd": spent(), "reached": reached,
+              "complete": stopped is None, "stopped": stopped, "turns": log}
     if (workspace / "docs/reforge/features").is_dir():
         result["score"] = score.score(workspace)
         s = result["score"]
+        if "map" not in reached:
+            print("INCOMPLETE: Map did not reach its review page; the score is of unverified drafts")
         print(f"score: found {s['found']}/{s['behaviours']}, right state {s['right_state']}, "
               f"traps {s['traps_caught']}/{s['traps']}, suspect claims {len(s['suspect_claims'])}")
     lint = subprocess.run([sys.executable, str(REPO / "skills/reforge/scripts/lint.py"), str(workspace)],
