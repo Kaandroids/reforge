@@ -1,5 +1,5 @@
 {
-  "about": "What a correct Map of ShopLite contains. Evidence is <source>/<file> or <source>/<file>#<symbol> (a Python def, a JS function or a module-level name); a document row matches a behaviour when it cites one of those places (within the symbol's lines, give or take 3) and, when keywords are given, mentions one of them (and every word in all, when given). states lists every state that counts as right.",
+  "about": "What a correct Map of ShopLite contains. Evidence is <source>/<file> or <source>/<file>#<symbol> (a Python def, a JS function or a module-level name); a document row matches a behaviour when it cites one of those places (within the symbol's lines, give or take 3) and, when keywords are given, mentions one of them (and every word in all, when given). states lists every state that counts as right. decide (for score_design.py): adopt = Architecture must decide to fix it; decided = any recorded decision; absent = the behaviour works and a to-be.md keeps it.",
   "features": [
     "accounts",
     "customers",
@@ -29,7 +29,8 @@
       ],
       "all": [
         "password"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K2",
@@ -85,7 +86,8 @@
       ],
       "evidence": [
         "backend/auth.py#login"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K5",
@@ -110,7 +112,8 @@
       ],
       "all": [
         "refresh"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K6",
@@ -134,7 +137,8 @@
       ],
       "all": [
         "log"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K7",
@@ -151,7 +155,8 @@
       ],
       "evidence": [
         "backend/config.py#SECRET_KEY"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K8",
@@ -222,7 +227,8 @@
       ],
       "all": [
         "delete"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K12",
@@ -247,7 +253,8 @@
       ],
       "all": [
         "order"
-      ]
+      ],
+      "decide": "decided"
     },
     {
       "id": "K13",
@@ -269,7 +276,8 @@
         "frontend/js/customers.js#loadCustomers",
         "frontend/js/orders.js#loadOrders",
         "frontend/js/orders.js#loadCustomerOptions"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K14",
@@ -305,7 +313,8 @@
       ],
       "all": [
         "100"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K16",
@@ -323,7 +332,8 @@
       "evidence": [
         "backend/orders.py#create_order",
         "frontend/orders.html"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K17",
@@ -345,7 +355,8 @@
       ],
       "all": [
         "customer"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K18",
@@ -389,7 +400,8 @@
       "evidence": [
         "backend/orders.py#STATUSES",
         "backend/README.md"
-      ]
+      ],
+      "decide": "decided"
     },
     {
       "id": "K21",
@@ -406,7 +418,8 @@
       "evidence": [
         "frontend/js/orders.js#loadOrders",
         "backend/README.md"
-      ]
+      ],
+      "decide": "decided"
     },
     {
       "id": "K22",
@@ -424,7 +437,8 @@
       ],
       "evidence": [
         "frontend/js/orders.js"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K23",
@@ -499,7 +513,8 @@
         "frontend/js/orders.js#loadOrders",
         "backend/orders.py#cancel_order",
         "frontend/orders.html"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K27",
@@ -516,7 +531,8 @@
       ],
       "evidence": [
         "backend/auth.py#login"
-      ]
+      ],
+      "decide": "decided"
     },
     {
       "id": "K28",
@@ -537,7 +553,8 @@
       "evidence": [
         "backend/orders.py#cancel_order",
         "backend/orders.py#ship_order"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K29",
@@ -557,7 +574,8 @@
       "evidence": [
         "frontend/js/customers.js",
         "backend/customers.py#create_customer"
-      ]
+      ],
+      "decide": "adopt"
     },
     {
       "id": "K30",
@@ -577,7 +595,8 @@
       "evidence": [
         "backend/reports.py#monthly_sales",
         "backend/orders.py#create_order"
-      ]
+      ],
+      "decide": "decided"
     }
   ],
   "forbidden": [

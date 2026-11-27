@@ -37,7 +37,16 @@ Map never makes.
 python3 eval/make_legacy.py /tmp/shoplite         # only the legacy system, with its history
 python3 eval/run.py /tmp/eval-1 --until map        # a headless run, then the score
 python3 eval/score.py /tmp/eval-1/workspace        # score an existing workspace again
+python3 eval/score_design.py /tmp/eval-1/workspace # Architecture and Plan: fixes, decisions, parity
+python3 eval/mutate.py /tmp/eval-1 /tmp/mut-1      # plant errors: does the verifier catch them, and
+                                                   # does the mapper reject false findings?
 ```
+
+`score_design.py` checks what a design must contain whatever the stack: every
+defect and risk decided as a fix, the judgement calls decided one way or the
+other, working behaviour kept as parity. `mutate.py` copies a finished run,
+plants five errors in the orders map and runs the verifier on it; then it
+hands the mapper those five as findings together with four false ones.
 
 `run.py` plays the user: it answers setup, takes the agent's
 recommendations and sends `/reforge:approve` for every phase before

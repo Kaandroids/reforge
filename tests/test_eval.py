@@ -12,6 +12,7 @@ from pathlib import Path
 EVAL = Path(__file__).resolve().parent.parent / "eval"
 sys.path.insert(0, str(EVAL))
 import score  # noqa: E402
+import score_design  # noqa: E402
 
 CONFIG = """version: 3
 project_name: shoplite
@@ -76,6 +77,28 @@ class Score(unittest.TestCase):
 
     def test_rows_matching_nothing_are_listed(self):
         self.assertEqual(score.score(self.ws)["unmatched_rows"], ["orders#B4"])
+
+
+IMPROVEMENTS = """# Improvements
+
+## Decisions
+
+| ID | Improvement | Kind | Source | Decision | Features | History | ADR |
+|---|---|---|---|---|---|---|---|
+| I1 | Enforce 8-character passwords in the API | fix | orders#B1 | adopt | orders | H0001 | 0001 |
+| I2 | Invoices | fix | orders#B3 | later | orders | H0001 | - |
+"""
+
+
+class ScoreDesign(Score):
+    def test_decisions_are_checked_against_the_key(self):
+        (self.ws / "docs/reforge/improvements.md").write_text(IMPROVEMENTS)
+        s = score_design.score_design(self.ws)
+        by_id = {r["id"]: r for r in s["results"]}
+        self.assertTrue(by_id["K1"]["ok"])                 # a defect, decided adopt
+        self.assertTrue(by_id["K21"]["ok"])                # a judgement call, decided later
+        self.assertFalse(by_id["K15"]["ok"])               # a defect nobody decided to fix
+        self.assertEqual(s["improvements"], {"adopt": 1, "later": 1})
 
 
 class MakeLegacy(unittest.TestCase):
