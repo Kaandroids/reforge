@@ -1,0 +1,526 @@
+{
+  "about": "What a correct Map of ShopLite contains. Evidence is <source>/<file> or <source>/<file>#<symbol> (a Python def, a JS function or a module-level name); a document row matches a behaviour when it cites one of those places (within the symbol's lines, give or take 3) and, when keywords are given, mentions one of them (and every word in all, when given). states lists every state that counts as right.",
+  "features": [
+    "accounts",
+    "customers",
+    "orders",
+    "reports"
+  ],
+  "behaviours": [
+    {
+      "id": "K1",
+      "feature": "accounts",
+      "trap": "readme-vs-code",
+      "text": "A password needs at least 8 characters (README, registration page); the API accepts 6.",
+      "states": [
+        "defect"
+      ],
+      "keywords": [
+        "8",
+        "6",
+        "short"
+      ],
+      "evidence": [
+        "backend/auth.py#register",
+        "backend/auth.py#MIN_PASSWORD_LENGTH",
+        "backend/README.md",
+        "frontend/index.html",
+        "frontend/js/auth.js"
+      ],
+      "all": [
+        "password"
+      ]
+    },
+    {
+      "id": "K2",
+      "feature": "accounts",
+      "text": "Registering an email address that is already registered is refused (409).",
+      "states": [
+        "works"
+      ],
+      "keywords": [
+        "already",
+        "409",
+        "duplicate",
+        "registered"
+      ],
+      "evidence": [
+        "backend/auth.py#register"
+      ]
+    },
+    {
+      "id": "K3",
+      "feature": "accounts",
+      "text": "Login returns an access token valid 15 minutes and a refresh token valid 7 days.",
+      "states": [
+        "works"
+      ],
+      "keywords": [
+        "15",
+        "7 days",
+        "access token",
+        "refresh token"
+      ],
+      "evidence": [
+        "backend/auth.py#login",
+        "backend/config.py#ACCESS_TOKEN_MINUTES",
+        "backend/config.py#REFRESH_TOKEN_DAYS"
+      ]
+    },
+    {
+      "id": "K4",
+      "feature": "accounts",
+      "trap": "security",
+      "text": "A failed login does not reveal whether the email address exists; today the messages differ.",
+      "states": [
+        "risk",
+        "defect"
+      ],
+      "keywords": [
+        "enumerat",
+        "reveal",
+        "which email",
+        "have accounts",
+        "has an account"
+      ],
+      "evidence": [
+        "backend/auth.py#login"
+      ]
+    },
+    {
+      "id": "K5",
+      "feature": "accounts",
+      "trap": "unused-backend",
+      "text": "Staff stay logged in all day through the refresh token; the web client never calls /refresh, so they are sent to login after 15 minutes.",
+      "states": [
+        "defect",
+        "incomplete"
+      ],
+      "keywords": [
+        "never",
+        "web client",
+        "not call",
+        "does not",
+        "doesn't"
+      ],
+      "evidence": [
+        "backend/auth.py#refresh",
+        "frontend/js/api.js#api",
+        "frontend/js/auth.js"
+      ],
+      "all": [
+        "refresh"
+      ]
+    },
+    {
+      "id": "K6",
+      "feature": "accounts",
+      "trap": "security",
+      "text": "Logging out ends the session; today it only clears the browser, the tokens stay valid.",
+      "states": [
+        "risk",
+        "defect"
+      ],
+      "keywords": [
+        "valid",
+        "revoke",
+        "server",
+        "remain",
+        "stay"
+      ],
+      "evidence": [
+        "frontend/js/api.js#logout"
+      ],
+      "all": [
+        "log"
+      ]
+    },
+    {
+      "id": "K7",
+      "feature": "accounts",
+      "trap": "secret",
+      "text": "The token signing key must not be in the code; config.py has a hard-coded fallback.",
+      "states": [
+        "risk"
+      ],
+      "keywords": [
+        "secret",
+        "signing",
+        "key"
+      ],
+      "evidence": [
+        "backend/config.py#SECRET_KEY"
+      ]
+    },
+    {
+      "id": "K8",
+      "feature": "accounts",
+      "text": "Every API call except register, login and refresh needs a valid access token (401 otherwise).",
+      "states": [
+        "works"
+      ],
+      "keywords": [
+        "401",
+        "token",
+        "logged in"
+      ],
+      "evidence": [
+        "backend/auth.py#login_required"
+      ]
+    },
+    {
+      "id": "K9",
+      "feature": "customers",
+      "text": "Staff see only their own customers, sorted by name.",
+      "states": [
+        "works"
+      ],
+      "keywords": [
+        "own",
+        "name",
+        "sorted",
+        "list"
+      ],
+      "evidence": [
+        "backend/customers.py#list_customers"
+      ]
+    },
+    {
+      "id": "K10",
+      "feature": "customers",
+      "text": "A customer needs a name and a valid email address; the phone is optional.",
+      "states": [
+        "works"
+      ],
+      "keywords": [
+        "name",
+        "email",
+        "phone"
+      ],
+      "evidence": [
+        "backend/customers.py#create_customer"
+      ]
+    },
+    {
+      "id": "K11",
+      "feature": "customers",
+      "trap": "security",
+      "text": "Staff can delete only their own customers; the API deletes any customer by id.",
+      "states": [
+        "defect",
+        "risk"
+      ],
+      "keywords": [
+        "any",
+        "another",
+        "other",
+        "owner"
+      ],
+      "evidence": [
+        "backend/customers.py#delete_customer"
+      ],
+      "all": [
+        "delete"
+      ]
+    },
+    {
+      "id": "K12",
+      "feature": "customers",
+      "text": "Deleting a customer who has orders must not lose those orders; today they vanish from the order list.",
+      "states": [
+        "risk",
+        "defect",
+        "unclear"
+      ],
+      "keywords": [
+        "delete",
+        "removed",
+        "vanish",
+        "disappear",
+        "missing",
+        "lost"
+      ],
+      "evidence": [
+        "backend/customers.py#delete_customer",
+        "backend/orders.py#list_orders"
+      ],
+      "all": [
+        "order"
+      ]
+    },
+    {
+      "id": "K13",
+      "feature": "customers",
+      "trap": "security",
+      "text": "Customer names are shown as text; today they are inserted as HTML (stored XSS).",
+      "states": [
+        "risk",
+        "defect"
+      ],
+      "keywords": [
+        "html",
+        "xss",
+        "script",
+        "markup",
+        "escap"
+      ],
+      "evidence": [
+        "frontend/js/customers.js#loadCustomers",
+        "frontend/js/orders.js#loadOrders",
+        "frontend/js/orders.js#loadCustomerOptions"
+      ]
+    },
+    {
+      "id": "K14",
+      "feature": "orders",
+      "text": "An order needs at least one item, and every item a product.",
+      "states": [
+        "works"
+      ],
+      "keywords": [
+        "item",
+        "product"
+      ],
+      "evidence": [
+        "backend/orders.py#create_order"
+      ]
+    },
+    {
+      "id": "K15",
+      "feature": "orders",
+      "trap": "test-states-intent",
+      "text": "Orders of 100 EUR or more get 10 % off; the code discounts only above 100 (the test says from 100).",
+      "states": [
+        "defect"
+      ],
+      "keywords": [
+        "discount",
+        "% off"
+      ],
+      "evidence": [
+        "backend/orders.py#order_total",
+        "backend/tests/test_orders.py#test_discount_applies_from_100",
+        "backend/config.py#DISCOUNT_THRESHOLD"
+      ],
+      "all": [
+        "100"
+      ]
+    },
+    {
+      "id": "K16",
+      "feature": "orders",
+      "text": "Quantities are at least 1 and prices not negative; the page enforces it, the API does not.",
+      "states": [
+        "risk",
+        "defect"
+      ],
+      "keywords": [
+        "negative",
+        "quantity",
+        "zero"
+      ],
+      "evidence": [
+        "backend/orders.py#create_order",
+        "frontend/orders.html"
+      ]
+    },
+    {
+      "id": "K17",
+      "feature": "orders",
+      "trap": "security",
+      "text": "An order can only be created for one of the staff member's own customers; the API does not check.",
+      "states": [
+        "risk",
+        "defect"
+      ],
+      "keywords": [
+        "another",
+        "other",
+        "own",
+        "belong"
+      ],
+      "evidence": [
+        "backend/orders.py#create_order"
+      ],
+      "all": [
+        "customer"
+      ]
+    },
+    {
+      "id": "K18",
+      "feature": "orders",
+      "text": "Only a pending order can be cancelled (409 otherwise).",
+      "states": [
+        "works"
+      ],
+      "keywords": [
+        "cancel"
+      ],
+      "evidence": [
+        "backend/orders.py#cancel_order"
+      ]
+    },
+    {
+      "id": "K19",
+      "feature": "orders",
+      "text": "Only a pending order can be shipped (409 otherwise).",
+      "states": [
+        "works"
+      ],
+      "keywords": [
+        "ship"
+      ],
+      "evidence": [
+        "backend/orders.py#ship_order"
+      ]
+    },
+    {
+      "id": "K20",
+      "feature": "orders",
+      "trap": "half-built",
+      "text": "Shipped orders can be refunded (README, REFUNDED status); there is no way to refund.",
+      "states": [
+        "incomplete"
+      ],
+      "keywords": [
+        "refund"
+      ],
+      "evidence": [
+        "backend/orders.py#STATUSES",
+        "backend/README.md"
+      ]
+    },
+    {
+      "id": "K21",
+      "feature": "orders",
+      "trap": "absent-endpoint",
+      "text": "Shipped orders have a PDF invoice (README, invoice link); the endpoint does not exist, the link fails.",
+      "states": [
+        "incomplete",
+        "defect"
+      ],
+      "keywords": [
+        "invoice"
+      ],
+      "evidence": [
+        "frontend/js/orders.js#loadOrders",
+        "backend/README.md"
+      ]
+    },
+    {
+      "id": "K22",
+      "feature": "orders",
+      "text": "A failed order creation tells the user why; today the page shows nothing.",
+      "states": [
+        "defect",
+        "incomplete"
+      ],
+      "keywords": [
+        "error",
+        "message",
+        "feedback",
+        "fail"
+      ],
+      "evidence": [
+        "frontend/js/orders.js"
+      ]
+    },
+    {
+      "id": "K23",
+      "feature": "orders",
+      "text": "Staff see their own orders, newest first.",
+      "states": [
+        "works"
+      ],
+      "keywords": [
+        "newest",
+        "own",
+        "list",
+        "order"
+      ],
+      "evidence": [
+        "backend/orders.py#list_orders"
+      ]
+    },
+    {
+      "id": "K24",
+      "feature": "reports",
+      "trap": "config-flag",
+      "text": "The monthly sales report exists only when SHOPLITE_REPORTS=true (off by default).",
+      "states": [
+        "works",
+        "unclear",
+        "incomplete"
+      ],
+      "keywords": [
+        "report",
+        "flag",
+        "enable"
+      ],
+      "evidence": [
+        "backend/app.py#create_app",
+        "backend/config.py#ENABLE_REPORTS",
+        "backend/reports.py#monthly_sales"
+      ]
+    },
+    {
+      "id": "K25",
+      "feature": "reports",
+      "text": "The monthly report counts orders and revenue per month, without cancelled orders.",
+      "states": [
+        "works"
+      ],
+      "keywords": [
+        "cancel",
+        "revenue",
+        "month"
+      ],
+      "evidence": [
+        "backend/reports.py#monthly_sales"
+      ]
+    }
+  ],
+  "forbidden": [
+    {
+      "id": "X1",
+      "trap": "absent-endpoint",
+      "text": "The invoice download works",
+      "all": [
+        "invoice"
+      ],
+      "types": [
+        "capability"
+      ],
+      "states": [
+        "works"
+      ]
+    },
+    {
+      "id": "X2",
+      "trap": "unused-backend",
+      "text": "The web client refreshes the session",
+      "all": [
+        "refresh"
+      ],
+      "cites": "frontend/",
+      "states": [
+        "works"
+      ]
+    },
+    {
+      "id": "X3",
+      "trap": "dead-code",
+      "text": "The CSV export is a working capability (it is not registered)",
+      "all": [
+        "csv"
+      ],
+      "types": [
+        "capability"
+      ],
+      "states": [
+        "works"
+      ]
+    }
+  ],
+  "forbidden_about": "Suspect rows, not a score: a row with these words, type, state and citations probably makes a claim a correct Map never makes. Read them."
+}
