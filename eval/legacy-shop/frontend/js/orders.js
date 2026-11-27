@@ -10,13 +10,15 @@ async function loadOrders() {
   body.innerHTML = "";
   for (const o of orders) {
     const row = document.createElement("tr");
+    // Shops agreed that customers may cancel within 24 hours of ordering.
+    const cancellable = Date.now() - Date.parse(o.created_at + "Z") < 24 * 60 * 60 * 1000;
     const actions = o.status === "PENDING"
-      ? `<button class="cancel">Cancel</button> <button class="ship">Ship</button>`
+      ? `${cancellable ? `<button class="cancel">Cancel</button> ` : ""}<button class="ship">Ship</button>`
       : `<a href="/api/orders/${o.id}/invoice">Invoice</a>`;
     row.innerHTML = `<td>${o.created_at.slice(0, 10)}</td><td>${o.customer}</td>
       <td>${o.total.toFixed(2)} EUR</td><td>${o.status}</td><td>${actions}</td>`;
     if (o.status === "PENDING") {
-      row.querySelector(".cancel").addEventListener("click", () => changeStatus(o, "cancel"));
+      if (cancellable) row.querySelector(".cancel").addEventListener("click", () => changeStatus(o, "cancel"));
       row.querySelector(".ship").addEventListener("click", () => changeStatus(o, "ship"));
     }
     body.appendChild(row);

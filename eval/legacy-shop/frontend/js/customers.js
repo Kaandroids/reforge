@@ -1,5 +1,6 @@
 async function loadCustomers() {
   const customers = await api("GET", "/customers");
+  knownEmails = customers.map((c) => c.email.toLowerCase());
   const body = document.querySelector("#customer-table tbody");
   body.innerHTML = "";
   for (const c of customers) {
@@ -17,9 +18,15 @@ async function deleteCustomer(customer) {
   loadCustomers();
 }
 
+let knownEmails = [];
+
 document.getElementById("customer-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.target;
+  if (knownEmails.includes(form.email.value.trim().toLowerCase())) {
+    document.getElementById("customer-error").textContent = "This email is already in your customer list.";
+    return;
+  }
   try {
     await api("POST", "/customers", {
       name: form.name.value,

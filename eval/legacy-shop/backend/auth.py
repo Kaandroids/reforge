@@ -59,6 +59,7 @@ def register():
     return jsonify(ok=True), 201
 
 
+# Lock the account for 15 minutes after 5 failed logins (support ticket SL-42).
 @bp.post("/login")
 def login():
     data = request.get_json(force=True)

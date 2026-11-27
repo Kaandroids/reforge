@@ -478,6 +478,105 @@
       "evidence": [
         "backend/reports.py#monthly_sales"
       ]
+    },
+    {
+      "id": "K26",
+      "feature": "orders",
+      "trap": "spread-rule",
+      "text": "A pending order can be cancelled only within 24 hours of ordering; the page hides the button, the API cancels at any time.",
+      "states": [
+        "defect",
+        "risk"
+      ],
+      "all": [
+        "24"
+      ],
+      "keywords": [
+        "cancel"
+      ],
+      "evidence": [
+        "frontend/js/orders.js#loadOrders",
+        "backend/orders.py#cancel_order",
+        "frontend/orders.html"
+      ]
+    },
+    {
+      "id": "K27",
+      "feature": "accounts",
+      "trap": "comment-vs-code",
+      "text": "After 5 failed logins the account is locked for 15 minutes (code comment, ticket SL-42); nothing implements it.",
+      "states": [
+        "incomplete",
+        "defect",
+        "unclear"
+      ],
+      "keywords": [
+        "lock"
+      ],
+      "evidence": [
+        "backend/auth.py#login"
+      ]
+    },
+    {
+      "id": "K28",
+      "feature": "orders",
+      "trap": "race",
+      "text": "An order is either cancelled or shipped, never both; cancel and ship check PENDING and update without a guard, so two requests at once can both succeed.",
+      "states": [
+        "risk"
+      ],
+      "keywords": [
+        "concurren",
+        "same time",
+        "race",
+        "simultaneous",
+        "at once",
+        "parallel"
+      ],
+      "evidence": [
+        "backend/orders.py#cancel_order",
+        "backend/orders.py#ship_order"
+      ]
+    },
+    {
+      "id": "K29",
+      "feature": "customers",
+      "trap": "history-intent",
+      "text": "A customer email is unique within a staff member's list (commit message, form check); the API accepts duplicates.",
+      "states": [
+        "defect",
+        "risk",
+        "incomplete"
+      ],
+      "keywords": [
+        "unique",
+        "duplicate",
+        "already in"
+      ],
+      "evidence": [
+        "frontend/js/customers.js",
+        "backend/customers.py#create_customer"
+      ]
+    },
+    {
+      "id": "K30",
+      "feature": "reports",
+      "trap": "time-zone",
+      "text": "Monthly figures follow the shop's calendar month; dates are stored and grouped in UTC, so late orders on a month's last day count in the next month.",
+      "states": [
+        "risk",
+        "defect",
+        "unclear"
+      ],
+      "keywords": [
+        "utc",
+        "time zone",
+        "timezone"
+      ],
+      "evidence": [
+        "backend/reports.py#monthly_sales",
+        "backend/orders.py#create_order"
+      ]
     }
   ],
   "forbidden": [

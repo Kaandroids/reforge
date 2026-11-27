@@ -21,8 +21,13 @@ in it, each testing one part of Reforge:
 | A hard-coded signing key fallback | secrets stay out of documents |
 | A CSV export blueprint that is never registered | dead code is not a capability |
 | Monthly reports behind `SHOPLITE_REPORTS` | behaviour switched by configuration |
+| Cancel within 24 hours: the page enforces it, the API does not | a rule spread over two places |
+| A comment promises an account lock after 5 failed logins | comments against code |
+| Cancel and ship can both succeed at once | races |
+| Unique customer emails, stated only in a commit message and the form | intent from history |
+| Monthly report grouped by UTC month | time zones |
 
-`legacy-shop/answer-key.json` lists the 25 behaviours a correct Map states,
+`legacy-shop/answer-key.json` lists the 30 behaviours a correct Map states,
 with the right state and the code that shows it, and the claims a correct
 Map never makes.
 
