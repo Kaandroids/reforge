@@ -1,18 +1,140 @@
 # Reforge
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
+![Python standard library](https://img.shields.io/badge/python-standard%20library%20only-3776ab)
+![Tests](https://img.shields.io/badge/tests-200-brightgreen)
+
 A Claude Code plugin that rewrites an existing system as a new, standalone
 project: on a new stack, improved where you choose, with every decision
 recorded and every phase approved by you.
 
+**Why.** Rewrites fail less on the new code than on the old system's
+behaviour nobody wrote down: the rule hidden in a validator, the half-built
+feature users rely on, the bug clients work around. Reforge first maps what
+the old system is *meant* to do, with evidence from its code, documentation
+and history, has independent agents check that map, and only then designs,
+plans and builds the new system against it. Every change of behaviour is a
+recorded decision; everything else must stay the same, and is tested.
+
+![The Map review page of a Reforge run](docs/images/review-map.png)
+
+*The review page of a Map: what the old system is meant to do, what does
+not work as intended, and the evidence for each claim, one click away.*
+
+> **Status:** every phase is written, and the lint, gate and scripts are
+> covered by 200 tests. Setup, Map, Architecture and Plan have run on real
+> systems and are measured by the eval (`eval/`); Connect, Platform, Build and
+> Review have not yet run end to end. See [Limitations](#limitations).
+
+## Contents
+
+- [How it works](#how-it-works)
+- [Results](#results)
+- [Example output](#example-output)
+- [Quick start](#quick-start)
+- [Phases](#phases)
+- [Principles](#principles)
+- [What Reforge never does without you](#what-reforge-never-does-without-you)
+- [Layout](#layout)
+- [Limitations](#limitations)
+- [Development](#development)
+- [Engineering notes](docs/engineering-notes.md)
+
+## How it works
+
 Reforge moves the work through fixed phases. Each phase produces written
 documentation, stops at your approval, and hands off to the next phase through
-files, never through conversation history. Hooks enforce the order: a phase
-cannot start until the previous one is approved.
+files, never through conversation history.
 
-> Status: every phase is written, and the lint, gate and scripts are covered by
-> tests. Setup, Map, Architecture and Plan have run on real systems and are
-> measured by the eval (`eval/`); Connect, Platform, Build and Review have not
-> yet run end to end.
+```mermaid
+flowchart LR
+  map([Map]) --> a1{{approve}} --> arch([Architecture]) --> a2{{approve}} --> plan([Plan])
+  plan --> a3{{approve}} --> conn([Connect]) --> a4{{approve}} --> plat([Platform])
+  plat --> a5{{approve}} --> build([Build]) --> a6{{approve}} --> review([Review])
+```
+
+Inside a phase, the main session coordinates and specialised subagents do
+the work: agents that **write** (mapper, designer, planner, implementer, on a
+cheaper model) and agents that **check** (map verifier, architecture
+reviewer, code, security and parity reviewers, on a strong model). A
+reviewer's finding is a claim too: it is settled against the code before
+anything changes, and recorded with the evidence read.
+
+```mermaid
+flowchart LR
+  user([You]) -->|answers, /reforge:approve| main[Main session]
+  main -->|spawns| writers[Writers: mapper, designer, planner, implementer]
+  main -->|spawns| checkers[Checkers: verifier, reviewers]
+  writers --> docs[(Workspace documents)]
+  checkers -->|findings| main
+  gate{{Gate hook}} -.->|guards every write| docs
+  lint{{Lint}} -.->|checks before review and approval| docs
+```
+
+Deterministic code holds the agents to the process:
+
+- **The gate** (`PreToolUse` hook) refuses a write that breaks the phase
+  order, changes an approved document, contains a secret, writes to the old
+  system or to Reforge itself, or records an approval you did not give. Your
+  `/reforge:approve` is recorded by a second hook and approves one phase, in
+  the session you typed it in.
+- **The lint** checks what can be checked: templates followed, every claim
+  citing a `<source>/<path>:<line>` that exists, every behaviour of the old
+  system either carried into the new design or dropped by decision, every
+  finding settled with evidence, approved documents unchanged since their
+  approval commit.
+- **The review page** renders a phase's documents and diagrams as one HTML
+  page, the only thing you must read to approve.
+
+## Results
+
+Measured with the eval in [`eval/`](eval/README.md): ShopLite, a small legacy
+system (Flask and plain JavaScript) with 17 planted traps, run headless on
+Reforge 0.5.4 and scored against an answer key.
+
+| What | Result |
+|---|---|
+| Map: behaviours found with the right state | **30 / 30** in two complete runs |
+| Map: planted traps caught | **17 / 17**: an endpoint the client never calls, an invoice the docs promise but nobody built, a discount boundary the code gets wrong against README and test, a race, intent stated only in a commit message, a time zone, three security risks |
+| Verifier: planted errors named | **5 / 5** |
+| Settling findings: true applied, false rejected | **5 / 5** and **4 / 4**, each with the line that shows why |
+| Architecture: defects and risks decided as fixes | **14 / 14**, judgement calls decided **5 / 5**, working behaviour kept **11 / 11** |
+| Plan | 26 issues (19 medium), 4 milestones, 19 project ADRs |
+| Cost and time, API prices | Map about 6 USD and 11 minutes; setup to Plan 23 USD and 50 minutes |
+
+On a real system (a Spring Boot and Angular application of about 180 files),
+the Map described 319 behaviours of seven features, and the architecture
+reviewer found four security holes in the first draft of the new design,
+among them an account takeover through Google sign-in, all fixed before
+approval.
+
+How these numbers were reached, and what broke on the way, is in the
+[engineering notes](docs/engineering-notes.md).
+
+## Example output
+
+A row of the Map (`features/orders/as-is.md`): the expectation in product
+language, the evidence it rests on, and how the code does against it.
+
+| ID | Expected behaviour | Type | Evidence | State | Confidence |
+|---|---|---|---|---|---|
+| B6 | Orders of 100 EUR or more get a 10 % discount (README, order form text, test comment and the shop owners' request). The code discounts only when the subtotal is strictly above 100, so an order of exactly 100.00 is not discounted. The test `test_discount_applies_from_100` expects 90.0 and contradicts the code. | rule | `backend/README.md:30`, `frontend/orders.html:21`, `backend/orders.py:16`, `backend/tests/test_orders.py:8-10` | defect | verified |
+
+A finding of the verifier and how it was settled (`phases/01-map/findings.md`):
+
+| ID | Reviewer | Document | Finding | Outcome | Evidence |
+|---|---|---|---|---|---|
+| F3 | map-verifier | customers | Missed: an earlier error under the form is not cleared after a successful add (new B19) | applied | `frontend/js/customers.js:36` |
+
+The decision that fixes a risk (`improvements.md`), linked to the project ADR
+that records it in the new project:
+
+| ID | Improvement | Kind | Source | Decision |
+|---|---|---|---|---|
+| I9 | Simultaneous requests cannot break rules: atomic status changes, a duplicate registration answers 409 | harden | orders#B15, staff-accounts#B5 | adopt |
+
+![The Architecture review page](docs/images/review-architecture.png)
 
 ## Quick start
 
@@ -59,7 +181,7 @@ continues where it stopped.
 GitHub CLI (`gh`) when sources or the new project live on GitHub. Later phases
 check and help set up whatever else your decisions need.
 
-## Commands
+### Commands
 
 ```
 /reforge:start [path]   set up, or continue where it stopped
@@ -71,8 +193,8 @@ check and help set up whatever else your decisions need.
 
 | # | Phase | What happens | You approve |
 |---|---|---|---|
-| 1 | Map | Subagents read the old system's code, documentation and history, never run it, and describe each feature: what it was meant to do, how it does it, what looks wrong. | the map |
-| 2 | Architecture | You set the goals and constraints; Reforge proposes options for the stack, the structure and every improvement, and you decide. Each feature gets a target design. | the architecture |
+| 1 | Map | Subagents read the old system's code, documentation and history, never run it, and describe each feature: what it was meant to do, how it does it, what looks wrong. Independent verifiers check every document against the code. | the map |
+| 2 | Architecture | You set the goals and constraints; Reforge proposes options for the stack, the structure and every improvement, and you decide. Each feature gets a target design; a reviewer checks it for lost behaviour and contradictions. | the architecture |
 | 3 | Plan | A roadmap and, per feature, issues with acceptance criteria, agreed one feature at a time. Then milestones and issues are created in your tracker. | the plan |
 | 4 | Connect | Reforge works out which tools, logins, permissions and MCP servers the rest needs, checks them, and helps you set up what is missing. | the connections |
 | 5 | Platform | Infrastructure architecture, delivery workflow (merge policy, reviews), CI/CD, environments, infrastructure as code, observability; then the project skeleton. | the platform, with green CI |
@@ -80,8 +202,7 @@ check and help set up whatever else your decisions need.
 | 7 | Review | The close-out: every behaviour and improvement proven across the whole system, a security review of the whole, production evidence for the requirements, nothing left on the old system. | the hand-over |
 
 Every phase records its progress, so `/reforge:start` resumes an interrupted phase
-without redoing work or asking answered questions again. Every review comes
-with an HTML page that renders the documents and diagrams.
+without redoing work or asking answered questions again.
 
 ## Principles
 
@@ -171,6 +292,21 @@ my-project-next/            the new project, its own repository
 The workspace can also live inside a single source repository, and the new
 project inside the workspace; setup offers both.
 
+## Limitations
+
+- **Connect, Platform, Build and Review have not run end to end.** Their
+  instructions are written and their checks tested, but the phases where
+  code is written, reviewed and deployed have not met a real system yet.
+- **Built for medium and large systems.** For a small application the full
+  process (seven phases, an approval each, a document per feature) costs more
+  than it saves.
+- **Cost depends on the system and your plan.** On API prices, the Map of a
+  20-file system is about 6 USD and setup to Plan about 23 USD; Build, with
+  an implementer and two reviewers per issue, will cost far more. On a plan
+  with a usage limit, `max_agents` spreads the work over time.
+- **The eval measures one small system.** It catches regressions in Map,
+  Architecture and Plan; it is not proof of quality on every codebase.
+
 ## Updating
 
 ```sh
@@ -198,6 +334,14 @@ an installed one of the same name. Bump `version` in
 `.claude-plugin/plugin.json` for every release; installed copies update only
 when it changes.
 
+```sh
+python3 -m unittest discover -s tests                    # all tests
+python3 skills/reforge/scripts/lint.py <workspace>       # check a workspace's documents
+python3 skills/reforge/scripts/lint.py <workspace> --file <doc>  # only one document
+python3 skills/reforge/scripts/render.py <workspace> [phase]
+python3 skills/reforge/scripts/doctor.py <workspace>     # check its connections
+```
+
 ### Trying a change end to end
 
 The tests cover the scripts; the phases themselves only show their
@@ -206,12 +350,13 @@ plugin Claude Code loaded at startup, so a change is tried only in a session
 started with `--plugin-dir` (or after the release is installed); a session
 running the marketplace copy still runs the old gate and agents.
 
-For a repeatable measurement, run the eval instead (see `eval/README.md`):
+For a repeatable measurement, run the eval (see [`eval/README.md`](eval/README.md)):
 it builds ShopLite, a small legacy system with planted traps, runs Reforge on
 it headless and scores Map, Architecture and Plan against an answer key.
 
 ```sh
 python3 eval/run.py /tmp/eval-1 --until plan     # about 25 USD on 0.5.4
+python3 eval/mutate.py /tmp/eval-1 /tmp/mut-1    # verifier catch rate, settling of false findings
 ```
 
 By hand, on a system of your own:
@@ -225,15 +370,7 @@ By hand, on a system of your own:
 4. Afterwards, compare the verifiers' findings with how they were settled,
    and the gate's refusals with what was actually attempted.
 
-```sh
-python3 -m unittest discover -s tests                    # all tests
-python3 skills/reforge/scripts/lint.py <workspace>       # check a workspace's documents
-python3 skills/reforge/scripts/lint.py <workspace> --file <doc>  # only one document
-python3 skills/reforge/scripts/render.py <workspace> [phase]
-python3 skills/reforge/scripts/doctor.py <workspace>     # check its connections
-```
-
-## This repository
+### This repository
 
 ```
 .claude-plugin/
@@ -260,4 +397,9 @@ skills/reforge/
 agents/                     the subagents, available as reforge:<name>
 tests/                      tests for the scripts, with fixture projects
 eval/                       ShopLite, its answer key, and the scripts that run and score Reforge on it
+docs/                       engineering notes and the README's images
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Kaan Kara
