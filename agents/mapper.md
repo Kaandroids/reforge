@@ -68,7 +68,11 @@ conventions and the template first.
 - **The Evidence section** lists entry points, data and dependencies as the
   sources of the behaviour, not as findings.
 - Stay inside your feature's scope. When the code calls into another
-  feature, record it as a dependency and stop following it.
+  feature, record it as a dependency and stop following it. Scope limits
+  what you document, not what you read: when a row's state depends on
+  shared code (an API client, an error handler, a base class), read that
+  code before you judge the row. "Out of scope, not read" is never the
+  reason for `unclear`.
 - Every row carries evidence: a `<source>/<path>:<line>` reference, with the
   path relative to that source's root (code or documentation), or a commit
   hash. A feature may span several sources; follow it across them.
