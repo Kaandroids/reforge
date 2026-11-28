@@ -1,13 +1,33 @@
-# Reforge
+<p align="center">
+  <img src="docs/images/logo.svg" width="112" alt="Reforge logo">
+</p>
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)
-![Python standard library](https://img.shields.io/badge/python-standard%20library%20only-3776ab)
-![Tests](https://img.shields.io/badge/tests-200-brightgreen)
+<h1 align="center">Reforge</h1>
 
-A Claude Code plugin that rewrites an existing system as a new, standalone
-project: on a new stack, improved where you choose, with every decision
-recorded and every phase approved by you.
+<p align="center">
+  <b>Rewrite a legacy system without losing what it was meant to do.</b><br>
+  A Claude Code plugin that maps the old system with evidence, has independent agents check the map,<br>
+  and designs, plans and builds the new one phase by phase, each approved by you.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757" alt="Claude Code plugin">
+  <img src="https://img.shields.io/badge/python-standard%20library%20only-3776ab" alt="Python standard library only">
+  <img src="https://img.shields.io/badge/tests-200-brightgreen" alt="200 tests">
+</p>
+
+<table align="center">
+  <tr>
+    <td align="center"><h3>30 / 30</h3>behaviours of a legacy system<br>found with the right state</td>
+    <td align="center"><h3>17 / 17</h3>planted traps caught:<br>races, dead code, broken promises</td>
+    <td align="center"><h3>4</h3>security holes caught in a<br>real design before approval</td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/tour.gif" width="900" alt="A tour of a Reforge review page: the Map, a feature, the findings, the system diagram, the Architecture">
+</p>
 
 **Why.** Rewrites fail less on the new code than on the old system's
 behaviour nobody wrote down: the rule hidden in a validator, the half-built
@@ -16,11 +36,6 @@ the old system is *meant* to do, with evidence from its code, documentation
 and history, has independent agents check that map, and only then designs,
 plans and builds the new system against it. Every change of behaviour is a
 recorded decision; everything else must stay the same, and is tested.
-
-![The Map review page of a Reforge run](docs/images/review-map.png)
-
-*The review page of a Map: what the old system is meant to do, what does
-not work as intended, and the evidence for each claim, one click away.*
 
 > **Status:** every phase is written, and the lint, gate and scripts are
 > covered by 200 tests. Setup, Map, Architecture and Plan have run on real
@@ -48,10 +63,16 @@ documentation, stops at your approval, and hands off to the next phase through
 files, never through conversation history.
 
 ```mermaid
-flowchart LR
-  map([Map]) --> a1{{approve}} --> arch([Architecture]) --> a2{{approve}} --> plan([Plan])
-  plan --> a3{{approve}} --> conn([Connect]) --> a4{{approve}} --> plat([Platform])
-  plat --> a5{{approve}} --> build([Build]) --> a6{{approve}} --> review([Review])
+flowchart TB
+  subgraph decide [Understand and decide]
+    direction LR
+    map([1 Map]) -->|approve| arch([2 Architecture]) -->|approve| plan([3 Plan])
+  end
+  subgraph deliver [Build and hand over]
+    direction LR
+    conn([4 Connect]) -->|approve| plat([5 Platform]) -->|approve| build([6 Build]) -->|approve| review([7 Review])
+  end
+  decide -->|approve| deliver
 ```
 
 Inside a phase, the main session coordinates and specialised subagents do
@@ -119,20 +140,20 @@ language, the evidence it rests on, and how the code does against it.
 
 | ID | Expected behaviour | Type | Evidence | State | Confidence |
 |---|---|---|---|---|---|
-| B6 | Orders of 100 EUR or more get a 10 % discount (README, order form text, test comment and the shop owners' request). The code discounts only when the subtotal is strictly above 100, so an order of exactly 100.00 is not discounted. The test `test_discount_applies_from_100` expects 90.0 and contradicts the code. | rule | `backend/README.md:30`, `frontend/orders.html:21`, `backend/orders.py:16`, `backend/tests/test_orders.py:8-10` | defect | verified |
+| B6 | Orders of 100 EUR or more get 10 % off (README, form text, test). The code discounts only above 100, so exactly 100.00 pays full price. | rule | `backend/orders.py:16`, `backend/tests/test_orders.py:8` | defect | verified |
 
 A finding of the verifier and how it was settled (`phases/01-map/findings.md`):
 
 | ID | Reviewer | Document | Finding | Outcome | Evidence |
 |---|---|---|---|---|---|
-| F3 | map-verifier | customers | Missed: an earlier error under the form is not cleared after a successful add (new B19) | applied | `frontend/js/customers.js:36` |
+| F3 | map-verifier | customers | Missed: an old error stays under the form after a successful add | applied | `frontend/js/customers.js:36` |
 
 The decision that fixes a risk (`improvements.md`), linked to the project ADR
 that records it in the new project:
 
 | ID | Improvement | Kind | Source | Decision |
 |---|---|---|---|---|
-| I9 | Simultaneous requests cannot break rules: atomic status changes, a duplicate registration answers 409 | harden | orders#B15, staff-accounts#B5 | adopt |
+| I9 | Simultaneous requests cannot break rules: atomic status changes | harden | orders#B15 | adopt |
 
 ![The Architecture review page](docs/images/review-architecture.png)
 
@@ -252,6 +273,9 @@ without redoing work or asking answered questions again.
 
 ## Layout
 
+<details>
+<summary>The workspace and the new project, file by file</summary>
+
 The recommended layout, for an old system with two repositories:
 
 ```
@@ -291,6 +315,8 @@ my-project-next/            the new project, its own repository
 
 The workspace can also live inside a single source repository, and the new
 project inside the workspace; setup offers both.
+
+</details>
 
 ## Limitations
 
@@ -344,6 +370,9 @@ python3 skills/reforge/scripts/doctor.py <workspace>     # check its connections
 
 ### Trying a change end to end
 
+<details>
+<summary>Run the eval, or try a change on a system of your own</summary>
+
 The tests cover the scripts; the phases themselves only show their
 behaviour on a real system. Hooks and the `reforge:*` agents come from the
 plugin Claude Code loaded at startup, so a change is tried only in a session
@@ -370,7 +399,12 @@ By hand, on a system of your own:
 4. Afterwards, compare the verifiers' findings with how they were settled,
    and the gate's refusals with what was actually attempted.
 
+</details>
+
 ### This repository
+
+<details>
+<summary>Every folder and script, and what it does</summary>
 
 ```
 .claude-plugin/
@@ -399,6 +433,8 @@ tests/                      tests for the scripts, with fixture projects
 eval/                       ShopLite, its answer key, and the scripts that run and score Reforge on it
 docs/                       engineering notes and the README's images
 ```
+
+</details>
 
 ## License
 
