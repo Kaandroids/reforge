@@ -68,6 +68,15 @@ class RenderTest(unittest.TestCase):
         payload = re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S).group(1)
         self.assertNotIn("<!--", payload)
 
+    def test_the_design_system_is_inlined(self):
+        """review.css is the one place the look is defined; every page carries it."""
+        self.render("01-map")
+        html = (self.p.docs / ".review" / "01-map.html").read_text()
+        css = (RENDER.parent / "review.css").read_text()
+        self.assertNotIn("__STYLE__", html)
+        self.assertIn(css, html)
+        self.assertIn("--brand-b", html)
+
     def test_render_does_not_trip_the_lint(self):
         self.render("01-map")
         res = subprocess.run([sys.executable, str(RENDER.parent / "lint.py"), str(self.p.root)],

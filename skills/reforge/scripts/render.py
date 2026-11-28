@@ -24,66 +24,16 @@ PAGE = r"""<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
-:root {
-  --bg: #fbfaf8; --panel: #f2f0ec; --text: #1f1d1a; --muted: #6b665f;
-  --line: #dedad3; --accent: #2f5fb3; --code: #efece6;
-  --ok: #2d7a46; --warn: #a36a00; --info: #2f5fb3; --bad: #b3261e;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #171614; --panel: #1f1e1b; --text: #ebe8e2; --muted: #a29d94;
-    --line: #34322e; --accent: #8fb0ef; --code: #26241f;
-    --ok: #6cc28a; --warn: #e0a84a; --info: #8fb0ef; --bad: #f08a80;
-  }
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text);
-  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-.layout { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
-nav { background: var(--panel); border-right: 1px solid var(--line); padding: 20px 16px;
-  position: sticky; top: 0; height: 100vh; overflow-y: auto; }
-nav h1 { font-size: 15px; margin: 0 0 4px; }
-nav .sub { color: var(--muted); font-size: 12px; margin-bottom: 16px; }
-nav h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
-  color: var(--muted); margin: 18px 0 6px; }
-nav a { display: block; padding: 3px 8px; border-radius: 6px; color: var(--text);
-  text-decoration: none; font-size: 13.5px; }
-nav a:hover { background: var(--line); }
-nav a.active { background: var(--accent); color: var(--bg); }
-main { padding: 32px 16px 80px; max-width: 980px; width: 100%; margin: 0 auto; min-width: 0; }
-.path { color: var(--muted); font-size: 12px; font-family: ui-monospace, monospace; }
-.meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 20px; }
-.chip { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line);
-  color: var(--muted); }
-.chip.status { font-weight: 600; }
-.chip.s-approved, .chip.s-accepted, .chip.s-done { color: var(--ok); border-color: var(--ok); }
-.chip.s-in-review, .chip.s-proposed, .chip.s-in-progress { color: var(--warn); border-color: var(--warn); }
-.chip.s-draft { color: var(--info); border-color: var(--info); }
-.chip.s-changes-requested { color: var(--bad); border-color: var(--bad); }
-article h1 { font-size: 26px; line-height: 1.25; margin: 4px 0 0; }
-article h2 { font-size: 19px; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
-article h3 { font-size: 16px; margin: 24px 0 6px; }
-article a { color: var(--accent); }
-article code { background: var(--code); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
-article pre { background: var(--code); padding: 12px; border-radius: 8px; overflow-x: auto; }
-article pre code { padding: 0; }
-.table-wrap { overflow-x: auto; margin: 12px 0; }
-article table { border-collapse: collapse; font-size: 13.5px; min-width: 100%; }
-article th, article td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
-article th { background: var(--panel); }
-.mermaid { background: #fff; border-radius: 8px; padding: 12px; margin: 12px 0; overflow-x: auto; text-align: center; }
-.missing { color: var(--bad); }
-@media (max-width: 760px) {
-  .layout { grid-template-columns: 1fr; }
-  nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
-}
+__STYLE__
 </style>
 </head>
 <body>
 <div class="layout">
   <nav id="nav"></nav>
-  <main><div class="path" id="path"></div><div class="meta" id="meta"></div><article id="doc"></article></main>
+  <main><div class="page"><div class="path" id="path"></div><article id="doc"></article></div></main>
 </div>
 <script id="data" type="application/json">__DATA__</script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
@@ -92,8 +42,49 @@ article th { background: var(--panel); }
 <script>
 const DATA = JSON.parse(document.getElementById("data").textContent);
 const docs = DATA.docs;
+const css = getComputedStyle(document.documentElement);
+const tok = name => css.getPropertyValue(name).trim();
 const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-if (window.mermaid) mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "default" });
+if (window.mermaid) mermaid.initialize({
+  startOnLoad: false, securityLevel: "strict", theme: "base",
+  themeVariables: {
+    darkMode: dark, fontFamily: tok("--font"), fontSize: "14px",
+    background: tok("--surface"), primaryColor: tok("--accent-soft"),
+    primaryBorderColor: tok("--brand-b"), primaryTextColor: tok("--text"),
+    secondaryColor: tok("--panel"), tertiaryColor: tok("--surface"),
+    lineColor: tok("--muted"), textColor: tok("--text"),
+  },
+});
+
+const LOGO = '<svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="rfg" x1="0" y1="0" x2="1" y2="1">' +
+  '<stop offset="0" stop-color="#f08c00"/><stop offset="1" stop-color="#d9480f"/></linearGradient></defs>' +
+  '<rect width="128" height="128" rx="28" fill="url(#rfg)"/>' +
+  '<rect x="20" y="42" width="34" height="44" rx="5" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="9 6" stroke-linecap="round" opacity="0.75"/>' +
+  '<path d="M61 64 h10 M66 56 l8 8 -8 8" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+  '<rect x="80" y="42" width="30" height="44" rx="5" fill="#fff"/>' +
+  '<rect x="86" y="51" width="18" height="4" rx="2" fill="#d9480f"/><rect x="86" y="61" width="18" height="4" rx="2" fill="#f08c00"/>' +
+  '<rect x="86" y="71" width="12" height="4" rx="2" fill="#d9480f"/></svg>';
+
+// The tone of every status, state, result and decision word the templates use.
+const TONES = {};
+for (const [tone, words] of Object.entries({
+  ok: ["approved", "accepted", "done", "works", "verified", "applied", "adopt", "keep", "changed-on-purpose", "live"],
+  warn: ["in-review", "in review", "proposed", "in-progress", "in progress", "incomplete", "unsettled", "later", "accepted-gap"],
+  bad: ["changes-requested", "changes requested", "defect", "risk", "missing", "failing", "superseded"],
+  info: ["draft", "unclear", "rejected"],
+})) for (const w of words) TONES[w] = tone;
+const toneOf = v => TONES[String(v || "").trim().toLowerCase()] || "idle";
+// Columns whose cells are one of those words, and what their rows count.
+const STATE_COLUMNS = { state: "behaviours", result: "results", outcome: "findings",
+                        status: "items", decision: "decisions" };
+const CITE = /^[\w./@+-]+:\d+(?:-\d+)?(?:,\s*\d+(?:-\d+)?)*$/;
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
 
 function frontmatter(text) {
   const m = text.match(/^---\n([\s\S]*?)\n---\n?/);
@@ -122,6 +113,18 @@ function title(path) {
   return h ? h[1] : path;
 }
 
+// Phase progress, read from the status table of STATUS.md.
+function phases() {
+  const text = docs[DATA.docsDir + "/STATUS.md"];
+  if (!text) return null;
+  const rows = [];
+  for (const line of text.split("\n")) {
+    const m = line.match(/^\|\s*(\d+)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|/);
+    if (m) rows.push({ name: m[2], status: m[3].toLowerCase() });
+  }
+  return rows.length ? rows : null;
+}
+
 function buildNav(current) {
   const groups = [["Review", []], ["Workspace", []], ["Features", []],
                   ["Project ADRs", []], ["History", []], ["Other", []]];
@@ -144,19 +147,104 @@ function buildNav(current) {
   }
   const nav = document.getElementById("nav");
   nav.innerHTML = "";
-  const h = document.createElement("h1"); h.textContent = DATA.project; nav.appendChild(h);
-  const sub = document.createElement("div"); sub.className = "sub";
-  sub.textContent = "Reforge documents, " + DATA.generated; nav.appendChild(sub);
+  const brand = el("div", "brand");
+  brand.innerHTML = LOGO;
+  const names = el("div");
+  names.appendChild(el("b", "", DATA.project));
+  names.appendChild(el("span", "", "Reforge · " + DATA.generated));
+  brand.appendChild(names);
+  nav.appendChild(brand);
+
+  const ph = phases();
+  if (ph) {
+    const box = el("div", "phases");
+    box.appendChild(el("div", "label", "Phases"));
+    const bar = el("div", "bar");
+    let now = null, done = 0;
+    for (const r of ph) {
+      const s = el("span");
+      s.title = r.name + ": " + r.status;
+      if (r.status === "approved") { s.className = "done"; done++; }
+      else if (r.status !== "not started" && !now) { s.className = "now"; now = r; }
+      bar.appendChild(s);
+    }
+    box.appendChild(bar);
+    const t = el("div", "now-text");
+    if (now) {
+      t.append((ph.indexOf(now) + 1) + " of " + ph.length + " · ");
+      t.appendChild(el("strong", "", now.name));
+      t.append(" " + now.status);
+    } else t.textContent = done + " of " + ph.length + " approved";
+    box.appendChild(t);
+    nav.appendChild(box);
+  }
+
   for (const [name, items] of groups) {
     if (!items.length) continue;
-    const hh = document.createElement("h2"); hh.textContent = name; nav.appendChild(hh);
+    const group = el("div", "group");
+    group.appendChild(el("div", "label", name));
     for (const [p, label] of items) {
-      const a = document.createElement("a");
-      a.href = "#/" + p; a.textContent = label;
+      const a = el("a");
+      a.href = "#/" + p;
+      a.appendChild(el("span", "", label));
+      const status = frontmatter(docs[p] || "")[0].status;
+      if (status) {
+        const d = el("span", "dot tone-" + toneOf(status));
+        d.title = status;
+        a.appendChild(d);
+      }
       if (p === current) a.className = "active";
-      nav.appendChild(a);
+      group.appendChild(a);
+    }
+    nav.appendChild(group);
+  }
+}
+
+// Chips for the cells of state-like columns; counts for the first such table.
+function decorateTables(doc) {
+  let summary = null;
+  for (const t of doc.querySelectorAll("table")) {
+    const heads = [...t.querySelectorAll("thead th")].map(th => th.textContent.trim().toLowerCase());
+    const cols = heads.map((h, i) => (h in STATE_COLUMNS ? i : -1)).filter(i => i >= 0);
+    for (const tr of t.querySelectorAll("tbody tr")) {
+      for (const i of cols) {
+        const td = tr.children[i];
+        if (!td || td.children.length) continue;
+        const v = td.textContent.trim();
+        const tone = toneOf(v);
+        if (!v || tone === "idle" && !/^[a-z-]+$/.test(v)) continue;
+        td.textContent = "";
+        td.appendChild(el("span", "chip tone-" + tone, v));
+      }
+    }
+    if (!summary && cols.length) {
+      const col = cols.includes(heads.indexOf("state")) ? heads.indexOf("state") : cols[0];
+      const counts = new Map();
+      let total = 0;
+      for (const tr of t.querySelectorAll("tbody tr")) {
+        const v = (tr.children[col] || {}).textContent;
+        if (!v || !v.trim()) continue;
+        total++;
+        const k = v.trim().toLowerCase();
+        counts.set(k, (counts.get(k) || 0) + 1);
+      }
+      if (total > 1) summary = { noun: STATE_COLUMNS[heads[col]], total, counts };
     }
   }
+  return summary;
+}
+
+function summaryCards(s) {
+  const box = el("div", "summary");
+  const card = (n, label, tone) => {
+    const d = el("div");
+    d.appendChild(el("b", tone ? "tone-" + tone : "", String(n)));
+    d.appendChild(el("span", "", label));
+    box.appendChild(d);
+  };
+  card(s.total, s.noun);
+  for (const [k, n] of s.counts) card(n, k, toneOf(k));
+  return box;
 }
 
 async function show(path) {
@@ -164,14 +252,6 @@ async function show(path) {
   buildNav(path);
   document.getElementById("path").textContent = path;
   const [fm, body] = frontmatter(docs[path]);
-  const meta = document.getElementById("meta");
-  meta.innerHTML = "";
-  for (const [k, v] of Object.entries(fm)) {
-    const c = document.createElement("span");
-    c.className = "chip" + (k === "status" ? " status s-" + v : "");
-    c.textContent = k === "status" ? v : k + ": " + v;
-    meta.appendChild(c);
-  }
   const doc = document.getElementById("doc");
   if (!window.marked) {
     doc.innerHTML = "";
@@ -180,6 +260,19 @@ async function show(path) {
   }
   const html = marked.parse(body.replace(/<!--[\s\S]*?-->/g, ""));
   doc.innerHTML = window.DOMPurify ? DOMPurify.sanitize(html) : html;
+  const meta = el("div", "meta");
+  for (const [k, v] of Object.entries(fm)) {
+    if (k === "status") meta.appendChild(el("span", "chip status tone-" + toneOf(v), v));
+    else meta.appendChild(el("span", "chip", k + ": " + v));
+  }
+  const counts = decorateTables(doc);
+  const h1 = doc.querySelector("h1");
+  const after = h1 ? h1.nextSibling : doc.firstChild;
+  if (meta.children.length) doc.insertBefore(meta, after);
+  if (counts) doc.insertBefore(summaryCards(counts), after);
+  for (const c of doc.querySelectorAll("code")) {
+    if (!c.closest("pre") && CITE.test(c.textContent.trim())) c.classList.add("cite");
+  }
   for (const t of doc.querySelectorAll("table")) {
     const w = document.createElement("div"); w.className = "table-wrap";
     t.replaceWith(w); w.appendChild(t);
@@ -239,7 +332,8 @@ def render(target: Path, phase: str | None) -> Path:
     # element nor open a comment, and it stays valid JSON ("<\\!--" was not).
     payload = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
     title = f"{data['project']} review" if phase else f"{data['project']} docs"
-    html = PAGE.replace("__TITLE__", title).replace("__DATA__", payload)
+    style = (Path(__file__).resolve().parent / "review.css").read_text(encoding="utf-8")
+    html = PAGE.replace("__STYLE__", style).replace("__TITLE__", title).replace("__DATA__", payload)
 
     out_dir = docs_dir / ".review"
     out_dir.mkdir(exist_ok=True)
