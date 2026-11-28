@@ -375,6 +375,10 @@ python3 skills/reforge/scripts/render.py <workspace> [phase]
 python3 skills/reforge/scripts/doctor.py <workspace>     # check its connections
 ```
 
+The gate's shell check is a heuristic, measured on `tests/shell_corpus.txt`:
+shell commands labelled with what they write. When a run shows the gate
+refusing a read or letting a write through, add the command there.
+
 ### Trying a change end to end
 
 <details>

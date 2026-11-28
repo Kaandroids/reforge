@@ -437,6 +437,16 @@ def main_branch_violation(target: Path, part: str, cwd: Path, platform_approved)
     return None
 
 
+def command_parts(command: str, cwd: Path):
+    """(part, working directory) for each simple command, following cd."""
+    for part in re.split(r"&&|\|\||;|\n", command):
+        m = re.match(r"^\s*(?:cd|pushd)\s+(['\"]?)([^\s'\"$`]+)\1\s*$", part)
+        if m:
+            cwd = (cwd / Path(m.group(2)).expanduser()).resolve()
+            continue
+        yield part, cwd
+
+
 def shell_writes_protected(target: Path, command: str, cwd: Path,
                            extra: dict[str, Path] | None = None) -> str | None:
     """The protected place a shell command seems to write to, or None.
@@ -453,7 +463,7 @@ def shell_writes_protected(target: Path, command: str, cwd: Path,
     places.update({f"the source '{n}'": d for n, d in p.sources.items()
                    if d != p.target and d not in p.target.parents})  # a source holding the workspace: too broad
     places.update(extra or {})
-    for part in re.split(r"&&|\|\||;|\n", command):
+    for part, cwd in command_parts(command, cwd):
         if not part.strip() or own_script(part, cwd):
             continue
         repo = git_repo_written(part, cwd)
@@ -477,6 +487,9 @@ def shell_writes_protected(target: Path, command: str, cwd: Path,
                 continue
             written = " ".join(t if t.startswith("/") else f" {t}" for t in targets)
         for label, place in places.items():
+            # Working inside the place: a relative path written to is in it.
+            if (cwd == place or place in cwd.parents) and re.search(r"(?:^|\s)(?!/)[^\s-]", written):
+                return label
             mentions = [str(place)]
             try:
                 rel = str(place.relative_to(cwd))
@@ -511,8 +524,8 @@ def check_shell(data: dict) -> None:
                 approved.append("05-platform" in lint.valid_approvals(ws))
             return approved[0]
 
-        for part in re.split(r"&&|\|\||;|\n", command):
-            why = main_branch_violation(ws, part.strip(), cwd, platform_approved)
+        for part, here in command_parts(command, cwd):
+            why = main_branch_violation(ws, part.strip(), here, platform_approved)
             if why:
                 raise Blocked(why)
         # Inside a workspace, Reforge itself is read-only too (see check_own_files).
