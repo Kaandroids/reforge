@@ -116,7 +116,7 @@ Reforge 0.5.4 and scored against an answer key.
 
 | What | Result |
 |---|---|
-| Map: behaviours found with the right state | **30 / 30** in two complete runs |
+| Map: behaviours found with the right state | **30 / 30** in three complete runs |
 | Map: planted traps caught | **17 / 17**: an endpoint the client never calls, an invoice the docs promise but nobody built, a discount boundary the code gets wrong against README and test, a race, intent stated only in a commit message, a time zone, three security risks |
 | Verifier: planted errors named | **5 / 5** |
 | Settling findings: true applied, false rejected | **5 / 5** and **4 / 4**, each with the line that shows why |
