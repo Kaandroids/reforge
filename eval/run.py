@@ -185,7 +185,8 @@ def main(argv: list[str]) -> int:
         if phase in reached:
             continue
         key = "plan-github" if phase == "plan" and repo else phase
-        if not review_ready(workspace, phase):
+        started = (workspace / "docs/reforge/phases" / PHASE_DIR[phase] / "progress.md").is_file()
+        if not review_ready(workspace, phase) and not (resume and started):
             turn(workspace, session, False, TURNS[key].format(repo=repo), budget - spent(), add, log)
         for _ in range(NUDGES.get(phase, 5)):
             if review_ready(workspace, phase) or spent() >= budget or limited():
