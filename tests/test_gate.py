@@ -405,8 +405,89 @@ class ArchitectureApproved(GateTest):
     def test_plan_opens(self):
         self.assertAllowed(self.write("features/shop/plan.md"))
 
+    def test_adr_in_a_worktree_is_frozen_too(self):
+        accepted = self.p.path(ADR1)
+        copy = self.p.root / ".worktrees" / "issue-1" / "docs" / "adr" / accepted.name
+        copy.parent.mkdir(parents=True)
+        copy.write_text(accepted.read_text())
+        self.assertBlocked(self.call("Edit", str(copy), old_string="Orders becomes shop.",
+                                     new_string="Orders stays."),
+                           "accepted in the Architecture phase")
+        self.assertBlocked(self.write(str(copy.with_name("0001-renamed.md")), "# Other\n"),
+                           "accepted in the Architecture phase")
+
+    def test_status_change_in_a_worktree_is_left_to_the_connect_rule(self):
+        copy = self.p.root / ".worktrees" / "issue-1" / "docs" / "adr" / self.p.path(ADR1).name
+        copy.parent.mkdir(parents=True)
+        copy.write_text(self.p.path(ADR1).read_text())
+        self.assertBlocked(self.call("Edit", str(copy), old_string="status: proposed",
+                                     new_string="status: superseded-by-0002"), "Connect phase")
+
     def test_new_code_still_waits_for_connect(self):
         self.assertBlocked(self.write(str(self.p.root / "new" / "App.java")), "Connect phase")
+
+
+class BranchRules(GateTest):
+    """The new project's main branch changes only through pull requests once
+    Platform is approved; force pushes are refused at any time."""
+
+    def setUp(self):
+        super().setUp()
+        self.p.approve_map_and_add_architecture()
+        for phase in ("02-architecture", "03-plan", "04-connect"):
+            self.approve(phase)
+        self.new = self.p.root / "new"
+        for cmd in (["git", "init", "-q", "-b", "main"], ["git", "config", "user.email", "t@example.com"],
+                    ["git", "config", "user.name", "T"], ["git", "commit", "-q", "--allow-empty", "-m", "init"]):
+            subprocess.run(cmd, cwd=self.new, check=True, capture_output=True)
+        self.wt = self.p.root / ".worktrees" / "issue-1"
+        subprocess.run(["git", "worktree", "add", "-q", str(self.wt), "-b", "issue/1"],
+                       cwd=self.new, check=True, capture_output=True)
+
+    def sh(self, command, cwd=None):
+        payload = {"tool_name": "Bash", "cwd": str(cwd or self.p.root), "tool_input": {"command": command}}
+        res = subprocess.run([sys.executable, str(GATE)], input=json.dumps(payload),
+                             capture_output=True, text=True)
+        return res.returncode, res.stderr
+
+    def test_force_push_is_refused_at_any_time(self):
+        self.assertBlocked(self.sh("git -C new push --force origin issue/1"), "force push")
+        self.assertBlocked(self.sh("git push --force-with-lease", self.wt), "force push")
+        self.assertBlocked(self.sh("git push origin +issue/1", self.wt), "force push")
+
+    def test_platform_may_commit_and_push_main(self):
+        self.assertAllowed(self.sh("git commit -m skeleton", self.new))
+        self.assertAllowed(self.sh("git push -u origin main", self.new))
+
+    def test_after_platform_main_changes_only_through_pull_requests(self):
+        self.approve("05-platform")
+        for cmd, cwd in (("git commit -m fix", self.new),
+                         ("git -C new merge issue/1", None),
+                         ("git add -A && git commit -m x", self.new),
+                         ("git push origin main", self.wt),
+                         ("git push origin HEAD:main", self.wt),
+                         ("git push origin issue/1:refs/heads/main", self.wt),
+                         ("git push", self.new),
+                         ("git push --all origin", self.wt)):
+            self.assertBlocked(self.sh(cmd, cwd), "main")
+
+    def test_after_platform_issue_branches_pass(self):
+        self.approve("05-platform")
+        for cmd, cwd in (("git commit -m 'add orders'", self.wt),
+                         ("git push -u origin issue/1", self.wt),
+                         ("git push", self.wt),
+                         ("git -C new fetch && git -C new pull", None),
+                         ("gh pr merge 3 --squash", self.wt),
+                         ("git merge --abort", self.new),
+                         ("git commit -m 'docs for build'", None)):
+            self.assertAllowed(self.sh(cmd, cwd))
+
+    def test_main_branch_name_comes_from_the_config(self):
+        cfg = self.p.root / ".reforge.yml"
+        cfg.write_text(cfg.read_text() + "build:\n  main_branch: trunk\n")
+        self.approve("05-platform")
+        self.assertAllowed(self.sh("git commit -m x", self.new))
+        self.assertBlocked(self.sh("git push origin issue/1:trunk", self.wt), "trunk")
 
 
 if __name__ == "__main__":

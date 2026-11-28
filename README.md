@@ -270,6 +270,8 @@ without redoing work or asking answered questions again.
   never from your machine. Every go-live is your team's; you report it and
   Reforge records it.
 - **Merge code** unless you chose automatic merging in the Platform phase.
+  From Build on, the new project's main branch changes only through pull
+  requests: a hook refuses commits on it, pushes to it, and force pushes.
 
 ## Layout
 
@@ -330,6 +332,11 @@ project inside the workspace; setup offers both.
   20-file system is about 6 USD and setup to Plan about 23 USD; Build, with
   an implementer and two reviewers per issue, will cost far more. On a plan
   with a usage limit, `max_agents` spreads the work over time.
+- **The gate is a heuristic for shell commands.** It reads a command's text
+  before it runs; a write hidden in a script file, an alias or a generated
+  command is not seen. The lint catches changed approved documents
+  afterwards, and branch protection on the remote is the real guard for the
+  main branch.
 - **The eval measures one small system.** It catches regressions in Map,
   Architecture and Plan; it is not proof of quality on every codebase.
 

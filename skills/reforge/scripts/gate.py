@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reforge phase gate: a Claude Code PreToolUse hook for Write, Edit and MultiEdit.
+"""Reforge phase gate: a Claude Code PreToolUse hook for Write, Edit, MultiEdit and Bash.
 
 Reads the hook input from stdin. Finds the Reforge workspace of the edited
 file: the folder with .reforge.yml above it, or a registered workspace whose
@@ -11,7 +11,8 @@ files. It blocks:
   - project ADRs before the Map phase is approved;
   - other files in the new project before the Connect phase is approved;
   - changes to documents of an approved phase, including the project ADRs its
-    review page lists (an accepted ADR may only change its status line);
+    review page lists (an accepted ADR may only change its status line), also
+    in a worktree's copy of them;
   - changes to a committed history entry;
   - content with a secret in it, anywhere in the workspace or the new project;
   - any change to Reforge's own files from a session working in a workspace;
@@ -19,6 +20,16 @@ files. It blocks:
     in this session in the last 30 minutes and has not used it for another
     phase (see intent.py), when a subagent writes it, or while the lint
     reports errors.
+
+For shell commands it blocks those that seem to write to the documents, a
+source or Reforge itself, git commands that change files there, force pushes
+in the new project, and, once Platform is approved, commits on and pushes to
+the new project's main branch.
+
+It cannot see a write hidden in a script file, an alias or a generated
+command: the shell check reads only the command's text. The lint finds
+changed approved documents afterwards; branch protection on the remote
+guards the main branch.
 
 Exit 0 allows the call; exit 2 blocks it and tells Claude why on stderr.
 Internal failures exit 1, which shows a warning and does not block.
@@ -116,6 +127,34 @@ FREEZE_HINT = ("If the user wants to change it, ask them to confirm reopening {n
                "again.")
 
 
+def worktree_adr_dir(p, path: Path) -> Path | None:
+    """The ADR folder of the worktree holding path: <worktrees>/<name>/<adr_dir
+    relative to the new project>."""
+    try:
+        name_ = path.relative_to(p.worktrees).parts[0]
+        return p.worktrees / name_ / p.adr_dir.relative_to(p.new_code)
+    except (ValueError, IndexError):
+        return None
+
+
+def check_adr_freeze(p, path: Path, accepted: Path, content: str | None, is_approved) -> None:
+    """Refuse a change to an ADR accepted in an approved phase; a change of its
+    status line alone (superseded-by-NNNN) passes."""
+    m = re.match(r"^(\d{4})-", accepted.name)
+    if not m or not accepted.exists():
+        return
+    docs = lint.load_docs(p)
+    phase = lint.adr_phases(p.docs_dir, docs, p.adr_dir).get(m.group(1))
+    if not phase or not is_approved(phase):
+        return
+    if content is not None and \
+            lint.normalise(content, True) == lint.normalise(accepted.read_text(encoding="utf-8"), True):
+        return
+    raise Blocked(f"ADR {m.group(1)} was accepted in the {name(phase)} phase and cannot change. "
+                  f"A changed decision is a new ADR that supersedes it. "
+                  + FREEZE_HINT.format(name=name(phase), phase=phase))
+
+
 def check(target: Path, path: Path, content: str | None, agent_id: str | None = None,
           session_id: str | None = None) -> None:
     p = lint.paths_of(target)
@@ -144,19 +183,15 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
         if not is_approved("01-map"):
             raise Blocked("project ADRs are written from the Architecture phase on, but the Map "
                           "phase is not approved yet. Finish and approve Map first (/reforge:approve).")
-        m = re.match(r"^(\d{4})-", path.name)
-        if not m or not path.exists():
-            return
-        docs = lint.load_docs(p)
-        phase = lint.adr_phases(docs_dir, docs, adr_dir).get(m.group(1))
-        if phase and is_approved(phase):
-            if content is not None and \
-                    lint.normalise(content, True) == lint.normalise(path.read_text(encoding="utf-8"), True):
-                return  # only the status line changes, e.g. superseded-by-NNNN
-            raise Blocked(f"ADR {m.group(1)} was accepted in the {name(phase)} phase and cannot change. "
-                          f"A changed decision is a new ADR that supersedes it. "
-                          + FREEZE_HINT.format(name=name(phase), phase=phase))
+        check_adr_freeze(p, path, path, content, is_approved)
         return
+    # In a worktree, the accepted ADR is the one in the new project's checkout:
+    # what reaches the main branch from the worktree must still match it.
+    if in_worktree and path.parent == worktree_adr_dir(p, path):
+        m = re.match(r"^(\d{4})-", path.name)
+        accepted = next(iter(sorted(adr_dir.glob(f"{m.group(1)}-*.md"))), None) if m else None
+        if accepted:
+            check_adr_freeze(p, path, accepted, content, is_approved)
 
     in_docs = docs_dir in path.parents
     in_new = path == new_code or new_code in path.parents or in_worktree
@@ -303,6 +338,22 @@ def own_script(part: str, cwd: Path) -> bool:
 def git_repo_written(part: str, cwd: Path) -> Path | None:
     """The folder a git command changes files in, or None: for git commands
     that only read, or write history, the index or a new branch."""
+    g = git_words(part, cwd)
+    if g is None or g[1] not in GIT_WRITES:
+        return None
+    repo, sub, rest = g
+    if sub in ("checkout", "switch") and rest and rest[0] in ("-b", "-c") and len(rest) <= 2:
+        return None  # a new branch at HEAD: no file changes
+    return repo
+
+
+# git subcommands that add commits to the branch checked out.
+GIT_COMMITS = {"commit", "merge", "cherry-pick", "revert", "am", "rebase"}
+PUSH_VALUE_OPTIONS = {"-o", "--push-option", "--repo", "--receive-pack", "--exec"}
+
+
+def git_words(part: str, cwd: Path) -> tuple[Path, str, list[str]] | None:
+    """(repository, subcommand, arguments) of a git command, or None."""
     try:
         words = shlex.split(part)
     except ValueError:
@@ -318,12 +369,72 @@ def git_repo_written(part: str, cwd: Path) -> Path | None:
             i += 2
         else:
             i += 1
-    if i >= len(words) or words[i] not in GIT_WRITES:
+    if i >= len(words):
         return None
-    rest = words[i + 1:]
-    if words[i] in ("checkout", "switch") and rest and rest[0] in ("-b", "-c") and len(rest) <= 2:
-        return None  # a new branch at HEAD: no file changes
-    return repo
+    return repo, words[i], words[i + 1:]
+
+
+def current_branch(repo: Path) -> str | None:
+    r = lint.git(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def main_branch_violation(target: Path, part: str, cwd: Path, platform_approved) -> str | None:
+    """Why a git command breaks the new project's branch rules, or None.
+
+    Force pushes are refused in the new project at any time. Once Platform is
+    approved, the main branch changes only through pull requests: no commits
+    on it (commit, merge, rebase, ...) and no pushes to it. Before that,
+    Platform makes the initial commit and pushes it."""
+    g = git_words(part, cwd)
+    if g is None:
+        return None
+    repo, sub, rest = g
+    p = lint.paths_of(target)
+    if not (repo == p.new_code or p.new_code in repo.parents
+            or (p.worktrees is not None and p.worktrees in repo.parents)):
+        return None
+    if sub == "push" and any(a in ("-f", "--force", "--mirror") or a.startswith("--force")
+                             or (not a.startswith("-") and a.startswith("+")) for a in rest):
+        return ("a force push rewrites the history of the new project's remote. Push without "
+                "force; if a branch really needs rewriting, ask the user to do it.")
+    if sub not in GIT_COMMITS and sub != "push":
+        return None
+    if not platform_approved():
+        return None
+    main = ((lint.read_config(target).get("build") or {}).get("main_branch")) or "main"
+    branch = current_branch(repo)
+    if sub in GIT_COMMITS:
+        if branch == main and not any(a in ("--abort", "--quit") for a in rest):
+            return (f"this would commit on '{main}', the new project's main branch, which changes "
+                    "only through pull requests. Work on an issue branch in a worktree under "
+                    "<workspace>/.worktrees and open a pull request.")
+        return None
+    if "--all" in rest:
+        return (f"'git push --all' also pushes '{main}', which changes only through pull requests. "
+                "Push the issue branch by name.")
+    positional, skip = [], False
+    for a in rest:
+        if skip:
+            skip = False
+        elif a in PUSH_VALUE_OPTIONS:
+            skip = True
+        elif not a.startswith("-"):
+            positional.append(a)
+    refspecs = positional[1:]
+    dests = []
+    for spec in refspecs:
+        src, _, dst = spec.lstrip("+").partition(":")
+        dst = dst or src
+        if dst == "HEAD":
+            dst = branch or ""
+        dests.append(dst.removeprefix("refs/heads/"))
+    if not refspecs and branch:
+        dests.append(branch)  # git pushes the current branch by default
+    if main in dests:
+        return (f"this pushes to '{main}', the new project's main branch, which changes only "
+                "through pull requests. Push the issue branch and open a pull request.")
+    return None
 
 
 def shell_writes_protected(target: Path, command: str, cwd: Path,
@@ -393,6 +504,17 @@ def check_shell(data: dict) -> None:
     target = find_project(cwd)
     candidates = [target] if target else [Path(w) for w in register.load()]
     for ws in candidates:
+        approved = []
+
+        def platform_approved() -> bool:
+            if not approved:
+                approved.append("05-platform" in lint.valid_approvals(ws))
+            return approved[0]
+
+        for part in re.split(r"&&|\|\||;|\n", command):
+            why = main_branch_violation(ws, part.strip(), cwd, platform_approved)
+            if why:
+                raise Blocked(why)
         # Inside a workspace, Reforge itself is read-only too (see check_own_files).
         label = shell_writes_protected(ws, command, cwd, {OWN_FILES: PLUGIN_ROOT} if target else None)
         if label == OWN_FILES:
