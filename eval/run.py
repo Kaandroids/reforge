@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
 """Run Reforge on the ShopLite legacy system, headless, and score the result.
 
-    python3 eval/run.py <out dir> [--until map|architecture|plan] [--budget USD]
+    python3 eval/run.py <out dir> [--until PHASE] [--budget USD] [--repo OWNER/NAME]
+    python3 eval/run.py <out dir> --resume [--until PHASE] [--budget USD]
+
+PHASE is map, architecture, plan, connect, platform or build. Beyond plan,
+--repo names a new private GitHub repository the run may create for the new
+project (tracker, CI, pull requests); delete it afterwards. Build stops after
+the first milestone: built, merged, checked by the parity and security
+reviewers, and accepted. --resume continues a stopped run (usage limit,
+budget) in its session, from the first phase it did not finish.
 
 Builds the legacy system (make_legacy.py) under <out dir>/src, starts a
 `claude -p` session in an empty workspace with this working copy as the
@@ -33,8 +41,11 @@ sys.path.insert(0, str(EVAL))
 import make_legacy  # noqa: E402
 import score  # noqa: E402
 
-PHASES = ["map", "architecture", "plan"]
-PHASE_DIR = {"map": "01-map", "architecture": "02-architecture", "plan": "03-plan"}
+PHASES = ["map", "architecture", "plan", "connect", "platform", "build"]
+PHASE_DIR = {"map": "01-map", "architecture": "02-architecture", "plan": "03-plan",
+             "connect": "04-connect", "platform": "05-platform", "build": "06-build"}
+APPROVE = ("/reforge:approve For every question on the review page, I take your recommendation. "
+           "Commit and approve, then start {phase}. ")
 
 SETUP = (
     "Answers to every setup question, no need to ask them one by one: sources are {backend} "
@@ -52,20 +63,50 @@ TURNS = {
         "in one repository; big bang migration; one developer, low budget. For other questions take "
         "your recommendation and continue to the review page."
     ),
-    "plan": (
-        "/reforge:approve For every question on the review page, I take your recommendation. "
-        "Commit and approve, then start Plan: no tracker (the plans are the tracker), issue size M, "
-        "and take your recommendation on everything else. Continue to the review page."
+    "plan": APPROVE.format(phase="Plan") + (
+        "No tracker (the plans are the tracker), issue size M, and take your recommendation on "
+        "everything else. Continue to the review page."
+    ),
+    "plan-github": APPROVE.format(phase="Plan") + (
+        "Tracker: GitHub issues in a new private repository {repo} for the new project; yes, create "
+        "it with gh repo create --private. Issue size M, and take your recommendation on everything "
+        "else. Continue to the review page."
+    ),
+    "connect": APPROVE.format(phase="Connect") + (
+        "The connections you derive are fine. Yes to every check and setup step that needs no "
+        "credentials from me, and yes to writing the permissions for Build. Continue to the review page."
+    ),
+    "platform": APPROVE.format(phase="Platform") + (
+        "Keep the platform minimal for a small shop tool: GitHub Actions CI (tests and linters) only; "
+        "no cloud resources, no infrastructure to apply and no deployment; observability is structured "
+        "logs. Delivery: merge pr-auto, parallel 2, design_approval never, main branch main. Yes to "
+        "pushing the repository and to the branch protection. This time you may merge the first pull "
+        "request yourself once CI passes. Continue to the review page."
+    ),
+    "build": APPROVE.format(phase="Build") + (
+        "Build only the first milestone of the first increment, taking your recommendation on its "
+        "design decisions. When all its issues are merged, run the parity reviewer and the security "
+        "reviewer for the features it covers, as in 'Close the increment', step 1 (parity and security "
+        "only: no staging, data or coexistence steps), and record their results in the milestone "
+        "report. Then I accept the milestone: set its report to approved and stop."
     ),
 }
 NUDGE = ("Continue, taking your recommendation on any open question, until the review page is written. "
          "This session is non-interactive: agents left running when your last turn ended have stopped, "
          "so run every work item still marked running again, in the foreground, and wait for it.")
+BUILD_NUDGE = ("Continue with the first milestone, taking your recommendation on any open question, "
+               "until its report is approved as agreed. This session is non-interactive: agents left "
+               "running when your last turn ended have stopped, so check open pull requests and run "
+               "every work item still marked running again, in the foreground, and wait for it.")
+NUDGES = {"build": 20}
 LIMIT = ("hit your", "usage limit", "rate limit")
 
 
 def review_ready(workspace: Path, phase: str) -> bool:
-    readme = workspace / "docs/reforge/phases" / PHASE_DIR[phase] / "README.md"
+    folder = workspace / "docs/reforge/phases" / PHASE_DIR[phase]
+    if phase == "build":  # the first milestone, accepted
+        return any("status: approved" in m.read_text() for m in sorted(folder.glob("M*.md")))
+    readme = folder / "README.md"
     return readme.is_file() and "status: in-review" in readme.read_text()
 
 
@@ -90,50 +131,75 @@ def turn(workspace: Path, session: str, first: bool, prompt: str, budget: float,
 
 def main(argv: list[str]) -> int:
     args = argv[1:]
-    until, budget = "map", 40.0
+    until, budget, repo, resume = "map", 40.0, None, "--resume" in args
+    if resume:
+        args.remove("--resume")
     if "--until" in args:
         i = args.index("--until"); until = args[i + 1]; del args[i:i + 2]
     if "--budget" in args:
         i = args.index("--budget"); budget = float(args[i + 1]); del args[i:i + 2]
-    if len(args) != 1 or until not in PHASES:
+    if "--repo" in args:
+        i = args.index("--repo"); repo = args[i + 1]; del args[i:i + 2]
+    if len(args) != 1 or until not in PHASES or args[0].startswith("-"):
         print(__doc__.strip(), file=sys.stderr)
         return 2
-    out = Path(args[0]).resolve()
-    if out.exists():
-        print(f"{out} exists; give a new folder", file=sys.stderr)
+    if PHASES.index(until) > PHASES.index("plan") and not repo and not resume:
+        print("beyond plan, give --repo OWNER/NAME for the new project's repository", file=sys.stderr)
         return 2
-    repos = make_legacy.build(out / "src")
+    out = Path(args[0]).resolve()
     workspace, new = out / "workspace", out / "next"
-    workspace.mkdir()
-    session = str(uuid.uuid4())
     log: list[dict] = []
 
     def spent() -> float:
         return next((e["cost_usd_total"] for e in reversed(log) if e["cost_usd_total"]), 0.0)
 
-    add = [repos["backend"], repos["frontend"], out]
-    turn(workspace, session, True, "/reforge:start", budget, add, log)
-    turn(workspace, session, False, SETUP.format(backend=repos["backend"], frontend=repos["frontend"],
-                                                 next=new), budget - spent(), add, log)
-    def limited() -> bool:
-        return any(w in log[-1]["result"].lower() for w in LIMIT)
+    if resume:
+        state = json.loads((out / "run.json").read_text())
+        session, log, reached = state["session"], state["turns"], state["reached"]
+        repo = repo or state.get("repo")
+        add = [Path(d) for d in state["add_dirs"]]
+    else:
+        if out.exists():
+            print(f"{out} exists; give a new folder", file=sys.stderr)
+            return 2
+        repos = make_legacy.build(out / "src")
+        workspace.mkdir()
+        session, reached = str(uuid.uuid4()), []
+        add = [repos["backend"], repos["frontend"], out]
+        turn(workspace, session, True, "/reforge:start", budget, add, log)
+        turn(workspace, session, False, SETUP.format(backend=repos["backend"], frontend=repos["frontend"],
+                                                     next=new), budget - spent(), add, log)
 
-    reached = []
+    def limited() -> bool:
+        return bool(log) and any(w in log[-1]["result"].lower() for w in LIMIT)
+
+    def save(stopped: str | None) -> dict:
+        result = {"until": until, "session": session, "repo": repo, "add_dirs": [str(d) for d in add],
+                  "cost_usd": spent(), "reached": reached, "complete": stopped is None,
+                  "stopped": stopped, "turns": log}
+        (out / "run.json").write_text(json.dumps(result, indent=2, ensure_ascii=False))
+        return result
+
     stopped = None
     for phase in PHASES[:PHASES.index(until) + 1]:
-        turn(workspace, session, False, TURNS[phase], budget - spent(), add, log)
-        for _ in range(5):
+        if phase in reached:
+            continue
+        key = "plan-github" if phase == "plan" and repo else phase
+        if not review_ready(workspace, phase):
+            turn(workspace, session, False, TURNS[key].format(repo=repo), budget - spent(), add, log)
+        for _ in range(NUDGES.get(phase, 5)):
             if review_ready(workspace, phase) or spent() >= budget or limited():
                 break
-            turn(workspace, session, False, NUDGE, budget - spent(), add, log)
+            turn(workspace, session, False, BUILD_NUDGE if phase == "build" else NUDGE,
+                 budget - spent(), add, log)
         if not review_ready(workspace, phase):
             stopped = f"{phase} did not reach its review page" + (" (usage limit)" if limited() else "")
             print(f"stopped: {stopped}", file=sys.stderr)
             break
         reached.append(phase)
+        save("running")
 
-    result = {"until": until, "session": session, "cost_usd": spent(), "reached": reached,
-              "complete": stopped is None, "stopped": stopped, "turns": log}
+    result = save(stopped)
     if (workspace / "docs/reforge/features").is_dir():
         result["score"] = score.score(workspace)
         s = result["score"]
