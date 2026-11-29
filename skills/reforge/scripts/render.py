@@ -228,7 +228,9 @@ function decorateTables(doc) {
         const k = v.trim().toLowerCase();
         counts.set(k, (counts.get(k) || 0) + 1);
       }
-      if (total > 1) summary = { noun: STATE_COLUMNS[heads[col]], total, counts };
+      // Counts only for a column of a few short state words, not free text.
+      const words = [...counts.keys()].every(k => /^[a-z][a-z -]{0,20}$/.test(k));
+      if (total > 1 && words && counts.size <= 6) summary = { noun: STATE_COLUMNS[heads[col]], total, counts };
     }
   }
   return summary;
