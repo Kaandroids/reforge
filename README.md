@@ -14,7 +14,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757" alt="Claude Code plugin">
   <img src="https://img.shields.io/badge/python-standard%20library%20only-3776ab" alt="Python standard library only">
-  <img src="https://img.shields.io/badge/tests-200-brightgreen" alt="200 tests">
+  <img src="https://img.shields.io/badge/tests-211-brightgreen" alt="211 tests">
 </p>
 
 <table align="center">
@@ -38,9 +38,10 @@ plans and builds the new system against it. Every change of behaviour is a
 recorded decision; everything else must stay the same, and is tested.
 
 > **Status:** every phase is written, and the lint, gate and scripts are
-> covered by 200 tests. Setup, Map, Architecture and Plan have run on real
-> systems and are measured by the eval (`eval/`); Connect, Platform, Build and
-> Review have not yet run end to end. See [Limitations](#limitations).
+> covered by 211 tests. Setup, Map, Architecture and Plan have run on real
+> systems and are measured by the eval (`eval/`). Connect, Platform and the
+> first Build milestone have run end to end on the eval system; the Review
+> phase and going live have not. See [Limitations](#limitations).
 
 ## Contents
 
@@ -123,6 +124,7 @@ Reforge 0.5.4 and scored against an answer key.
 | Architecture: defects and risks decided as fixes | **14 / 14**, judgement calls decided **5 / 5**, working behaviour kept **11 / 11** |
 | Plan | 26 issues (19 medium), 4 milestones, 19 project ADRs |
 | Cost and time, API prices | Map about 6 USD and 11 minutes; setup to Plan 23 USD and 50 minutes |
+| End to end, through the first Build milestone (Reforge 0.5.5) | a private GitHub repository with 23 tracker issues; 11 pull requests merged, 22 / 22 CI runs green, 329 tests in the new project; 55 review findings (37 applied, 8 rejected with evidence, 10 left open); parity of the built feature **31 / 31** rows proven by a named test; 52 USD in total |
 
 On a real system (a Spring Boot and Angular application of about 180 files),
 the Map described 319 behaviours of seven features, and the architecture
@@ -322,9 +324,10 @@ project inside the workspace; setup offers both.
 
 ## Limitations
 
-- **Connect, Platform, Build and Review have not run end to end.** Their
-  instructions are written and their checks tested, but the phases where
-  code is written, reviewed and deployed have not met a real system yet.
+- **The Review phase and going live have not run.** Connect, Platform and
+  the first Build milestone ran end to end on the eval system; a whole Build,
+  its increments' staging checks and go-live, and the Review phase have not
+  met a real system yet.
 - **Built for medium and large systems.** For a small application the full
   process (seven phases, an approval each, a document per feature) costs more
   than it saves.
