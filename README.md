@@ -26,7 +26,7 @@
 </table>
 
 <p align="center">
-  <img src="docs/images/tour.gif" width="900" alt="A tour of a Reforge review page: the Map, a feature, the findings, the system diagram, the Architecture">
+  <img src="docs/images/tour.gif" width="900" alt="A tour of a Reforge review page: the Map, a feature, the Architecture, a Build milestone, the status">
 </p>
 
 **Why.** Rewrites fail less on the new code than on the old system's
