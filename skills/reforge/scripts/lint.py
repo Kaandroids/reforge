@@ -30,8 +30,16 @@ NEEDS_DECISION = {"defect", "incomplete", "risk"}
 IMPROVEMENT_KINDS = {"fix", "complete", "harden", "enhance", "modernize"}
 DECISIONS = {"adopt", "keep", "later", "reject"}
 MAX_NODES = 12
+# HTML element names: a design document names them (<style>, <label>), and no
+# template placeholder uses one.
 HTML_TAGS = {"br", "b", "i", "em", "strong", "sub", "sup", "details", "summary",
-             "code", "kbd", "p", "div", "span", "a", "img", "hr", "u", "s"}
+             "code", "kbd", "p", "div", "span", "a", "img", "hr", "u", "s",
+             "html", "head", "body", "title", "meta", "link", "style", "script", "noscript",
+             "header", "footer", "main", "nav", "section", "article", "aside", "template",
+             "form", "label", "input", "button", "select", "option", "textarea", "fieldset",
+             "legend", "table", "thead", "tbody", "tr", "td", "th", "ul", "ol", "li", "dl",
+             "dt", "dd", "pre", "h1", "h2", "h3", "h4", "h5", "h6", "iframe", "svg", "canvas",
+             "dialog", "picture", "source", "video", "audio", "small", "mark", "time"}
 
 BEHAVIOUR_REF = re.compile(r"\b([a-z0-9]+(?:-[a-z0-9]+)*)#B(\d+)\b")
 CODE_REF = re.compile(r"^([\w./@+-]+):(\d+)(?:-(\d+))?$")

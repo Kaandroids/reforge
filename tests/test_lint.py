@@ -260,6 +260,13 @@ class MapPhase(LintTest):
                     'Returns "Letter not found: <id>" and greets with „Willkommen, <ad>“.')
         self.assertClean()
 
+    def test_html_element_names_are_not_placeholders(self):
+        """From the end-to-end run: a design names <style> and quotes a message
+        template "<label> must be" across a line break."""
+        self.p.edit("features/orders/as-is.md", "Handles orders.",
+                    'Handles orders; no <style> elements; errors read "<label> must be\ntext".')
+        self.assertClean()
+
     def test_file_option_shows_one_document(self):
         self.p.edit("features/orders/as-is.md", "Handles orders.", "Handles <name>.")
         lint = [sys.executable, str(LINT), str(self.p.root), "--file"]
