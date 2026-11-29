@@ -399,6 +399,9 @@ it headless and scores Map, Architecture and Plan against an answer key.
 
 ```sh
 python3 eval/run.py /tmp/eval-1 --until plan     # about 25 USD on 0.5.4
+python3 eval/run.py /tmp/e2e-1 --until build --budget 70 --repo you/throwaway
+                                                 # through the first Build milestone: about 52 USD on 0.5.5
+python3 eval/run.py /tmp/e2e-1 --resume --until build   # continue after a usage limit
 python3 eval/mutate.py /tmp/eval-1 /tmp/mut-1    # verifier catch rate, settling of false findings
 ```
 

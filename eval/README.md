@@ -36,6 +36,10 @@ Map never makes.
 ```sh
 python3 eval/make_legacy.py /tmp/shoplite         # only the legacy system, with its history
 python3 eval/run.py /tmp/eval-1 --until map        # a headless run, then the score
+python3 eval/run.py /tmp/e2e-1 --until build --repo you/throwaway
+                                                   # also Connect, Platform and the first Build
+                                                   # milestone, with a new private GitHub repository
+python3 eval/run.py /tmp/e2e-1 --resume            # continue a run stopped by a usage limit
 python3 eval/score.py /tmp/eval-1/workspace        # score an existing workspace again
 python3 eval/score_design.py /tmp/eval-1/workspace # Architecture and Plan: fixes, decisions, parity
 python3 eval/mutate.py /tmp/eval-1 /tmp/mut-1      # plant errors: does the verifier catch them, and
@@ -56,3 +60,8 @@ recommendations and sends `/reforge:approve` for every phase before
 The score's matching is simple on purpose: read the misses and the
 unmatched rows before trusting a number. Compare runs of the same release
 before comparing releases: one run is not a measurement.
+
+Beyond Plan, the run creates the GitHub repository named by `--repo` (private)
+for the tracker, CI and pull requests, keeps the platform minimal (CI only,
+`pr-auto`), and stops once the first milestone is merged, checked by the
+parity and security reviewers and accepted. Delete the repository afterwards.
