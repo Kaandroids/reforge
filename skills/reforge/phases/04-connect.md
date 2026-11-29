@@ -88,6 +88,8 @@ linter, `git` and `gh` in the new project) as a Claude Code allowlist, so the
 work is not interrupted by prompts. With the user's yes, write them to the
 new project's `.claude/settings.local.json` and make sure the new project's
 `.gitignore` ignores that file. Describe the list in `connections.md`.
+Leave `gh pr merge` out for now: Platform decides who merges and adjusts
+the list.
 
 ## 6. Write the review page
 

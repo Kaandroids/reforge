@@ -81,6 +81,12 @@ build:
   main_branch: main
 ```
 
+Then bring Build's permissions in line with the workflow. Connect wrote them
+to the new project's `.claude/settings.local.json` before the merge policy
+was known: with `pr-auto`, allow `gh pr merge`; with `pr-user` or `develop`,
+deny it, since the user merges. Change the list with the user's yes and
+update its description in `connections.md`.
+
 ## 4. CI
 
 Decide the provider (GitHub Actions when the project is on GitHub) and the
