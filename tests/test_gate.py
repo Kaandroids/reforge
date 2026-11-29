@@ -427,6 +427,22 @@ class ArchitectureApproved(GateTest):
         self.assertBlocked(self.write(str(self.p.root / "new" / "App.java")), "Connect phase")
 
 
+class ConnectPermissions(GateTest):
+    """From the end-to-end run: Connect is told to write Build's permissions into
+    the new project, which the gate refused until Connect was approved."""
+
+    def test_permissions_file_opens_after_plan(self):
+        settings = str(self.p.root / "new" / ".claude" / "settings.local.json")
+        ignore = str(self.p.root / "new" / ".gitignore")
+        self.p.approve_map_and_add_architecture()
+        self.approve("02-architecture")
+        self.assertBlocked(self.write(settings, "{}\n"), "Connect phase")
+        self.approve("03-plan")
+        self.assertAllowed(self.write(settings, "{}\n"))
+        self.assertAllowed(self.write(ignore, ".claude/settings.local.json\n"))
+        self.assertBlocked(self.write(str(self.p.root / "new" / "App.java")), "Connect phase")
+
+
 class BranchRules(GateTest):
     """The new project's main branch changes only through pull requests once
     Platform is approved; force pushes are refused at any time."""

@@ -9,7 +9,9 @@ files. It blocks:
   - any write to the old system's sources, which are read-only;
   - documents of a phase whose previous phase is not approved;
   - project ADRs before the Map phase is approved;
-  - other files in the new project before the Connect phase is approved;
+  - other files in the new project before the Connect phase is approved
+    (its .claude/settings.local.json and .gitignore, which Connect writes,
+    before the Plan phase is approved);
   - changes to documents of an approved phase, including the project ADRs its
     review page lists (an accepted ADR may only change its status line), also
     in a worktree's copy of them;
@@ -204,6 +206,11 @@ def check(target: Path, path: Path, content: str | None, agent_id: str | None = 
                               "in the new project.")
 
     if in_new:
+        # Connect writes Build's permissions into the new project, so these two
+        # files open once Plan is approved.
+        if path in (new_code / ".claude" / "settings.local.json", new_code / ".gitignore") \
+                and is_approved("03-plan"):
+            return
         if not is_approved("04-connect"):
             raise Blocked(f"{path} is in the new project, which is built from the Platform "
                           "phase on; the Connect phase is not approved yet.")
