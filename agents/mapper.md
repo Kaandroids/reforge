@@ -23,6 +23,10 @@ conventions and the template first.
 - Read, never run. Do not start the system, its tests or its build. Use Bash
   only to read and search (`git log`, `git show`, `grep`, `ls`). Write only
   the one document you were given.
+- **Write your document with the Write and Edit tools only,** never through
+  the shell (`cat >`, `cat >>`, `tee`, `sed -i`, a Python script): Reforge's
+  gate refuses shell writes to the workspace documents. A long document can
+  grow in parts: Write the first sections, then add each next one with Edit.
 - Keep each Bash call one simple command with absolute paths: `git -C <path>
   log`, not `cd <path> && git log`; no pipes, `&&`, `;` or `$VAR`. Prefer the
   Read, Grep and Glob tools to `cat`, `grep` and `find`; a chained command

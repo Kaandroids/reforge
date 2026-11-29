@@ -19,6 +19,10 @@ the rest.
 
 ## Rules
 
+- **Write your document with the Write and Edit tools only,** never through
+  the shell (`cat >`, `cat >>`, `tee`, `sed -i`, a Python script): Reforge's
+  gate refuses shell writes to the workspace documents. A long document can
+  grow in parts: Write the first sections, then add each next one with Edit.
 - Cover everything. Every behaviour row (`<old>#B<n>`) the `to-be.md` cites
   and every improvement adopted for this feature appears in the Covers
   column of at least one issue. So does every interface in "Interfaces".

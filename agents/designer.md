@@ -19,6 +19,10 @@ and `architecture.md`, then the source `as-is.md` files.
 
 ## Rules
 
+- **Write your document with the Write and Edit tools only,** never through
+  the shell (`cat >`, `cat >>`, `tee`, `sed -i`, a Python script): Reforge's
+  gate refuses shell writes to the workspace documents. A long document can
+  grow in parts: Write the first sections, then add each next one with Edit.
 - Never narrow, extend or reinterpret an accepted ADR. If the design needs a
   different decision, report it: the coordinator brings it to the user, and a
   new ADR supersedes the old one.
