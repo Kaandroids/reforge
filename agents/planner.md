@@ -45,6 +45,11 @@ the rest.
   an unknown), do not make it: write it under "Open questions" with the
   options and your recommendation, and report it.
 - Issue ids are `<feature>-<n>`, numbered from 1 in order.
+- Mark each issue's Merge column: `user` when it touches authentication,
+  permissions, personal data, a data migration, secrets or infrastructure,
+  `auto` otherwise. When unsure, `user`.
+- An issue that adds or changes a screen includes the browser test of its
+  flow in its acceptance criteria.
 - Follow the template exactly; empty sections contain `None.`. Leave
   "Related ADRs" with the ADRs that shape this feature; the coordinator adds
   the ones decided with the user.

@@ -539,6 +539,14 @@ class PlanPhase(LintTest):
                     "| notify-1 | Endpoint | M1 | mail#B1 | notify-2 |")
         self.assertRule("plan", text="dependency cycle")
 
+    def test_bad_merge_value(self):
+        self.p.edit("features/notify/plan.md", "| M | user |", "| M | maybe |")
+        self.assertRule("plan", text="Merge 'maybe' is not user or auto")
+
+    def test_bad_design_review_value(self):
+        self.p.edit("roadmap.md", "| shop | auto |", "| shop | always |")
+        self.assertRule("plan", text="Design review 'always' is not user or auto")
+
     def test_issue_without_details(self):
         self.p.edit("features/shop/plan.md", "### shop-2: Rules", "### Rules")
         self.assertRule("plan", text="shop-2 has no subsection")
@@ -636,6 +644,14 @@ Accepted.
 |---|---|---|
 | mail#B1 | `src/test/NotifyTest.java` | passing |
 
+## End-to-end check
+
+None; the milestone has no user interface.
+
+## Unsettled review findings
+
+None.
+
 ## Deviations from the plan
 
 None.
@@ -713,6 +729,12 @@ class BuildPhase(LintTest):
     def test_milestone_report_missing_issue(self):
         self.report("| notify-1 | #1 | #10 | merged | 1 |")
         self.assertRule("milestone", text="notify-2 is planned for M1")
+
+    def test_milestone_report_without_new_sections(self):
+        self.report("| notify-1 | #1 | #10 | merged | 1 |\n| notify-2 | #2 | #11 | merged | 0 |")
+        m1 = self.p.path("phases/06-build/M1.md")
+        m1.write_text(m1.read_text().replace("## End-to-end check\n", "## Removed\n"))
+        self.assertRule("sections", text="End-to-end check")
 
     def test_milestone_with_open_issue(self):
         self.report("| notify-1 | #1 | #10 | merged | 1 |\n| notify-2 | #2 | #11 | open | 0 |")

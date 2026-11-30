@@ -60,7 +60,7 @@ NAMES = {"01-map": "Map", "02-architecture": "Architecture", "03-plan": "Plan", 
 WRITES = {
     "01-map": ["features/*/as-is.md", "phases/01-map/README.md", "phases/01-map/findings.md"],
     "02-architecture": ["drivers.md", "improvements.md", "architecture.md",
-                        "features/*/to-be.md", "phases/02-architecture/README.md",
+                        "features/*/to-be.md", "features/*/prototypes/*", "phases/02-architecture/README.md",
                         "phases/02-architecture/findings.md"],
     "03-plan": ["roadmap.md", "features/*/plan.md", "phases/03-plan/README.md"],
     "04-connect": ["phases/04-connect/README.md"],

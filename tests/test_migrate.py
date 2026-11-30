@@ -68,7 +68,7 @@ None.
 
 class Steps(unittest.TestCase):
     def test_as_is_1_to_2(self):
-        out = migrate.migrate_text("features/orders/as-is.md", V1, 1)
+        out = migrate.migrate_text("features/orders/as-is.md", V1, 1, 2)
         heads = [l for l in out.splitlines() if l.startswith("#")]
         self.assertEqual(heads, ["# orders: current state", "## Purpose", "## Expected behaviour",
                                  "## Diagram", "## Evidence", "### Entry points", "### Data",
@@ -77,6 +77,20 @@ class Steps(unittest.TestCase):
         self.assertIn("| B2 | Trims input | - | `src/OrderController.java:5` | works | verified |", out)
         self.assertIn("- Accept orders from signed-in users (`src/OrderController.java:2`, verified)", out)
         self.assertIn("POST /orders | endpoint", out)
+
+    def test_3_to_4_adds_screens_and_milestone_sections(self):
+        as_is = migrate.migrate_text("features/orders/as-is.md", V1, 1)
+        heads = [l for l in as_is.splitlines() if l.startswith("## ")]
+        self.assertEqual(heads[heads.index("## Screens and flows") + 1], "## Diagram")
+        to_be = "# t\n\n## Changes from the current state\n\nNone.\n\n## Interfaces\n\nNone.\n"
+        out = migrate.migrate_text("features/orders/to-be.md", to_be, 3)
+        self.assertIn("## Screens and flows\n\nNone.\n\n## Interfaces", out)
+        ms = "# M1\n\n## Parity covered\n\nNone.\n\n## Deviations from the plan\n\nNone.\n"
+        out = migrate.migrate_text("phases/06-build/M1.md", ms, 3)
+        self.assertIn("## End-to-end check\n\nNone.\n\n## Unsettled review findings\n\nNone.\n\n"
+                      "## Deviations from the plan", out)
+        self.assertEqual(migrate.migrate_text("phases/06-build/M1.md", out, 3), out)
+        self.assertEqual(migrate.migrate_text("phases/06-build/R1.md", ms, 3), ms)
 
     def test_idempotent(self):
         once = migrate.migrate_text("features/orders/as-is.md", V1, 1)

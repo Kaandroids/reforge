@@ -3,7 +3,7 @@
 # to this folder.
 
 # Format of the workspace documents; migrate.py upgrades it.
-version: 3
+version: 4
 project_name: <name>
 
 # Language of the documents: en, tr, ...
@@ -53,9 +53,9 @@ max_agents: none
 
 # How Build works. Set in the Platform phase.
 # build:
-#   merge: pr-user          # pr-user | pr-auto | develop
+#   merge: pr-user          # pr-user | pr-risk | pr-auto | develop
 #   parallel: 2             # issues built at the same time, one worktree each
-#   design_approval: always # always | ask | never
+#   design_approval: always # always | critical | ask | never
 #   main_branch: main
 
 # Where milestones and issues are created. Set in the Plan phase.

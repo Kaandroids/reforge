@@ -35,6 +35,10 @@ flowchart LR
 |---|---|---|---|---|
 | Auth | 403 | 401 | orders#B1 | I1 |
 
+## Screens and flows
+
+None.
+
 ## Interfaces
 
 POST /shop.

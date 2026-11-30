@@ -85,7 +85,11 @@ Run the check again until every required connection passes.
 
 Propose the commands Build will run often (the build, the tests, the
 linter, `git` and `gh` in the new project) as a Claude Code allowlist, so the
-work is not interrupted by prompts. With the user's yes, write them to the
+work is not interrupted by prompts. Include what the user's reviews need
+(`gh pr view`, `gh pr edit`, `gh pr comment`, `gh label create`, and
+`gh api repos/<owner>/<repo>/pulls` for line comments) and, when the system
+has a user interface, what the end-to-end check runs (starting the
+application, for example `docker compose`, and the browser tests). With the user's yes, write them to the
 new project's `.claude/settings.local.json` and make sure the new project's
 `.gitignore` ignores that file. Describe the list in `connections.md`.
 Leave `gh pr merge` out for now: Platform decides who merges and adjusts

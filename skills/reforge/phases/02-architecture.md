@@ -118,6 +118,9 @@ on them. Typical ones:
 - authentication and authorization;
 - deployment, environments, configuration and secrets;
 - observability and error handling;
+- the user interface, when the system has one: component library, design
+  tokens (colours, type, spacing), light and dark themes, the accessibility
+  target, and whether screens stay as they are or are redesigned;
 - migration strategy: big bang (everything switches at once) or incremental
   (features move in increments while the old system serves the rest), and
   for incremental, how old and new live side by side (below).
@@ -198,6 +201,13 @@ and within `max_agents`, in parallel. Give each, with absolute paths:
 - the content of `templates/feature-to-be.md` and `conventions.md`, pasted
   into the prompt.
 
+Each designer fills "Screens and flows" from the `as-is.md` screens and the
+decisions, and writes a low-fidelity prototype for every new or changed
+screen that shapes the work: one self-contained HTML file per screen in
+`features/<feature>/prototypes/`, clickable between the screens of a flow,
+using the interface ADR's look only roughly. Screens that stay the same get
+no prototype.
+
 A designer that finds a decision it cannot make within the ADRs reports it
 instead of making it. Collect the questions of all designers first, bring
 them to the user together, record the answers (as ADRs only when they shape
@@ -232,6 +242,9 @@ Write `phases/02-architecture/README.md` from `templates/phase-review.md`:
 - **System diagram:** the target system, from `architecture.md`.
 - **Features:** one row per target feature, linking its `to-be.md`, with its
   `from` list in the notes.
+- **Screens:** when there are prototypes, one row per prototype with its
+  link and what it changes. Approving the phase approves them as the
+  direction of the interface; the detailed look comes per milestone.
 - **Decisions:** every ADR proposed in this phase.
 - **Questions for you**, **Not verified**, **Out of scope** as usual.
 

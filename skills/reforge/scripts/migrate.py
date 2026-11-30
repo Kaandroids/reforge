@@ -15,6 +15,8 @@ Format history:
     2  as-is documents with "Purpose", "Expected behaviour" and "Evidence" (Reforge 0.3.0)
     3  "Migration and coexistence" in architecture.md, "Increments" in roadmap.md;
        tables split by a stray blank line are joined again (Reforge 0.5.0)
+    4  "Screens and flows" in as-is and to-be documents; "End-to-end check" and
+       "Unsettled review findings" in milestone reports (Reforge 0.6.0)
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ import re
 import sys
 from pathlib import Path
 
-FORMAT = 3
+FORMAT = 4
 
 
 # --------------------------------------------------------------------------- #
@@ -202,10 +204,25 @@ def roadmap_2_to_3(text: str) -> str:
     return add_section(text, "Increments", "Milestones")
 
 
+def as_is_3_to_4(text: str) -> str:
+    return add_section(text, "Screens and flows", "Diagram")
+
+
+def to_be_3_to_4(text: str) -> str:
+    return add_section(text, "Screens and flows", "Interfaces")
+
+
+def milestone_3_to_4(text: str) -> str:
+    text = add_section(text, "End-to-end check", "Deviations from the plan")
+    return add_section(text, "Unsettled review findings", "Deviations from the plan")
+
+
 STEPS = {
     1: [("features/*/as-is.md", as_is_1_to_2)],
     2: [("*.md", join_split_tables), ("**/*.md", join_split_tables),
         ("architecture.md", architecture_2_to_3), ("roadmap.md", roadmap_2_to_3)],
+    3: [("features/*/as-is.md", as_is_3_to_4), ("features/*/to-be.md", to_be_3_to_4),
+        ("phases/06-build/M[0-9]*.md", milestone_3_to_4)],
 }
 
 

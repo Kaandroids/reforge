@@ -20,7 +20,10 @@ updated: <YYYY-MM-DD HH:MM>
 
 ## Work items
 
-<!-- One row per unit of parallel work: a feature to map, verify, design or plan. -->
+<!-- One row per unit of parallel work: a feature to map, verify, design or
+     plan. In Build, one row per issue, never a group of issues, updated at
+     every change of state: designing, building, in review, waiting for
+     merge, changes requested, merged, blocked. -->
 
 | Item | Task | Status | Output |
 |---|---|---|---|

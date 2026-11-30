@@ -19,15 +19,23 @@ before designing.
 
 ## Rules
 
-- Write one file, `docs/design/<milestone>-<slug>.md` in the worktree, from
+- Write `docs/design/<milestone>-<slug>.md` in the worktree (and its mockups), from
   the design template you are given. Keep every section; empty ones say
   `None.`
 - Fit the existing code and the ADRs. Prefer the simplest design that meets
   the acceptance criteria; do not add layers, services or abstractions the
   issues do not need.
 - Interfaces are exact: paths, payloads, status codes, errors.
+- When the milestone has a user interface, "Interfaces" also lists every
+  screen: route, components, states (loading, empty, error) and the
+  prototype it follows. For each new or changed screen, write a mockup in
+  `docs/design/<milestone>-screens/<screen>.html`: self-contained HTML that
+  looks like the result (the project's component styles and design tokens,
+  real content), for the user to approve before it is built. An unchanged
+  screen needs none.
 - Data changes come with their migration and its order.
-- The testing approach names which behaviour is tested at which level.
+- The testing approach names which behaviour is tested at which level,
+  and which flows the browser tests cover.
 - The document stands alone: no links to the Reforge workspace and no
   Reforge ids (behaviour rows, improvement or history ids, plan ids). Refer
   to issues by tracker number or title.

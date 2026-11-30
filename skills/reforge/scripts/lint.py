@@ -866,6 +866,11 @@ def check_plans(r: Report, p: Paths, docs: dict[Path, Doc], to_be: dict[str, Doc
                         milestones.add(mid)
                     elif any(row):
                         r.error(roadmap_path, n, "plan", f"milestone id '{mid}' is not M<number>")
+                    dcol = column(header, "Design review")
+                    review = plain(cell(row, dcol)).lower() if dcol is not None else ""
+                    if dcol is not None and any(row) and review not in ("user", "auto"):
+                        r.error(roadmap_path, n, "plan",
+                                f"{mid}: Design review '{review}' is not user or auto")
         final = roadmap.frontmatter.get("status") in ("in-review", "approved")
         for name in sorted(set(to_be) - set(plans)):
             (r.error if final else r.warn)(roadmap_path, 1, "plan", f"target feature '{name}' has no plan.md")
@@ -902,7 +907,7 @@ def check_plans(r: Report, p: Paths, docs: dict[Path, Doc], to_be: dict[str, Doc
         if not sec:
             continue
         for header, rows in tables_in(doc, sec[0], sec[1]):
-            cols = {k: column(header, k) for k in ("ID", "Milestone", "Covers", "Depends on")}
+            cols = {k: column(header, k) for k in ("ID", "Milestone", "Covers", "Depends on", "Merge")}
             for n, row in rows:
                 if not any(row):
                     continue
@@ -920,6 +925,9 @@ def check_plans(r: Report, p: Paths, docs: dict[Path, Doc], to_be: dict[str, Doc
                     r.error(doc.path, n, "plan", f"{iid} has no subsection under 'Issue details'")
                 elif "Acceptance criteria" not in details[iid]:
                     r.error(doc.path, n, "plan", f"{iid} has no acceptance criteria")
+                merge = plain(cell(row, cols["Merge"])).lower() if cols["Merge"] is not None else ""
+                if cols["Merge"] is not None and merge not in ("user", "auto"):
+                    r.error(doc.path, n, "plan", f"{iid}: Merge '{merge}' is not user or auto")
                 covered += " " + cell(row, cols["Covers"])
 
         needed = set()

@@ -122,7 +122,9 @@ When the phase is `in progress`:
    if it exists and passes the lint; otherwise run that item again. Never
    rerun items that are done.
 4. If a question is waiting, ask it again, unless a history entry already
-   holds the answer.
+   holds the answer. In Build, a pull request waiting for the user's review
+   is answered on the forge: read it first ("The user's reviews" in
+   `phases/06-build.md`).
 5. Tell the user in two lines where the phase stands and what comes next,
    then continue from the first step that is not done.
 

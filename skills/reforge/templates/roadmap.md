@@ -33,11 +33,14 @@ date: <YYYY-MM-DD>
 
 ## Milestones
 
-<!-- Shared by all features; these become the tracker's milestones. -->
+<!-- Shared by all features; these become the tracker's milestones. Design
+     review: `user` for a milestone whose technical design the user approves
+     before it is built (the foundation, the data model, authentication, new
+     screens), `auto` otherwise; used when design_approval is `critical`. -->
 
-| ID | Milestone | Goal | Done when | Features |
-|---|---|---|---|---|
-| M1 | | | | |
+| ID | Milestone | Goal | Done when | Features | Design review |
+|---|---|---|---|---|---|
+| M1 | | | | | user |
 
 ## Dependencies
 

@@ -21,6 +21,10 @@ On a review round, also the reviewers' findings.
   code's conventions.
 - Every acceptance criterion is proved by a test. Every behaviour you were
   told to keep has a test that would fail if it changed.
+- A screen you add or change follows its mockup in the design and gets a
+  browser test of its flow in the project's end-to-end suite.
+- When you are given review comments from the user, address each one, or
+  say why not; quote it in your report with what you did.
 - Follow the design and the ADRs. If they are wrong or incomplete for this
   issue, stop and report it; do not quietly diverge.
 - Keep the change to the issue's scope. No unrelated refactoring.

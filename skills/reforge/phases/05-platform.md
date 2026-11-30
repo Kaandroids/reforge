@@ -58,7 +58,11 @@ Ask, recommendation first:
      CI must pass, **the user merges** (recommended).
   2. The same, but the pull request merges itself once CI passes and the
      reviewer agents approve; the user reviews each milestone as a whole.
-  3. Agents commit to a `develop` branch; one pull request per milestone
+  3. By risk: the user reviews and merges the pull requests of issues
+     marked `user` in the Merge column of the plans (authentication,
+     permissions, personal data, data migrations, secrets, infrastructure)
+     and those with a security finding; the rest merge themselves as in 2.
+  4. Agents commit to a `develop` branch; one pull request per milestone
      from `develop` to main, merged by the user.
 - **Review rules:** approvals required, CODEOWNERS, a pull request template,
   branch naming (`issue/<number>-<slug>`), commit message style.
@@ -67,31 +71,38 @@ Ask, recommendation first:
   set, say that it still applies: each issue in review runs two reviewers
   at once.
 - **Technical design approval:** whether the user approves the technical
-  design at the start of every milestone (recommended: yes; it can be
-  skipped for small milestones).
+  design, with the mockups of new screens, at the start of every milestone
+  (`always`), only for the milestones marked `user` in the Design review
+  column of `roadmap.md` (`critical`), when asked (`ask`) or never
+  (`never`). Recommended: `always` for a small project, `critical` when
+  there are many milestones.
 
 Record the workflow as a project ADR and in `CONTRIBUTING.md`. Save the
 settings in `.reforge.yml`:
 
 ```yaml
 build:
-  merge: pr-user | pr-auto | develop
+  merge: pr-user | pr-risk | pr-auto | develop
   parallel: 2
-  design_approval: always | ask | never
+  design_approval: always | critical | ask | never
   main_branch: main
 ```
 
 Then bring Build's permissions in line with the workflow. Connect wrote them
 to the new project's `.claude/settings.local.json` before the merge policy
-was known: with `pr-auto`, allow `gh pr merge`; with `pr-user` or `develop`,
-deny it, since the user merges. Change the list with the user's yes and
+was known: with `pr-auto` or `pr-risk`, allow `gh pr merge`; with `pr-user`
+or `develop`, deny it, since the user merges. Under `pr-risk` the session
+merges only the pull requests the policy leaves to it; the rule is in
+`phases/06-build.md`, the permission cannot tell them apart. Change the list with the user's yes and
 update its description in `connections.md`.
 
 ## 4. CI
 
 Decide the provider (GitHub Actions when the project is on GitHub) and the
-checks every pull request runs: build, tests, lint and formatting, a secret
-scan (gitleaks or similar; the new project does not use Reforge's scanner),
+checks every pull request runs: build, tests, lint and formatting, the
+end-to-end tests when the system has a user interface (the application
+started as in production, `docker compose` when it uses it, and browser
+tests such as Playwright against it), a secret scan (gitleaks or similar; the new project does not use Reforge's scanner),
 dependency vulnerability scanning, and the coverage gate if any.
 
 ## 5. Environments and deployment
@@ -129,7 +140,8 @@ later") describes. Run the doctor until everything required passes.
 2. Spawn `reforge:devops` with the worktree path, `infrastructure.md`, the
    ADRs of this phase, `architecture.md` and `CONTRIBUTING.md`. It builds the
    skeleton for the chosen stack (build files, layout, a health endpoint,
-   test setup), the CI workflows, the IaC code for every environment, the
+   test setup, and when the system has a user interface the end-to-end
+   setup with one browser test that opens the start page), the CI workflows, the IaC code for every environment, the
    observability configuration, the pull request template and CODEOWNERS,
    and a README for the new project. It commits on its branch and reports.
 3. If the new project has no remote yet, propose creating it (`gh repo

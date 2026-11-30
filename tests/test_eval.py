@@ -14,7 +14,7 @@ sys.path.insert(0, str(EVAL))
 import score  # noqa: E402
 import score_design  # noqa: E402
 
-CONFIG = """version: 3
+CONFIG = """version: 4
 project_name: shoplite
 doc_language: en
 docs_dir: docs/reforge

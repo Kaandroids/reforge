@@ -18,7 +18,7 @@ from test_lint import APPROVAL, ARCH_FIXTURE, MAP_FIXTURE, run
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "reforge" / "scripts"
 
-CONFIG = """version: 3
+CONFIG = """version: 4
 project_name: shop
 doc_language: en
 docs_dir: docs/reforge

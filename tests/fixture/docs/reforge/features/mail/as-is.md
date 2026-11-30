@@ -18,6 +18,10 @@ Handles mail.
 | B1 | Anonymous callers get unauthorized | error | `src/MailSender.java:3` | defect | verified |
 | B2 | Input is trimmed before it is stored | rule | `src/MailSender.java:5` | works | verified |
 
+## Screens and flows
+
+None.
+
 ## Diagram
 
 ```mermaid

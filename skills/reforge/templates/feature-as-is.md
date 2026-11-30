@@ -39,6 +39,19 @@ date: <YYYY-MM-DD>
 |---|---|---|---|---|---|
 | B1 | | capability / rule / error / side effect | `<source>/path/File.java:42` | works / defect / incomplete / risk / unclear | verified |
 
+## Screens and flows
+
+<!-- The screens of the old user interface that belong to this feature and the
+     flows between them, read from the code: routes, templates, forms, links
+     and redirects. One row per screen. Actions are what the user can do there;
+     Leads to names the screens those actions open. Write `None.` when the
+     feature has no user interface. The behaviour behind a screen is a row of
+     "Expected behaviour"; this table is the map of the interface. -->
+
+| Screen | Route or file | Shows | Actions | Leads to |
+|---|---|---|---|---|
+| | `<source>/path/page.html` | | | |
+
 ## Diagram
 
 <!-- One diagram, at most 12 nodes, shapes per conventions.md in the Reforge skill. -->

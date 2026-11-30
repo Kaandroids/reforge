@@ -37,10 +37,13 @@ in the workspace:
   milestone report, in the workspace.
 - **Check every pull request body** with `scripts/leaks.py` before
   creating it.
-- **Progress:** one work item per issue in `progress.md`, with its state
-  (`designing`, `building`, `in review`, `waiting for merge`, `merged`,
-  `blocked`) and its pull request. Resuming checks open pull requests with
-  `gh pr view` before doing anything else.
+- **Progress:** one work item per issue in `progress.md`, never a group of
+  issues in one row, with its state (`designing`, `building`, `in review`,
+  `waiting for merge`, `changes requested`, `merged`, `blocked`) and its
+  pull request. Update the row at every change of state, before the next
+  step: a session that stops between two issues resumes from this table.
+  Resuming checks every open pull request first, as in "The user's
+  reviews" below.
 
 ## For each increment
 
@@ -57,16 +60,23 @@ Run every milestone of the increment as below, then close the increment
    `architecture.md`, `infrastructure.md`, `CONTRIBUTING.md`, the accepted
    ADRs and the current code on the main branch. It writes
    `docs/design/<M>-<slug>.md` and lists the decisions it could not make.
+   When the milestone has a user interface, the designer also writes a
+   mockup of every new or changed screen (see "Interfaces" in
+   `templates/design.md`), from the prototypes approved in Architecture.
 3. Depending on `design_approval`:
    - `always`: show the user the design in a few lines (modules,
-     interfaces, data changes, testing approach) with its open decisions,
-     recommendation first, and ask for approval or changes;
+     interfaces, data changes, testing approach) and the rendered mockups,
+     with its open decisions, recommendation first, and ask for approval or
+     changes;
+   - `critical`: as `always` for a milestone whose Design review is `user`
+     in `roadmap.md`, as `never` for the others;
    - `ask`: ask whether they want to review this milestone's design;
    - `never`: bring only the open decisions to the user.
 4. Record every answer as a history entry and every decision about the
    system as a project ADR in the same worktree. Set the design to
    `accepted`, commit, push and open the pull request. It is merged like any
-   other (by the user under `pr-user`). Then update the main checkout:
+   other (by the user under `pr-user`, and under `pr-risk` when the
+   milestone's Design review is `user`). Then update the main checkout:
    `git -C <new_project> pull`.
 
 ### 2. Build the issues
@@ -93,9 +103,10 @@ Repeat until every issue of the milestone is merged:
    how it was tested, `Closes #<n>` when there is a tracker. Wait for CI;
    fix failures through the implementer.
 5. **Merge,** by the merge policy:
-   - `pr-user`: tell the user the pull request is ready, with a two-line
-     summary and the review result. Mark it `waiting for merge` and continue
-     with other issues meanwhile. The user merges.
+   - `pr-user`: hand the pull request to the user (below). The user merges.
+   - `pr-risk`: hand it to the user when the issue's Merge column in its
+     `plan.md` is `user` or a reviewer reported a security finding on it,
+     even a settled one; otherwise as `pr-auto`.
    - `pr-auto`: merge with `gh pr merge --squash` once CI and both reviewers
      pass.
    - `develop`: the branch goes into `develop` instead of a pull request;
@@ -104,6 +115,42 @@ Repeat until every issue of the milestone is merged:
 6. **Record** the issue in the milestone report: pull request, review
    rounds, and for each behaviour row and improvement it covers, the test
    that proves it.
+
+**Handing a pull request to the user:** label it `waiting-for-user`
+(`gh pr edit <n> --add-label waiting-for-user`, creating the label once),
+tell them in two lines what it changes and what the reviewers found, and
+mark the item `waiting for merge`. Continue with the issues that do not
+depend on it meanwhile. The pull requests are opened with the user's own
+account, so the forge neither notifies them nor lets them approve or
+request changes on them: their review is a merge, or comments that ask for
+changes. Request a review from someone else only when the user names a
+reviewer.
+
+### The user's reviews
+
+Before picking issues, after every merge and when resuming, read the state
+of every pull request marked `waiting for merge` or `changes requested`:
+`gh pr view <n> --json state,reviewDecision,reviews,comments`, and the
+line comments with `gh api repos/<owner>/<repo>/pulls/<n>/comments`. Only
+comments newer than your last hand-over count.
+
+- **Merged:** mark the item `merged`, update the main checkout and go on.
+- **Changes requested, or comments that ask for a change:** mark it
+  `changes requested`. Send the comments, verbatim, to a
+  `reforge:implementer` on the same worktree; then the two reviewers, push,
+  CI, and hand it back to the user with what changed, answering each
+  comment on the pull request in one line. A comment that
+  questions the design or the plan is a decision: bring it to the user as
+  in "blocked" below. Record each round in the milestone report.
+- **Closed without merging:** ask the user whether the issue is dropped or
+  rebuilt another way; record the answer as a history entry.
+- **No answer yet:** leave it.
+
+**Waiting:** when no issue can start because every remaining one waits for
+the user (a review, a merge, a decision), do not end the turn silently and
+do not poll. List what waits, each pull request with its link, under
+"Waiting for the user" in `progress.md`, tell the user the same, and stop.
+`/reforge:start` resumes from the first step of "The user's reviews".
 
 An issue that cannot be built as planned (a wrong assumption, a missing
 decision) is `blocked`: tell the user what is wrong and the options. A
@@ -115,11 +162,29 @@ it changes the system.
 When every issue is merged (or dropped by the user's decision):
 
 1. Run the full test suite on the main branch and check CI is green there.
-2. Complete `phases/06-build/<M>.md`: issues, parity covered, deviations,
-   open items. Run the lint.
-3. Show the user the milestone in a few lines and the report, rendered.
-   Ask them to accept it or say what is missing. Record the answer as a
-   history entry. Set the report to `approved` once accepted.
+2. **End to end:** start the application on the main branch as in
+   production (`docker compose up` when the project uses it; otherwise as
+   its README says), run the browser tests of this milestone's flows
+   (Playwright, or what the project chose) and save a screenshot of every
+   screen the milestone added or changed to `<workspace>/evidence/screens/<M>/`
+   (outside `docs_dir`: the browser writes them, not Write or Edit).
+   A failure is fixed through an issue like any other before the milestone
+   closes. Stop the application afterwards.
+3. **Parity:** spawn `reforge:parity-reviewer` for each feature this
+   milestone delivered, in parallel, limited to the behaviour rows and
+   improvements the milestone's issues cover. A row that is `missing` or
+   `failing` is fixed before the milestone closes, or goes to the user as
+   in `phases/07-review.md` ("Close the gaps"). The whole system is checked
+   again when the increment closes.
+4. Complete `phases/06-build/<M>.md`: issues, parity covered, the
+   end-to-end check with each screenshot next to its mockup, the unsettled
+   review findings from `findings.md`, deviations, open items. Run the
+   lint.
+5. Show the user the milestone in a few lines and the report, rendered,
+   with the screenshots, and every unsettled finding with your
+   recommendation. Ask them to accept it or say what is missing; what is
+   missing becomes issues of this milestone, built as above. Record the
+   answer as a history entry. Set the report to `approved` once accepted.
 
 Then start the next milestone of the increment.
 

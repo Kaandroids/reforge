@@ -29,9 +29,33 @@ date: <YYYY-MM-DD>
 <!-- Each behaviour row and adopted improvement this milestone delivers, and
      the test in the new project that proves it. -->
 
+<!-- Status is checked by the parity reviewer when the milestone closes:
+     verified, changed-on-purpose, missing or failing. -->
+
 | Behaviour | Test | Status |
 |---|---|---|
-| <old>#B<n> / I<n> | `<path in the new project>` | passing |
+| <old>#B<n> / I<n> | `<path in the new project>` | verified |
+
+## End-to-end check
+
+<!-- The application started as in production (docker compose when the
+     project uses it) and the browser tests of this milestone's flows run
+     against it on the main branch. One row per flow: its test, the result,
+     and the screenshot next to the approved mockup or prototype, so the user
+     can compare them at acceptance. Screenshots live in the workspace's
+     evidence/screens/<M>/, outside the documents, so a browser test may
+     write them. Write `None.` when the milestone has no
+     user interface, and say how its API was exercised instead. -->
+
+| Flow | Test | Result | Screenshot | Mockup |
+|---|---|---|---|---|
+| | `<path in the new project>` | passing | [screenshot](../../../../evidence/screens/<M>/<flow>.png) | <link or -> |
+
+## Unsettled review findings
+
+<!-- Findings from the code, security and parity reviews of this milestone
+     that were neither applied nor rejected, from findings.md. The user sees
+     them before accepting the milestone and decides each one. -->
 
 ## Deviations from the plan
 

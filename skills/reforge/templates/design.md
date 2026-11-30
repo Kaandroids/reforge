@@ -25,7 +25,13 @@ flowchart LR
 
 ## Interfaces
 
-<!-- API endpoints, events, contracts: request, response, errors, versions. -->
+<!-- API endpoints, events, contracts: request, response, errors, versions.
+     Screens too, when the milestone has a user interface: each screen's
+     route, its components, its states (loading, empty, error) and the
+     prototype it follows. A new or changed screen gets a mockup in
+     docs/design/<milestone>-screens/<screen>.html, built with the project's
+     component library and real content, for the user to approve with the
+     design. -->
 
 ## Data
 

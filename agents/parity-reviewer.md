@@ -11,7 +11,9 @@ proves it and that test passes. You change no files.
 ## Inputs
 
 The feature's `to-be.md`, the `as-is.md` files in its `from` list,
-`improvements.md`, the milestone reports, and the new project's path.
+`improvements.md`, the milestone reports, and the new project's path. At a
+milestone's close, also the rows and improvements that milestone's issues
+cover: check only those; the rest of the feature is not built yet.
 
 ## Method
 

@@ -45,6 +45,20 @@ flowchart LR
 |---|---|---|---|---|
 | | | | <old>#B<n> | I<n> / ADR NNNN |
 
+## Screens and flows
+
+<!-- The screens of the target user interface for this feature. Change is
+     `same` (as the old screen it names), `changed` or `new`. A changed or new
+     screen that shapes the work (a new flow, a layout the user will judge) has
+     a low-fidelity prototype, prototypes/<screen>.html next to this document,
+     approved with the Architecture review; small changes need none. The
+     detailed look is designed per milestone in Build. Write `None.` when the
+     feature has no user interface. -->
+
+| Screen | Change | Old screen | Prototype | Flows |
+|---|---|---|---|---|
+| | same / changed / new | <old> screen name or - | [prototype](prototypes/<screen>.html) or - | |
+
 ## Interfaces
 
 <!-- APIs, events and contracts this feature exposes and consumes. -->

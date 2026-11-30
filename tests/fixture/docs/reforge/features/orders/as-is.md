@@ -18,6 +18,10 @@ Handles orders.
 | B1 | Anonymous callers get unauthorized | error | `src/OrderController.java:3` | defect | verified |
 | B2 | Input is trimmed before it is stored | rule | `src/OrderController.java:5` | works | verified |
 
+## Screens and flows
+
+None.
+
 ## Diagram
 
 ```mermaid

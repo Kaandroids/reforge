@@ -117,6 +117,11 @@ Keep row ids stable; new rows go at the end. Return one line per finding
 with its outcome and the `path:line`. A finding answered without one counts
 as unsettled.
 
+- **Screens and flows:** when the feature has a user interface, list its
+  screens from the code (routes, templates, components, forms, links and
+  redirects): what each shows, what the user can do there and which screen
+  each action leads to. Read them; do not start the system to look.
+
 ## Done
 
 Before you return, run the lint command the prompt gives you on your

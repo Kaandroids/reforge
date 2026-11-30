@@ -46,13 +46,23 @@ and `architecture.md`, then the source `as-is.md` files.
   `<feature>#B<n>`, in the Source column. Items decided `keep` are parity
   requirements even when they look wrong.
 - Link to `as-is.md` instead of restating it.
+- **Screens and flows:** list the feature's target screens, each `same` as
+  an old screen from the `as-is.md` files, `changed` or `new`, within the
+  interface ADR. For a changed or new screen that shapes the work (a new
+  flow, a layout the user will judge), write a low-fidelity prototype with
+  the Write tool: one self-contained HTML file per screen in
+  `prototypes/` next to your document, plain HTML and inline CSS, no
+  external scripts, linked to the next screen of its flow, with realistic
+  sample content. Structure and flow, not the final look. Small changes and
+  unchanged screens get none.
 - Follow the template exactly; empty sections contain `None.`. One Mermaid
   diagram, at most 12 nodes, same shapes as the as-is diagrams.
 - `status: draft`. Write in the document language; keep the template's
   headings.
-- Write only your document. Use Bash only to read and search.
+- Write only your document and its prototypes. Use Bash only to read and search.
 
 ## Done
 
-Return: the document path, the number of parity requirements, and every
+Return: the document path, the number of parity requirements, the
+prototypes you wrote, and every
 decision you left open, each in one line with the options you see.

@@ -15,10 +15,10 @@ Build as in [to-be](to-be.md).
 
 ## Issues
 
-| ID | Title | Milestone | Covers | Depends on | Size |
-|---|---|---|---|---|---|
-| notify-1 | Endpoint | M1 | mail#B1 | - | S |
-| notify-2 | Rules | M1 | mail#B2 | notify-1 | M |
+| ID | Title | Milestone | Covers | Depends on | Size | Merge |
+|---|---|---|---|---|---|---|
+| notify-1 | Endpoint | M1 | mail#B1 | - | S | auto |
+| notify-2 | Rules | M1 | mail#B2 | notify-1 | M | user |
 
 ## Issue details
 

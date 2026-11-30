@@ -24,10 +24,10 @@ Notify first, shop on top of it ([0002](../../new/docs/adr/0002-notify-first.md)
 
 ## Milestones
 
-| ID | Milestone | Goal | Done when | Features |
-|---|---|---|---|---|
-| M1 | Foundation | notify works | notify issues closed | notify |
-| M2 | Shop | shop works | shop issues closed | shop |
+| ID | Milestone | Goal | Done when | Features | Design review |
+|---|---|---|---|---|---|
+| M1 | Foundation | notify works | notify issues closed | notify | user |
+| M2 | Shop | shop works | shop issues closed | shop | auto |
 
 ## Dependencies
 

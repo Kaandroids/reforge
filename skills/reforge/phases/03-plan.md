@@ -63,6 +63,11 @@ feature dependencies, the migration strategy and the drivers.
 - **Milestones** belong to exactly one increment. Typical orders put the
   foundation first (project skeleton, authentication, shared data), then
   features in dependency order, highest risk or highest value early.
+- **Design review** per milestone: `user` for the milestones whose
+  technical design the user should see before they are built (the
+  foundation, the data model, authentication, new screens), `auto` for the
+  rest. Platform decides whether this is used (`design_approval:
+  critical`).
 
 Offer one or two alternatives with what they trade.
 
@@ -101,7 +106,7 @@ Go through the features in roadmap order, one at a time. For each:
 1. Show the plan in a compact form: the approach, the issues with their
    milestones and sizes, and every open decision with your recommendation.
    If many issues are S, merge them into the issues they belong to before
-   showing the plan.
+   showing the plan. Show which issues are marked Merge `user`.
 2. Ask the user to approve it or say what to change. Questions with clear
    alternatives go as options, recommendation first.
 3. Record every answer as a history entry. Every technical decision (the
@@ -130,7 +135,9 @@ Write `phases/03-plan/README.md` from `templates/phase-review.md`:
   decisions below; and that milestones and issues will then be created in
   the tracker (name it), or that there is no tracker.
 - **Summary:** the order of work, the milestones with their issue counts,
-  the total size, the riskiest issues.
+  the total size, the riskiest issues; the milestones whose design the user
+  reviews and the number of issues marked Merge `user`, which the user
+  reviews under the `pr-risk` merge policy.
 - **System diagram:** the dependency diagram from `roadmap.md`.
 - **Features:** one row per feature linking its `plan.md`, with its issue
   count.

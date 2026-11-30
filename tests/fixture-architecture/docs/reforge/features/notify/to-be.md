@@ -33,6 +33,10 @@ flowchart LR
 
 None.
 
+## Screens and flows
+
+None.
+
 ## Interfaces
 
 POST /notify.

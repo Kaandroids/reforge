@@ -90,6 +90,7 @@ class MapInProgress(GateTest):
 
     def test_architecture_waits_for_map(self):
         self.assertBlocked(self.write("features/shop/to-be.md"), "Map phase is not approved")
+        self.assertBlocked(self.write("features/shop/prototypes/list.html"), "Map phase is not approved")
         self.assertBlocked(self.write("drivers.md"), "Map phase is not approved")
         self.assertBlocked(self.write(str(self.p.root / "new/docs/adr/0001-x.md")), "Map phase is not approved")
 
@@ -401,6 +402,9 @@ class ArchitectureApproved(GateTest):
 
     def test_new_architecture_doc_after_approval_is_blocked(self):
         self.assertBlocked(self.write("features/extra/to-be.md"), "approved in the Architecture phase")
+
+    def test_prototype_after_approval_is_blocked(self):
+        self.assertBlocked(self.write("features/shop/prototypes/list.html"), "approved in the Architecture phase")
 
     def test_plan_opens(self):
         self.assertAllowed(self.write("features/shop/plan.md"))
