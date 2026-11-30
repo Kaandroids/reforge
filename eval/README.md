@@ -39,6 +39,11 @@ python3 eval/run.py /tmp/eval-1 --until map        # a headless run, then the sc
 python3 eval/run.py /tmp/e2e-1 --until build --repo you/throwaway
                                                    # also Connect, Platform and the first Build
                                                    # milestone, with a new private GitHub repository
+python3 eval/run.py /tmp/e2e-1 --resume --until increment
+                                                   # extend it: the remaining milestones, the
+                                                   # increment closed on a local test installation
+python3 eval/run.py /tmp/e2e-1 --resume --until review --budget 185
+                                                   # and Review, approved: the project is done
 python3 eval/run.py /tmp/e2e-1 --resume            # continue a run stopped by a usage limit
 python3 eval/score.py /tmp/eval-1/workspace        # score an existing workspace again
 python3 eval/score_design.py /tmp/eval-1/workspace # Architecture and Plan: fixes, decisions, parity
@@ -64,4 +69,11 @@ before comparing releases: one run is not a measurement.
 Beyond Plan, the run creates the GitHub repository named by `--repo` (private)
 for the tracker, CI and pull requests, keeps the platform minimal (CI only,
 `pr-auto`), and stops once the first milestone is merged, checked by the
-parity and security reviewers and accepted. Delete the repository afterwards.
+parity and security reviewers and accepted. `increment` goes on through every
+milestone and closes the increment with no cloud: the eval user stands a local
+test installation in for staging and production, seeds the old backend with
+made-up data for the data rehearsal and reports the go-live. `review` then runs
+Review and approves it. The first complete run (Reforge 0.5.6, 2026-11-30) took
+135 USD at API prices: 23 issues and a Hardening milestone, 45 pull requests,
+1,095 tests, parity 98 / 98 rows and 25 / 25 improvements. Delete the
+repository afterwards.
