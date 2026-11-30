@@ -267,6 +267,19 @@ class MapPhase(LintTest):
                     'Handles orders; no <style> elements; errors read "<label> must be\ntext".')
         self.assertClean()
 
+    def test_code_span_across_a_line_break_is_not_a_placeholder(self):
+        """From the end-to-end run: design documents wrap inline code, with
+        escaped backticks inside it."""
+        self.p.edit("features/orders/as-is.md", "Handles orders.",
+                    "Handles orders; exits with `Error: <message>. Nothing\nwas changed` and calls "
+                    "`api(\\`/orders/${id}/<action>\\`)`.")
+        self.assertClean()
+
+    def test_placeholder_after_a_wrapped_code_span_is_found(self):
+        self.p.edit("features/orders/as-is.md", "Handles orders.",
+                    "Handles orders; `one\nspan` and then <name>.")
+        self.assertRule("placeholder", level="warning", text="<name>")
+
     def test_file_option_shows_one_document(self):
         self.p.edit("features/orders/as-is.md", "Handles orders.", "Handles <name>.")
         lint = [sys.executable, str(LINT), str(self.p.root), "--file"]

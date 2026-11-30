@@ -37,6 +37,13 @@ in the workspace:
   milestone report, in the workspace.
 - **Check every pull request body** with `scripts/leaks.py` before
   creating it.
+- **Scratch files and processes.** Helper scripts, rehearsal copies and
+  their data go in `<workspace>/.scratch/` (ignored by git, like
+  `.worktrees/`), never in `/tmp` or another place the user does not know
+  of. Every process you start (a test installation, a server, an old
+  system for a rehearsal) is listed with its pid and how to stop it under
+  "Running" in `progress.md` while it runs, and stopped when the step that
+  needed it ends, unless the user asks to keep it.
 - **Progress:** one work item per issue in `progress.md`, never a group of
   issues in one row, with its state (`designing`, `building`, `in review`,
   `waiting for merge`, `changes requested`, `merged`, `blocked`) and its

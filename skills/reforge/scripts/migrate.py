@@ -16,7 +16,8 @@ Format history:
     3  "Migration and coexistence" in architecture.md, "Increments" in roadmap.md;
        tables split by a stray blank line are joined again (Reforge 0.5.0)
     4  "Screens and flows" in as-is and to-be documents; "End-to-end check" and
-       "Unsettled review findings" in milestone reports (Reforge 0.6.0)
+       "Unsettled review findings" in milestone reports; "Running" in progress
+       files (Reforge 0.6.0)
 """
 
 from __future__ import annotations
@@ -217,12 +218,16 @@ def milestone_3_to_4(text: str) -> str:
     return add_section(text, "Unsettled review findings", "Deviations from the plan")
 
 
+def progress_3_to_4(text: str) -> str:
+    return add_section(text, "Running", "Waiting for the user")
+
+
 STEPS = {
     1: [("features/*/as-is.md", as_is_1_to_2)],
     2: [("*.md", join_split_tables), ("**/*.md", join_split_tables),
         ("architecture.md", architecture_2_to_3), ("roadmap.md", roadmap_2_to_3)],
     3: [("features/*/as-is.md", as_is_3_to_4), ("features/*/to-be.md", to_be_3_to_4),
-        ("phases/06-build/M[0-9]*.md", milestone_3_to_4)],
+        ("phases/06-build/M[0-9]*.md", milestone_3_to_4), ("phases/*/progress.md", progress_3_to_4)],
 }
 
 

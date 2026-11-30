@@ -86,6 +86,8 @@ Follow `phases/approval.md`. No handoff follows; instead:
 1. Set every phase to `approved` and the current phase to `done` in
    `STATUS.md`.
 2. Remove leftover worktrees: `git -C <new_project> worktree prune`.
+   Stop every process still listed as running in Build's or Review's
+   `progress.md`, unless the user asks to keep it.
 3. Tell the user where the new project is, that it stands on its own, and
    that the workspace remains as the record of how it was made: the
    history, the decisions, the maps and the proofs.

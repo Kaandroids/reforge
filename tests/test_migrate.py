@@ -91,6 +91,9 @@ class Steps(unittest.TestCase):
                       "## Deviations from the plan", out)
         self.assertEqual(migrate.migrate_text("phases/06-build/M1.md", out, 3), out)
         self.assertEqual(migrate.migrate_text("phases/06-build/R1.md", ms, 3), ms)
+        pr = "# p\n\n## Work items\n\nNone.\n\n## Waiting for the user\n\nNone.\n"
+        out = migrate.migrate_text("phases/06-build/progress.md", pr, 3)
+        self.assertIn("## Running\n\nNone.\n\n## Waiting for the user", out)
 
     def test_idempotent(self):
         once = migrate.migrate_text("features/orders/as-is.md", V1, 1)

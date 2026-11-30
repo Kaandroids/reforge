@@ -29,6 +29,11 @@ updated: <YYYY-MM-DD HH:MM>
 |---|---|---|---|
 | <feature> | <map / verify / design / plan / review with user> | not started / running / done / failed | <link> |
 
+## Running
+
+<!-- Processes started for this phase that still run: what, pid, how to stop
+     it. Build and Review only; `None.` when nothing runs. -->
+
 ## Waiting for the user
 
 <!-- The question asked when the session stopped, if it was not answered yet. -->

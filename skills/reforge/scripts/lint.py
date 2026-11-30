@@ -410,9 +410,24 @@ def check_tables(r: Report, doc: Doc) -> None:
                     "table above, so these rows are not read")
 
 
+def outside_code_spans(lines):
+    """(line number, text without inline code) per line. A code span may wrap onto
+    the next line of its paragraph; a blank line ends it."""
+    in_code = False
+    for n, text in lines:
+        if not text.strip():
+            in_code = False
+        out = []
+        for k, part in enumerate(re.split(r"(?<!\\)`", text)):  # \` is a literal backtick
+            if k:
+                in_code = not in_code
+            if not in_code:
+                out.append(part)
+        yield n, " ".join(out)
+
+
 def check_placeholders(r: Report, doc: Doc) -> None:
-    for n, text in doc.visible_lines():
-        stripped, _ = strip_inline_code(text)
+    for n, stripped in outside_code_spans(doc.visible_lines()):
         stripped = QUOTED.sub("", stripped)
         for m in PLACEHOLDER.finditer(stripped):
             tag = m.group(1).split()[0].strip("/").lower()
