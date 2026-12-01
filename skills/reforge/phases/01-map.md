@@ -132,7 +132,9 @@ Write `phases/01-map/README.md` from `templates/phase-review.md`:
 - **Summary:** in product language: what the product does for whom, its
   features, what does not work as intended (defects, half-built
   capabilities, risks users would notice), and the biggest unknowns. Then,
-  briefly, the stack and size. Not how the old code is organised.
+  briefly, the stack and size, and the categories of personal data the
+  product stores, from the features' Data tables, without legal judgement.
+  Not how the old code is organised.
 - **System diagram:** every feature and the dependencies between them, plus
   shared data stores and external systems. Same shapes as in `conventions.md`.
 - **Features:** one row per feature, linking to its `as-is.md`, with its

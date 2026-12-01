@@ -49,6 +49,19 @@ based on the map wherever you have one. Cover:
   clients, database, URLs, integrations), whether old and new run side by side
   during migration.
 
+**Personal data and the law.** When the Map found personal data (the
+Personal data column of the features' Data tables and the Map summary),
+list the categories and where they are stored, and ask the user which legal
+requirements apply to them (for example retention, deletion and access
+requests, consent, where data may be stored). If the user is not sure, ask
+which laws and regulations apply, from where the product runs, who its users
+are, its sector and its contracts with customers. Which laws apply is the
+user's decision: do not assume or recommend one you cannot know, and do not
+present your knowledge of a law as settled. The user's answer is a driver;
+where it shapes the system, an ADR cites it. When the user says none apply,
+record that as a driver too. A workspace mapped before the Personal data
+column existed has none: ask the user which personal data the product holds.
+
 Write them to `drivers.md`, each with an id (`D1`, `D2`, ...) and its source:
 the user, or an `as-is.md` finding, and record the user's answers as history
 entries. Show the list and let the user correct it before designing

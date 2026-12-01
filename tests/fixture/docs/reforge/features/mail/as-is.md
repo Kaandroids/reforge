@@ -41,9 +41,9 @@ flowchart LR
 
 ### Data
 
-| Store | Access | Owner | Reference |
-|---|---|---|---|
-| mail | read / write | mail | `src/MailSender.java:20-25` |
+| Store | Access | Owner | Personal data | Reference |
+|---|---|---|---|---|
+| mail | read / write | mail | email address | `src/MailSender.java:20-25` |
 
 ### Dependencies
 

@@ -71,6 +71,13 @@ conventions and the template first.
   paths and may differ (unclear)").
 - **The Evidence section** lists entry points, data and dependencies as the
   sources of the behaviour, not as findings.
+- **Personal data:** for each store in the Data table, name the categories
+  of data about people it holds (email address, IP address, user agent,
+  location, payment details, free text users type in), read from the schema,
+  the code that writes it and the logs it writes. Categories only, never
+  values from the data, and no legal judgement: which laws apply is the
+  user's decision in Architecture. Write `none` when a store holds nothing
+  about people, and `unknown` with an open question when you cannot tell.
 - Stay inside your feature's scope. When the code calls into another
   feature, record it as a dependency and stop following it. Scope limits
   what you document, not what you read: when a row's state depends on

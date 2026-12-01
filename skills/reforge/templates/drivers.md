@@ -29,7 +29,8 @@ date: <YYYY-MM-DD>
 
 ## Non-functional requirements
 
-<!-- Load, growth, availability, latency, data protection, compliance, observability. Numbers where possible. -->
+<!-- Load, growth, availability, latency, data protection, compliance, observability. Numbers where possible.
+     Legal requirements on personal data come from the user, never assumed: source "user". -->
 
 | ID | Requirement | Source |
 |---|---|---|

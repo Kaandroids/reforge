@@ -75,11 +75,14 @@ flowchart LR
 
 ### Data
 
-<!-- Tables or collections this feature reads and writes, and which feature owns them. -->
+<!-- Tables or collections this feature reads and writes, and which feature owns them.
+     Personal data: the categories of data about people the store holds (for example
+     "email address, IP address, user agent"), never values; "none" if it holds none.
+     Facts only: no legal judgement. -->
 
-| Store | Access | Owner | Reference |
-|---|---|---|---|
-| | read / write | | |
+| Store | Access | Owner | Personal data | Reference |
+|---|---|---|---|---|
+| | read / write | | | |
 
 ### Dependencies
 

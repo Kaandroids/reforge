@@ -41,9 +41,9 @@ flowchart LR
 
 ### Data
 
-| Store | Access | Owner | Reference |
-|---|---|---|---|
-| orders | read / write | orders | `src/OrderController.java:20-25` |
+| Store | Access | Owner | Personal data | Reference |
+|---|---|---|---|---|
+| orders | read / write | orders | name, delivery address | `src/OrderController.java:20-25` |
 
 ### Dependencies
 

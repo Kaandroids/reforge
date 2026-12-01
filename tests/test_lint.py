@@ -172,7 +172,7 @@ class MapPhase(LintTest):
 
     def test_empty_table_counts_as_empty(self):
         self.p.edit("features/orders/as-is.md",
-                    "| orders | read / write | orders | `src/OrderController.java:20-25` |", "| | | | |")
+                    "| orders | read / write | orders | name, delivery address | `src/OrderController.java:20-25` |", "| | | | | |")
         self.assertRule("empty-section", text="Data")
 
     def test_bad_status(self):

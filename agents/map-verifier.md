@@ -30,7 +30,9 @@ any that look doubtful); say in your report which rows you sampled.
    that is plausible but not shown by the code is at best `inferred`.
 3. **Completeness.** Search the scope yourself for entry points (routes,
    handlers, jobs, listeners, commands), data access and outgoing calls. Report
-   any the document misses.
+   any the document misses, and personal data a store holds that its
+   Personal data cell does not name (IP addresses in a log table, an email
+   address in free text).
 4. **Missed behaviour.** Look in the scope for what the product does that
    the document does not state: capabilities, rules, errors, side effects,
    configuration-driven branches.
