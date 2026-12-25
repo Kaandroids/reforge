@@ -41,15 +41,16 @@ date: <YYYY-MM-DD>
 <!-- The application started as in production (docker compose when the
      project uses it) and the browser tests of this milestone's flows run
      against it on the main branch. One row per flow: its test, the result,
-     and the screenshot next to the approved mockup or prototype, so the user
-     can compare them at acceptance. Screenshots live in the workspace's
+     and the screenshot next to the picture of the approved mockup (its
+     .png next to the HTML) or prototype, so the user can compare them at
+     acceptance. Screenshots live in the workspace's
      evidence/screens/<M>/, outside the documents, so a browser test may
      write them. Write `None.` when the milestone has no
      user interface, and say how its API was exercised instead. -->
 
 | Flow | Test | Result | Screenshot | Mockup |
 |---|---|---|---|---|
-| | `<path in the new project>` | passing | [screenshot](../../../../evidence/screens/<M>/<flow>.png) | <link or -> |
+| | `<path in the new project>` | passing | [screenshot](../../../../evidence/screens/<M>/<flow>.png) | <[mockup](<path to the mockup .png>) or -> |
 
 ## Unsettled review findings
 

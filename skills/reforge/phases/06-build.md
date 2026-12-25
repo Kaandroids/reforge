@@ -49,8 +49,24 @@ in the workspace:
   `waiting for merge`, `changes requested`, `merged`, `blocked`) and its
   pull request. Update the row at every change of state, before the next
   step: a session that stops between two issues resumes from this table.
-  Resuming checks every open pull request first, as in "The user's
-  reviews" below.
+- **The forge is the truth.** After every merge, before picking the next
+  issues, and first thing when resuming, run
+  `python3 <skill dir>/scripts/progress.py <workspace> --apply`: it reads
+  every pull request of the new project and moves each work item forward
+  to `merged`, `waiting for merge` or `in review`, adding a row for a
+  published issue that has a pull request but none yet. It never moves an
+  item back and never decides a closed pull request. Then check every open
+  pull request, as in "The user's reviews" below. An issue created during
+  Build (a design that splits work, a fix the user asks for) gets its own
+  row in `phases/03-plan/issues.md` as soon as it exists.
+
+## Before the first milestone
+
+When the tracker is not `none`, every milestone and issue of the plan is
+in the tracker: `phases/03-plan/issues.md` has a link on every row. If not,
+publish the rest first, as in "Publish milestones and issues" in
+`phases/03-plan.md` (the Plan approval already agreed to it). Branches and
+pull requests name tracker numbers, so nothing is built before they exist.
 
 ## For each increment
 
@@ -70,9 +86,16 @@ Run every milestone of the increment as below, then close the increment
    When the milestone has a user interface, the designer also writes a
    mockup of every new or changed screen (see "Interfaces" in
    `templates/design.md`), from the prototypes approved in Architecture.
+   **Render each mockup to a picture** next to it,
+   `docs/design/<M>-screens/<screen>.png`, at 1280 px wide and full page:
+   `npx playwright screenshot --full-page --viewport-size=1280,800 file://<mockup>.html <mockup>.png`
+   (or headless Chrome's `--screenshot`). The design already embeds each
+   picture under its screen in "Interfaces"; check every embed resolves, so
+   the pull request and the repository show the screens without anyone
+   opening the HTML. Commit the pictures with the design.
 3. Depending on `design_approval`:
    - `always`: show the user the design in a few lines (modules,
-     interfaces, data changes, testing approach) and the rendered mockups,
+     interfaces, data changes, testing approach) and the mockup pictures,
      with its open decisions, recommendation first, and ask for approval or
      changes;
    - `critical`: as `always` for a milestone whose Design review is `user`
@@ -121,7 +144,8 @@ Repeat until every issue of the milestone is merged:
      branch, merged by the user.
 6. **Record** the issue in the milestone report: pull request, review
    rounds, and for each behaviour row and improvement it covers, the test
-   that proves it.
+   that proves it. Then run `progress.py` (see "The forge is the truth"
+   above) before picking the next issues.
 
 **Handing a pull request to the user:** label it `waiting-for-user`
 (`gh pr edit <n> --add-label waiting-for-user`, creating the label once),
@@ -184,7 +208,8 @@ When every issue is merged (or dropped by the user's decision):
    in `phases/07-review.md` ("Close the gaps"). The whole system is checked
    again when the increment closes.
 4. Complete `phases/06-build/<M>.md`: issues, parity covered, the
-   end-to-end check with each screenshot next to its mockup, the unsettled
+   end-to-end check with each screenshot next to its mockup picture
+   (a link to both PNG files, never to the mockup's HTML alone), the unsettled
    review findings from `findings.md`, deviations, open items. Run the
    lint.
 5. Show the user the milestone in a few lines and the report, rendered,

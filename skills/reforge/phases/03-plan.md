@@ -132,8 +132,11 @@ exist and that there are no dependency cycles. Fix every error.
 Write `phases/03-plan/README.md` from `templates/phase-review.md`:
 
 - **What you are approving:** the roadmap, the feature plans and the
-  decisions below; and that milestones and issues will then be created in
-  the tracker (name it), or that there is no tracker.
+  decisions below; and that, on approval, the milestones and issues are
+  created in the tracker (name the repository, and give the number of
+  milestones, of issues per milestone and the labels), or that there is no
+  tracker. The approval is the yes to that list: no second question
+  follows.
 - **Summary:** the order of work, the milestones with their issue counts,
   the total size, the riskiest issues; the milestones whose design the user
   reviews and the number of issues marked Merge `user`, which the user
@@ -148,7 +151,7 @@ Set the documents to `in-review` and the phase to `in review` in
 
 ## Approval
 
-Follow `phases/approval.md`, then publish. The handoff goes from Plan to
+Follow `phases/approval.md`, then publish at once, in the same turn. The handoff goes from Plan to
 Connect:
 
 - **Goal of the next phase:** every tool, login, permission and service the
@@ -164,13 +167,16 @@ Skip this when the tracker is `none`.
 1. Check access: `gh auth status` and `gh repo view <tracker_repo>`. If it
    fails, tell the user what to run (for example `! gh auth login`) and
    stop; `/reforge:start` resumes publishing later.
-2. Show the user what will be created: the repository, the milestones, the
-   number of issues per milestone and the labels (`reforge`,
-   `feature:<name>`). Creating issues is visible to everyone with access to
-   the repository: create nothing without the user's explicit yes.
+2. Creating issues is visible to everyone with access to the repository,
+   so it needs the user's explicit yes: the approval of a review page that
+   listed what will be created (see "Write the review page") is that yes.
+   Ask again only when the list changed after the review page was written
+   (other milestones, another repository), showing the new list: a publish
+   that waits for a second yes stalls Build, which needs the issue numbers.
 3. Create `phases/03-plan/issues.md` from `templates/issues.md` if it does
    not exist. It is the resume point: skip every row that already has a
-   tracker link.
+   tracker link. One row per issue, never a range of issues in one row:
+   Build matches pull requests to work items through it.
 4. Create the labels and milestones that do not exist yet (match milestones
    by title). Record each link as soon as it exists.
 5. Create the issues in dependency order, so each body can reference the
