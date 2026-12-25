@@ -6,15 +6,15 @@
 
 <p align="center">
   <b>Rewrite a legacy system without losing what it was meant to do.</b><br>
-  A Claude Code plugin that maps the old system with evidence, has independent agents check the map,<br>
-  and designs, plans and builds the new one phase by phase, each approved by you.
+  Spec-driven rewriting for Claude Code: Reforge reads the old system's intended behaviour into a checked specification,<br>
+  then designs, plans, builds and proves the new system against it, phase by phase, each approved by you.
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757" alt="Claude Code plugin">
   <img src="https://img.shields.io/badge/python-standard%20library%20only-3776ab" alt="Python standard library only">
-  <img src="https://img.shields.io/badge/tests-211-brightgreen" alt="211 tests">
+  <img src="https://img.shields.io/badge/tests-227-brightgreen" alt="227 tests">
 </p>
 
 <table align="center">
@@ -37,15 +37,27 @@ and history, has independent agents check that map, and only then designs,
 plans and builds the new system against it. Every change of behaviour is a
 recorded decision; everything else must stay the same, and is tested.
 
+**Spec-driven, starting from code you already have.** Spec-driven
+development writes down what a system must do before the code, and holds
+the code to it. For a new product the spec starts from an idea; for a
+rewrite it already exists, scattered through the old code. Reforge recovers
+it, has you decide what changes, and keeps one thread from there to the end:
+every issue's acceptance criteria, every design and every test traces back
+to a numbered behaviour, and a feature is done when each of its behaviours
+is proven by a passing test. At the end the specification moves into the
+new project, so its developers keep working spec first.
+
 > **Status:** every phase is written, and the lint, gate and scripts are
-> covered by 211 tests. Setup, Map, Architecture and Plan have run on real
-> systems and are measured by the eval (`eval/`). Connect, Platform and the
-> first Build milestone have run end to end on the eval system; the Review
-> phase and going live have not. See [Limitations](#limitations).
+> covered by 227 tests. Every phase, Review and going live included, has run
+> end to end on two systems: ShopLite, the eval's planted legacy system, and
+> [Shortforge](https://github.com/Kaandroids/shortforge), a rewrite of the
+> PHP URL shortener YOURLS. See [Results](#results) and
+> [Limitations](#limitations).
 
 ## Contents
 
 - [How it works](#how-it-works)
+- [The specification thread](#the-specification-thread)
 - [Results](#results)
 - [Example output](#example-output)
 - [Quick start](#quick-start)
@@ -77,8 +89,8 @@ flowchart TB
 ```
 
 Inside a phase, the main session coordinates and specialised subagents do
-the work: agents that **write** (mapper, designer, planner, implementer, on a
-cheaper model) and agents that **check** (map verifier, architecture
+the work: agents that **write** (mapper, designer, planner, implementer,
+spec writer, on a cheaper model) and agents that **check** (map verifier, architecture
 reviewer, code, security and parity reviewers, on a strong model). A
 reviewer's finding is a claim too: it is settled against the code before
 anything changes, and recorded with the evidence read.
@@ -109,7 +121,64 @@ Deterministic code holds the agents to the process:
 - **The review page** renders a phase's documents and diagrams as one HTML
   page, the only thing you must read to approve.
 
+## The specification thread
+
+Each phase turns the specification into the next, more concrete form, and
+each form is checked against the one before:
+
+```mermaid
+flowchart LR
+  asis[As-is spec<br>Map] --> tobe[Target spec<br>Architecture]
+  tobe --> ac[Acceptance criteria<br>Plan]
+  ac --> design[Technical design<br>Build]
+  design --> tests[Code and tests<br>Build]
+  tests --> proof[Parity proof<br>Build and Review]
+  proof --> living[Living spec in the<br>new project, Review]
+```
+
+| Form | Where | Checked by |
+|---|---|---|
+| **As-is spec**: each feature's intended behaviour, row by row (`orders#B6`), with the evidence and how the code does against it | `features/<f>/as-is.md` | a verifier agent against the code; the lint for every cited line |
+| **Target spec**: what each feature will do, every old behaviour kept, changed by a decision (an improvement or ADR) or dropped by one | `features/<f>/to-be.md` | the architecture reviewer for lost behaviour; the lint for every behaviour accounted for |
+| **Acceptance criteria**: issues that cover every behaviour and adopted improvement | `features/<f>/plan.md`, the tracker | the lint for coverage and dependencies |
+| **Technical design**: modules, interfaces, data and mockups per milestone, before any code | `docs/design/` in the new project | you, when agreed |
+| **Code and tests**: one issue per pull request | the new project | code and security reviewers, CI |
+| **Parity proof**: each behaviour `verified` or `changed-on-purpose` by a named, passing test, or a gap you accepted | milestone reports, `phases/07-review/parity.md` | parity reviewers, the lint |
+| **Living spec**: every rule the system follows now, with the test that proves it, in the project's own words and ids | `docs/spec/` in the new project | the specification's pull request |
+
+The workspace keeps the record of how the spec was reached: the history,
+the decisions and the proofs. The new project keeps the spec itself, and a
+rule in its `CONTRIBUTING.md`: a change of behaviour changes the spec
+first, then the test, then the code, in one pull request.
+
 ## Results
+
+### Shortforge: YOURLS rewritten, every phase
+
+[YOURLS](https://github.com/YOURLS/YOURLS) 1.10.6, a self-hosted URL
+shortener in PHP and MySQL, rewritten as
+[Shortforge](https://github.com/Kaandroids/shortforge) (TypeScript, React,
+PostgreSQL, Docker) by Reforge 0.6.0, run headless with Claude playing the
+user and taking Reforge's recommendation on every question. Its first
+release went live on a local test installation standing in for production.
+
+| What | Result |
+|---|---|
+| Map | 8 features of the old system, 443 behaviour rows, each citing the line it rests on |
+| Architecture and Plan | 7 target features, 32 project ADRs; 51 issues in 6 milestones, 46 of them in the first release |
+| Build | all 46 issues merged, in 66 pull requests with the designs and fixes, CI green; about 3,700 unit and integration tests and 134 browser tests; screenshots of every new screen next to its mockup |
+| Parity | **83** behaviours verified and **295** changed on purpose, each by a named, passing test; **2** accepted gaps, both planned for the second release |
+| Security | no critical or high finding; one medium (a sign-in lockout an attacker could hold) fixed before go-live; of seven low findings, three fixed and four accepted with reasons |
+| Data | a rehearsed import of a real YOURLS database: links and click history, on MariaDB and MySQL |
+| Cost, API prices | **482 USD** in total: Map 28, Architecture 27, Plan 9, Build and Review the rest |
+
+The run found its own weak spots, fixed in the next release: Build's
+progress table fell behind the merged pull requests, mockups were HTML that
+a pull request does not show, and publishing the issues waited for a second
+yes after the Plan approval. Reforge's workflow was not helped from outside:
+CI failures and review findings were handled by the run itself.
+
+### ShopLite: the eval
 
 Measured with the eval in [`eval/`](eval/README.md): ShopLite, a small legacy
 system (Flask and plain JavaScript) with 17 planted traps, run headless on
@@ -125,6 +194,7 @@ Reforge 0.5.4 and scored against an answer key.
 | Plan | 26 issues (19 medium), 4 milestones, 19 project ADRs |
 | Cost and time, API prices | Map about 6 USD and 11 minutes; setup to Plan 23 USD and 50 minutes |
 | End to end, through the first Build milestone (Reforge 0.5.5) | a private GitHub repository with 23 tracker issues; 11 pull requests merged, 22 / 22 CI runs green, 329 tests in the new project; 55 review findings (37 applied, 8 rejected with evidence, 10 left open); parity of the built feature **31 / 31** rows proven by a named test; 52 USD in total |
+| End to end, through Review (Reforge 0.5.6) | 23 issues and a Hardening milestone, 45 pull requests, 1,095 tests; parity **98 / 98** rows (44 verified, 54 changed on purpose) and **25 / 25** improvements; 135 USD in total |
 
 On a real system (a Spring Boot and Angular application of about 180 files),
 the Map described 319 behaviours of seven features, and the architecture
@@ -222,7 +292,7 @@ check and help set up whatever else your decisions need.
 | 4 | Connect | Reforge works out which tools, logins, permissions and MCP servers the rest needs, checks them, and helps you set up what is missing. | the connections |
 | 5 | Platform | Infrastructure architecture, delivery workflow (who merges: you, the agents, or you for the risky changes; which designs you approve), CI/CD, environments, infrastructure as code, observability; then the project skeleton. | the platform, with green CI |
 | 6 | Build | Increment by increment, and in each, milestone by milestone: a technical design with mockups of its screens, then each issue in its own worktree and pull request, reviewed by code and security reviewer subagents and by you as agreed; your review comments go back to the implementer. Each milestone ends with an end-to-end run of the application, screenshots next to the mockups, and a parity check of what it built. Each increment ends with its parity and security proof, a staging rehearsal of its data and coexistence, and a go-live plan your team carries out. | the designs and pull requests you chose, each milestone and increment |
-| 7 | Review | The close-out: every behaviour and improvement proven across the whole system, a security review of the whole, production evidence for the requirements, nothing left on the old system. | the hand-over |
+| 7 | Review | The close-out: every behaviour and improvement proven across the whole system, a security review of the whole, production evidence for the requirements, the specification handed to the new project (`docs/spec/`, every rule with its test), nothing left on the old system. | the hand-over |
 
 Every phase records its progress, so `/reforge:start` resumes an interrupted phase
 without redoing work or asking answered questions again.
@@ -232,23 +302,27 @@ without redoing work or asking answered questions again.
 1. **The old system's intent is the spec.** It is read from the code, the
    documentation and the history. Whether the old system works does not
    matter; what it was meant to do does.
-2. **Move in increments.** Features move to the new system in increments
+2. **Spec first, to the end.** The code follows the spec, never the other
+   way round: a behaviour changes in the spec, by a recorded decision,
+   before any code changes, and it is done when a passing test proves it.
+3. **Move in increments.** Features move to the new system in increments
    while the old one keeps serving the rest, behind routing, with shared
    identity and data designed up front. A big bang is a single increment.
-3. **Improve, don't port.** The rewrite keeps what works, fixes defects,
+4. **Improve, don't port.** The rewrite keeps what works, fixes defects,
    finishes what was half-built and uses the new stack to do better. Every
    change of behaviour is a recorded decision; everything else must stay the
    same, and is tested.
-4. **Documentation is the product of every phase.** Nothing moves forward
+5. **Documentation is the product of every phase.** Nothing moves forward
    without a reviewed document.
-5. **Handoffs are files.** Each phase starts with a clean context and reads
+6. **Handoffs are files.** Each phase starts with a clean context and reads
    only the previous phase's handoff and the documents it points to.
-6. **Two decision records that never mix.** The history records every exchange
+7. **Two decision records that never mix.** The history records every exchange
    between the agent and you: what was found, what was proposed, what you
    said, what was decided. Project ADRs record the decisions about the new
    system and belong to the new project.
-7. **The new project stands alone.** Its code, ADRs and documents never refer
-   to the Reforge workspace; you can hand it over without Reforge.
+8. **The new project stands alone.** Its code, ADRs, specification and
+   documents never refer to the Reforge workspace; you can hand it over
+   without Reforge.
 
 ## What Reforge never does without you
 
@@ -315,6 +389,7 @@ my-project-next/            the new project, its own repository
   docs/architecture/        infrastructure (Platform)
   docs/design/              technical design per milestone (Build)
   docs/release/R1-cutover.md  go-live and rollback per increment (Build)
+  docs/spec/                living specification per feature, every rule with its test (Review)
 ```
 
 The workspace can also live inside a single source repository, and the new
@@ -324,17 +399,22 @@ project inside the workspace; setup offers both.
 
 ## Limitations
 
-- **The Review phase and going live have not run.** Connect, Platform and
-  the first Build milestone ran end to end on the eval system; a whole Build,
-  its increments' staging checks and go-live, and the Review phase have not
-  met a real system yet.
+- **No real production yet.** Every phase has run on two systems, but both
+  went live on a local test installation: a big bang with no live users. An
+  increment that shares traffic and data with a running old system, and
+  staging checks against real infrastructure, have not met a real system
+  yet.
+- **The living specification is new.** Handing `docs/spec/` to the new
+  project was added after the Shortforge run and has not run end to end.
 - **Built for medium and large systems.** For a small application the full
   process (seven phases, an approval each, a document per feature) costs more
   than it saves.
 - **Cost depends on the system and your plan.** On API prices, the Map of a
   20-file system is about 6 USD and setup to Plan about 23 USD; Build, with
-  an implementer and two reviewers per issue, will cost far more. On a plan
-  with a usage limit, `max_agents` spreads the work over time.
+  an implementer and two reviewers per issue, costs far more: about 4 USD
+  per issue on ShopLite and about 9 on Shortforge, 482 USD for the whole
+  YOURLS rewrite. On a plan with a usage limit, `max_agents` spreads the
+  work over time.
 - **The gate is a heuristic for shell commands.** It reads a command's text
   before it runs; a write hidden in a script file, an alias or a generated
   command is not seen. The lint catches changed approved documents
@@ -342,6 +422,7 @@ project inside the workspace; setup offers both.
   main branch.
 - **The eval measures one small system.** It catches regressions in Map,
   Architecture and Plan; it is not proof of quality on every codebase.
+  Shortforge shows a whole run on a real one, without an answer key.
 
 ## Updating
 
@@ -441,6 +522,7 @@ skills/reforge/
     gate.py                 phase gate (PreToolUse hook)
     intent.py               records your /reforge:approve (UserPromptSubmit hook)
     leaks.py                secret detection
+    progress.py             brings Build's work items in line with the pull requests
     doctor.py               checks tools, logins, permissions and MCP servers
     register.py             lets the gate find a workspace's sources and new project
     migrate.py              upgrades a workspace's documents to the current format

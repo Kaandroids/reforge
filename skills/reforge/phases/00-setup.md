@@ -107,7 +107,7 @@ Then ask which models the subagents use:
 
 1. **Balanced** (recommended): agents that write (`reforge:mapper`,
    `reforge:designer`, `reforge:planner`, `reforge:devops`,
-   `reforge:implementer`) on `sonnet`; agents that check or design
+   `reforge:implementer`, `reforge:spec-writer`) on `sonnet`; agents that check or design
    (`reforge:map-verifier`, `reforge:architecture-reviewer`,
    `reforge:tech-designer`, `reforge:code-reviewer`,
    `reforge:security-reviewer`, `reforge:parity-reviewer`) on `opus`.

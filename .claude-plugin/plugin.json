@@ -1,7 +1,7 @@
 {
   "name": "reforge",
-  "description": "Rewrite an existing system as a new, standalone project through gated phases: map, architecture, plan, connect, platform, build, review.",
-  "version": "0.6.0",
+  "description": "Spec-driven rewriting of legacy systems: recover the old system's intended behaviour as a checked specification, then design, plan, build and prove the new standalone project against it, through gated phases: map, architecture, plan, connect, platform, build, review.",
+  "version": "0.7.0",
   "repository": "https://github.com/Kaandroids/reforge",
   "license": "MIT",
   "author": {

@@ -45,6 +45,7 @@ models:
   code-reviewer: opus
   security-reviewer: opus
   parity-reviewer: opus
+  spec-writer: sonnet
 
 # Most Reforge subagents running at the same time, of every kind together.
 # Each one uses its own share of the plan's usage limit; lower this on a plan
