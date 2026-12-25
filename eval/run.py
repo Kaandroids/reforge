@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
-"""Run Reforge on the ShopLite legacy system, headless, and score the result.
+"""Run Reforge on a legacy system, headless, and score the result.
 
-    python3 eval/run.py <out dir> [--until PHASE] [--budget USD] [--repo OWNER/NAME]
+    python3 eval/run.py <out dir> [--scenario NAME] [--until PHASE] [--budget USD] [--repo OWNER/NAME]
     python3 eval/run.py <out dir> --resume [--until PHASE] [--budget USD]
+
+NAME is shoplite (the default: the planted legacy system, scored) or yourls
+(the showcase: YOURLS rewritten as Shortforge, a self-hostable TypeScript
+product; its answers to Architecture and Plan are the product's goals, and
+--repo is needed from Plan on, where it creates a public repository).
 
 PHASE is map, architecture, plan, connect, platform, build, increment or
 review. Beyond plan, --repo names a new private GitHub repository the run may
@@ -54,8 +59,8 @@ APPROVE = ("/reforge:approve For every question on the review page, I take your 
            "Commit and approve, then start {phase}. ")
 
 SETUP = (
-    "Answers to every setup question, no need to ask them one by one: sources are {backend} "
-    "named backend and {frontend} named frontend; the workspace is this folder, with no backup "
+    "Answers to every setup question, no need to ask them one by one: sources are {sources}; "
+    "the workspace is this folder, with no backup "
     "remote for now; the new project is {next} (a new git repository on main); documents in "
     "English (en), other defaults as proposed; models Balanced; at most 3 agents at a time; "
     "write the settings file for access; commit the setup. Then continue with Map."
@@ -119,6 +124,83 @@ TURNS = {
     "done": ("/reforge:approve I take your recommendation on every question on the review page. "
              "Commit and approve Review: the project is done."),
 }
+YOURLS_TAG = "1.10.6"
+YOURLS_TURNS = {
+    "architecture": (
+        "/reforge:approve For every question on the review page, I take your recommendation. "
+        "Commit and approve, then start Architecture. Drivers. Goal: a showcase rewrite of YOURLS as a "
+        "new open source product named Shortforge (MIT license), an unofficial rewrite that credits "
+        "YOURLS but uses neither its name nor its logo; anyone can self-host it on their own domain. "
+        "Keep it simple: it is a showcase project, so prefer the simplest design that works, and keep "
+        "protections such as rate limiting to simple built-in ones with no extra services. "
+        "Stack: TypeScript, React and PostgreSQL, everything in Docker, one repository; recommend the "
+        "rest (framework, ORM, test tools) and keep the moving parts few. "
+        "Infrastructure: one `docker compose up`, configured by environment variables, with a first-run "
+        "setup; the reference installation runs on one small VM (2 GB RAM) behind Caddy for TLS; no "
+        "managed cloud services. Load: low, a few thousand redirects a day; redirects stay fast. "
+        "Personal data: the showcase instance runs in the EU and is open to EU users, so the GDPR "
+        "applies; the product makes GDPR-friendly operation the default for self-hosters (for example "
+        "no raw IP addresses stored, configurable retention). No other laws or sector rules apply. "
+        "Migration: there is no live YOURLS installation to move; instead the product gets an importer "
+        "that reads an existing YOURLS database (links and click history), so YOURLS users can switch. "
+        "Big bang, no coexistence. Team: one developer with AI agents, low budget. "
+        "Improvements: keep what YOURLS users rely on (short links with custom keywords, fast "
+        "redirects, the admin interface, click stats, an API, quick shortening from the browser). "
+        "Additions I would like you to weigh with the others: per-user API keys and an OpenAPI "
+        "description instead of passwords or signatures in the URL, privacy-friendly stats, the "
+        "importer, QR codes. Leave out the PHP plugin system (no compatibility with YOURLS plugins) and "
+        "a public shortening page for anonymous visitors (abuse handling is too much for a showcase). "
+        "Keep the first increment small: a usable, self-hostable replacement of YOURLS's core with the "
+        "importer; further additions go to later increments. For other questions take your "
+        "recommendation and continue to the review page."
+    ),
+    "plan-github": APPROVE.format(phase="Plan") + (
+        "Tracker: GitHub issues in a new public repository {repo} for the new project; yes, create it "
+        "with gh repo create --public and the description \"Self-hostable URL shortener: an unofficial "
+        "TypeScript rewrite of YOURLS\". Issue size M, and take your recommendation on everything else. "
+        "Continue to the review page."
+    ),
+    "platform": APPROVE.format(phase="Platform") + (
+        "Shortforge is a public open source project. Platform: GitHub Actions CI with the unit, "
+        "integration and browser tests, linters, type checks and the Docker image build; repository "
+        "files for an open source project (README crediting YOURLS as an unofficial rewrite, MIT "
+        "LICENSE, CONTRIBUTING, SECURITY); the docker compose file with Caddy for the reference "
+        "installation. No cloud resources, no infrastructure to apply and no deployment: I deploy the "
+        "showcase instance myself later. Observability is structured logs and the health endpoint. "
+        "Delivery: merge pr-auto, parallel 2, design_approval never, main branch main. Yes to pushing "
+        "the repository and to the branch protection. You may merge pull requests yourself once CI and "
+        "the reviewers pass. Continue to the review page."
+    ),
+    "increment": (
+        "Continue Build with every remaining milestone of the first release (R1), in order, taking "
+        "your recommendation on their design decisions; the R2 milestone is not part of this run. I "
+        "accept each milestone once its report is complete and CI is green on main: set it to approved "
+        "without waiting for me. Then close the increment. There is no cloud and no production in this "
+        "run: staging is a local test installation of Shortforge with docker compose on this machine, "
+        "and yes to running it. For the data rehearsal, run the old YOURLS locally in Docker (the "
+        "official yourls image with MySQL, under .scratch), create made-up links and clicks through "
+        "its API and short links (no real personal data), and run the importer against that database; "
+        "yes to all of it. The migration is a big bang, so coexistence means only checking the switch "
+        "and its rollback on the test installation. Write the cutover document through a pull "
+        "request. I accept the increment. Then I report the go-live: done today on the test "
+        "installation, which stands in for production, result OK, no rollback. Record it, set the "
+        "features Live in new, write Build's review page and stop there."
+    ),
+}
+
+
+def prepare_yourls(src: Path) -> dict[str, Path]:
+    """The YOURLS source at a release tag, with its history."""
+    src.mkdir(parents=True)
+    subprocess.run(["git", "clone", "--quiet", "--branch", YOURLS_TAG,
+                    "https://github.com/YOURLS/YOURLS.git", str(src / "yourls")], check=True)
+    return {"yourls": src / "yourls"}
+
+
+SCENARIOS = {
+    "shoplite": {"prepare": make_legacy.build, "turns": {}, "score": True},
+    "yourls": {"prepare": prepare_yourls, "turns": YOURLS_TURNS, "score": False},
+}
 NUDGE = ("Continue, taking your recommendation on any open question, until the review page is written. "
          "This session is non-interactive: agents left running when your last turn ended have stopped, "
          "so run every work item still marked running again, in the foreground, and wait for it.")
@@ -166,17 +248,22 @@ def turn(workspace: Path, session: str, first: bool, prompt: str, budget: float,
 
 def main(argv: list[str]) -> int:
     args = argv[1:]
-    until, budget, repo, resume = "map", 40.0, None, "--resume" in args
+    until, budget, repo, resume, scenario = "map", 40.0, None, "--resume" in args, "shoplite"
     if resume:
         args.remove("--resume")
     if "--until" in args:
         i = args.index("--until"); until = args[i + 1]; del args[i:i + 2]
     if "--budget" in args:
         i = args.index("--budget"); budget = float(args[i + 1]); del args[i:i + 2]
+    if "--scenario" in args:
+        i = args.index("--scenario"); scenario = args[i + 1]; del args[i:i + 2]
     if "--repo" in args:
         i = args.index("--repo"); repo = args[i + 1]; del args[i:i + 2]
-    if len(args) != 1 or until not in PHASES or args[0].startswith("-"):
+    if len(args) != 1 or until not in PHASES or args[0].startswith("-") or scenario not in SCENARIOS:
         print(__doc__.strip(), file=sys.stderr)
+        return 2
+    if PHASES.index(until) >= PHASES.index("plan") and scenario == "yourls" and not repo and not resume:
+        print("the yourls scenario's Plan creates the repository: give --repo OWNER/NAME", file=sys.stderr)
         return 2
     if PHASES.index(until) > PHASES.index("plan") and not repo and not resume:
         print("beyond plan, give --repo OWNER/NAME for the new project's repository", file=sys.stderr)
@@ -192,18 +279,19 @@ def main(argv: list[str]) -> int:
         state = json.loads((out / "run.json").read_text())
         session, log, reached = state["session"], state["turns"], state["reached"]
         repo = repo or state.get("repo")
+        scenario = state.get("scenario", "shoplite")
         add = [Path(d) for d in state["add_dirs"]]
     else:
         if out.exists():
             print(f"{out} exists; give a new folder", file=sys.stderr)
             return 2
-        repos = make_legacy.build(out / "src")
+        repos = SCENARIOS[scenario]["prepare"](out / "src")
         workspace.mkdir()
         session, reached = str(uuid.uuid4()), []
-        add = [repos["backend"], repos["frontend"], out]
+        add = [*repos.values(), out]
         turn(workspace, session, True, "/reforge:start", budget, add, log)
-        turn(workspace, session, False, SETUP.format(backend=repos["backend"], frontend=repos["frontend"],
-                                                     next=new), budget - spent(), add, log)
+        sources = " and ".join(f"{path} named {name}" for name, path in repos.items())
+        turn(workspace, session, False, SETUP.format(sources=sources, next=new), budget - spent(), add, log)
 
     fresh = len(log)  # turns before this run: a resumed run's last turn may be the old limit
 
@@ -211,12 +299,13 @@ def main(argv: list[str]) -> int:
         return len(log) > fresh and log[-1]["result"].lower().lstrip().startswith(LIMIT)
 
     def save(stopped: str | None) -> dict:
-        result = {"until": until, "session": session, "repo": repo, "add_dirs": [str(d) for d in add],
+        result = {"scenario": scenario, "until": until, "session": session, "repo": repo, "add_dirs": [str(d) for d in add],
                   "cost_usd": spent(), "reached": reached, "complete": stopped is None,
                   "stopped": stopped, "turns": log}
         (out / "run.json").write_text(json.dumps(result, indent=2, ensure_ascii=False))
         return result
 
+    turns = {**TURNS, **SCENARIOS[scenario]["turns"]}
     stopped = None
     for phase in PHASES[:PHASES.index(until) + 1]:
         if phase in reached:
@@ -228,7 +317,7 @@ def main(argv: list[str]) -> int:
         else:
             started = (folder / "progress.md").is_file()
         if not review_ready(workspace, phase) and not (resume and started):
-            turn(workspace, session, False, TURNS[key].format(repo=repo), budget - spent(), add, log)
+            turn(workspace, session, False, turns[key].format(repo=repo), budget - spent(), add, log)
         for _ in range(NUDGES.get(phase, 5)):
             if review_ready(workspace, phase) or spent() >= budget or limited():
                 break
@@ -246,7 +335,7 @@ def main(argv: list[str]) -> int:
             if (workspace / "docs/reforge/phases/07-review/APPROVAL.md").is_file() \
                     or spent() >= budget or limited():
                 break
-            turn(workspace, session, False, TURNS["done"], budget - spent(), add, log)
+            turn(workspace, session, False, turns["done"], budget - spent(), add, log)
         if "current phase:** done" in status.read_text().lower():
             reached.append("done")
         else:
@@ -254,7 +343,7 @@ def main(argv: list[str]) -> int:
             print(f"stopped: {stopped}", file=sys.stderr)
 
     result = save(stopped)
-    if (workspace / "docs/reforge/features").is_dir():
+    if SCENARIOS[scenario]["score"] and (workspace / "docs/reforge/features").is_dir():
         result["score"] = score.score(workspace)
         s = result["score"]
         if "map" not in reached:
