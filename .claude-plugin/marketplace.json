@@ -3,12 +3,12 @@
   "owner": {
     "name": "Kaandroids"
   },
-  "description": "Reforge: rewrite an existing system as a new project, with gated phases, decision records and subagents.",
+  "description": "Reforge: spec-driven rewriting of legacy systems, with gated phases, decision records and subagents.",
   "plugins": [
     {
       "name": "reforge",
       "source": "./",
-      "description": "Rewrite an existing system as a new, standalone project through gated phases."
+      "description": "Rewrite an existing system as a new, standalone project, spec first, through gated phases."
     }
   ]
 }

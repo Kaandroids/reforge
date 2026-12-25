@@ -115,7 +115,10 @@ foreground and never end a turn while one runs.
 
 When the phase is `in progress`:
 
-1. Read `progress.md` and the history entries of this phase.
+1. Read `progress.md` and the history entries of this phase. In Build,
+   first bring the work items in line with the forge:
+   `python3 <skill dir>/scripts/progress.py <workspace> --apply` (a merged
+   pull request is merged, whatever the table said).
 2. Check every `done` row: its output exists and the lint reports no error
    in it. If not, set it back to `not started`.
 3. For every `running` item, the session ended while it ran. Keep the output

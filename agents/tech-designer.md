@@ -31,8 +31,10 @@ before designing.
   prototype it follows. For each new or changed screen, write a mockup in
   `docs/design/<milestone>-screens/<screen>.html`: self-contained HTML that
   looks like the result (the project's component styles and design tokens,
-  real content), for the user to approve before it is built. An unchanged
-  screen needs none.
+  real content), for the user to approve before it is built. Under the
+  screen in "Interfaces", link the HTML and embed its picture,
+  `![<screen>](<milestone>-screens/<screen>.png)`: the coordinator renders
+  the pictures after you finish. An unchanged screen needs none.
 - Data changes come with their migration and its order.
 - The testing approach names which behaviour is tested at which level,
   and which flows the browser tests cover.

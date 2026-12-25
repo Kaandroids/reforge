@@ -77,3 +77,22 @@ Review and approves it. The first complete run (Reforge 0.5.6, 2026-11-30) took
 135 USD at API prices: 23 issues and a Hardening milestone, 45 pull requests,
 1,095 tests, parity 98 / 98 rows and 25 / 25 improvements. Delete the
 repository afterwards.
+
+## Shortforge: a showcase on a real system
+
+`--scenario yourls` runs Reforge on [YOURLS](https://github.com/YOURLS/YOURLS)
+1.10.6 instead, cloned with its history, and rewrites it as Shortforge, a
+self-hostable TypeScript, React and PostgreSQL product. There is no answer
+key: the eval user's answers in Architecture and Plan are the product's
+goals (stack, GDPR-friendly defaults, an importer for YOURLS databases, a
+big bang), and `--repo` names the public repository Plan creates.
+
+```sh
+python3 eval/run.py ~/runs/shortforge-1 --scenario yourls --until plan --budget 120 --repo you/shortforge
+python3 eval/run.py ~/runs/shortforge-1 --resume --until review --budget 650
+```
+
+The first complete run (Reforge 0.6.0, December 2026) took 482 USD at API
+prices; its results are in the main README. A run this long outlives a
+Claude Code session: start it with `nohup` so closing the session does not
+stop it.

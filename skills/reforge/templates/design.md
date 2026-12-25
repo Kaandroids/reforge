@@ -31,7 +31,8 @@ flowchart LR
      prototype it follows. A new or changed screen gets a mockup in
      docs/design/<milestone>-screens/<screen>.html, built with the project's
      component library and real content, for the user to approve with the
-     design. -->
+     design, and a picture of it next to it (<screen>.png), shown here
+     under the screen so the pull request shows it. -->
 
 ## Data
 

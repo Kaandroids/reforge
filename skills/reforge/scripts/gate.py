@@ -328,7 +328,7 @@ SCRIPTS_DIR = Path(__file__).resolve().parent
 # The plugin itself: skills/reforge/scripts sits three levels below its root.
 PLUGIN_ROOT = SCRIPTS_DIR.parent.parent.parent
 OWN_FILES = "Reforge's own files"
-OWN_SCRIPTS = {"lint", "render", "register", "migrate", "doctor", "leaks", "intent", "gate"}
+OWN_SCRIPTS = {"lint", "render", "register", "migrate", "doctor", "leaks", "intent", "gate", "progress"}
 # git subcommands that change the files of the repository they run in.
 GIT_WRITES = {"checkout", "restore", "reset", "stash", "clean", "apply", "am", "rm", "mv",
               "cherry-pick", "revert", "merge", "rebase", "pull", "switch"}
